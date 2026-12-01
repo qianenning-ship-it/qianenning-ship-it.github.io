@@ -51,6 +51,9 @@ table.cargo tfoot td{font-weight:700;background:#f8fafc}
     smline: { size: "A4", margin: "13mm 12mm 16mm 15mm" },
     interasia: { size: "A4", margin: "12mm 14mm 15mm 16mm" },
     culines: { size: "A4", margin: "14mm 13mm 15mm 14mm" },
+    rcl: { size: "A4", margin: "12mm 15mm 14mm 15mm" },
+    fesco: { size: "A4", margin: "13mm 13mm 16mm 14mm" },
+    zhonggu: { size: "A4", margin: "11mm 14mm 15mm 16mm" },
   };
 
   function cssFor(carrierId) {
@@ -352,6 +355,9 @@ table.cargo tfoot td{font-weight:700;background:#f8fafc}
     smline: { id: "smline", name: "SM LINE", scac: "SMLU", mark: "SM", color: "#003087", title: "SM LINE BILL OF LADING", legal: "SM Line Corporation Bill of Lading (draft). Particulars furnished by the merchant. This copy is generated from a SmartDoc archive for checking only." },
     interasia: { id: "interasia", name: "INTERASIA", scac: "IALU", mark: "I", color: "#0b5cab", title: "INTERASIA LINES BILL OF LADING", legal: "Interasia Lines Singapore Pte. Ltd. Bill of Lading (draft). Contract of carriage subject to Interasia bill of lading terms. For document check and pre-alert only." },
     culines: { id: "culines", name: "CULINES", scac: "CULU", mark: "CU", color: "#b42318", title: "CULINES BILL OF LADING", legal: "China United Lines Ltd. Bill of Lading (draft). Particulars furnished by the shipper. Not valid for negotiation until signed by the carrier." },
+    rcl: { id: "rcl", name: "RCL", scac: "RCLU", mark: "R", color: "#003d7a", title: "REGIONAL CONTAINER LINES B/L", legal: "Regional Container Lines Public Company Limited Bill of Lading (draft). Particulars furnished by the merchant. This copy is generated from a SmartDoc archive for checking only." },
+    fesco: { id: "fesco", name: "FESCO", scac: "FESU", mark: "F", color: "#1d4ed8", title: "FESCO BILL OF LADING", legal: "FESCO Integrated Transport Bill of Lading (draft). Contract of carriage subject to FESCO bill of lading terms. For document check and pre-alert only." },
+    zhonggu: { id: "zhonggu", name: "ZHONGGU", scac: "ZGLU", mark: "谷", color: "#0d7377", title: "ZHONGGU LOGISTICS B/L", legal: "Zhonggu Logistics / 中谷海运 Bill of Lading (draft). Particulars furnished by the shipper. Not valid for negotiation until signed by the carrier." },
   };
 
   const OWNER_CARRIER = {
@@ -380,6 +386,9 @@ table.cargo tfoot td{font-weight:700;background:#f8fafc}
     SMLU: "smline",
     IALU: "interasia",
     CULU: "culines",
+    RCLU: "rcl",
+    FESU: "fesco",
+    ZGLU: "zhonggu",
   };
 
   function ownerCode(containerNo) {
@@ -578,6 +587,36 @@ table.cargo tfoot td{font-weight:700;background:#f8fafc}
     </div>`;
   }
 
+  function doOf(s) {
+    return {
+      validity: String((s && s.doValidThru) || "").trim(),
+      terminal: String((s && s.doTerminal) || "").trim(),
+    };
+  }
+
+  function debitOf(s) {
+    const inv = invoiceOf(s);
+    const ocean = String((s && s.oceanFreight) || "").trim();
+    const local = String((s && s.localCharges) || "").trim();
+    const oceanNum = parseMoney(ocean);
+    const localNum = parseMoney(local);
+    let total = 0;
+    let has = false;
+    if (oceanNum) { total += oceanNum; has = true; }
+    if (localNum) { total += localNum; has = true; }
+    return {
+      debitNo: "DN" + String((s && s.ticketNo) || "").replace(/^SH/, ""),
+      billTo: String((s && s.shipper) || "").trim(),
+      currency: inv.currency,
+      ocean,
+      local,
+      oceanLabel: ocean || "",
+      localLabel: local || "",
+      totalLabel: has ? moneyLabel(Math.round(total * 100) / 100, inv.currency) : "",
+      invoiceRef: "INV" + String((s && s.ticketNo) || "").replace(/^SH/, ""),
+    };
+  }
+
   function tlxOf(s, opts) {
     const carrierId = (opts && opts.carrier) || (s && s.blCarrier) || "generic";
     const c = CARRIERS[carrierId] || CARRIERS.generic;
@@ -615,6 +654,7 @@ table.cargo tfoot td{font-weight:700;background:#f8fafc}
     const c = CARRIERS[carrierId] || CARRIERS.generic;
     const no = (c.scac || "SHSE") + String(s.ticketNo || "").replace(/^SH/, "");
     const dg = dgOf(s);
+    const d = doOf(s);
     return `<div class="sheet" style="border-color:${c.color}">
       ${head(c.name + " DELIVERY ORDER / 提货单", "Homologous D/O · 目的港提货草稿 · " + c.name + " 套版 · A4 " + (PRINT_PAGE[c.id] || PRINT_PAGE.generic).margin, s.ticketNo, c.id)}
       <div class="grid2">
@@ -624,11 +664,30 @@ table.cargo tfoot td{font-weight:700;background:#f8fafc}
         ${cell("POL", s.pol)}${cell("Container / Seal", cnText(s))}
         ${cell("Vessel / Voyage", (s.vessel || "") + " / " + (s.voyage || ""))}${cell("ETA", etaOf(s))}
         ${cell("Marks & Nos.", marksOf(s))}${cell("Ticket / Booking", s.ticketNo)}
+        ${cell("Valid through", d.validity || "—")}${cell("Terminal / CY", d.terminal || "—")}
       </div>
       ${cargoTableHtml(s, "bl")}
-      <p class="clause">Please deliver the above cargo to the named consignee at the place of delivery shown. This delivery order is a SmartDoc homologous draft generated from the cargo archive and is not a signed original. Present original B/L or telex release as required by the carrier. Place of delivery is the POD from the archive; empty fields are not invented. 本提货单由智单通按货物档案同源生成，非正式签章件，提货地取档案目的港，未填字段不编造。</p>
+      <p class="clause">Please deliver the above cargo to the named consignee at the place of delivery shown. This delivery order is a SmartDoc homologous draft generated from the cargo archive and is not a signed original. Present original B/L or telex release as required by the carrier. Place of delivery is the POD from the archive. Validity and terminal are shown only when written (${d.validity ? "validity as written" : "validity blank"}; ${d.terminal ? "terminal as written" : "terminal blank"}). 本提货单由智单通按货物档案同源生成，非正式签章件，提货地取档案目的港，有效期与码头未填不编造。</p>
       ${dg.clause ? `<p class="clause" style="font-weight:700;color:#9a3412">${e(dg.clause)}</p>` : ""}
-      <div class="sign"><div><div class="line">Consignee / Trucker</div></div><div><div class="line">${e(c.name)} / Agent</div></div><div><div class="line">Terminal / CY</div></div></div>
+      <div class="sign"><div><div class="line">Consignee / Trucker</div></div><div><div class="line">${e(c.name)} / Agent</div></div><div><div class="line">${e(d.terminal || "Terminal / CY")}</div></div></div>
+    </div>`;
+  }
+
+  function buildDn(s) {
+    const d = debitOf(s);
+    return `<div class="sheet">
+      ${head("DEBIT NOTE / 费用确认单", "Homologous freight debit · 海运费与杂费未填不编造", s.ticketNo)}
+      <div class="grid2">
+        ${cell("Debit Note No.", d.debitNo)}${cell("Invoice Ref.", d.invoiceRef)}
+        ${cell("Bill to / Shipper", s.shipper)}${cell("Consignee", s.consignee)}
+        ${cell("Vessel / Voyage", (s.vessel || "") + " / " + (s.voyage || ""))}${cell("POL → POD", (s.pol || "") + " → " + (s.pod || ""))}
+        ${cell("Container / Seal", cnText(s))}${cell("Currency", d.currency || "USD")}
+        ${cell("Ocean freight", d.ocean || "—")}${cell("Local charges", d.local || "—")}
+        ${cell("Amount due", d.totalLabel || "—")}${cell("Ticket / Booking", s.ticketNo)}
+      </div>
+      ${cargoTableHtml(s, "ci")}
+      <p class="clause">This debit note is a SmartDoc homologous draft. Ocean freight and local charges are shown only when written (${d.ocean ? "ocean as written" : "ocean blank"}; ${d.local ? "local as written" : "local blank"}). Amount due is the sum of filled freight items only; empty charges are not invented. Not a tax invoice or signed billing document. 本费用确认由智单通按货物档案同源生成，非正式账单，海运费与杂费未填不编造，合计只加已填费用。</p>
+      <div class="sign"><div><div class="line">Bill to</div></div><div><div class="line">Forwarder</div></div><div><div class="line">Date / Place</div></div></div>
     </div>`;
   }
 
@@ -688,6 +747,7 @@ table.cargo tfoot td{font-weight:700;background:#f8fafc}
     if (type === "tlx") return buildTlx(s, opts);
     if (type === "swb") return buildSwb(s, carrier);
     if (type === "do") return buildDo(s, carrier);
+    if (type === "dn") return buildDn(s);
     if (type === "ams") {
       const dg = dgOf(s);
       return `<div class="sheet">
@@ -734,7 +794,7 @@ table.cargo tfoot td{font-weight:700;background:#f8fafc}
     return `<div class="sheet"><p class="clause">未知单证类型 ${e(type)}</p></div>`;
   }
 
-  const TITLES = { bl: "B/L", ams: "AMS", export: "EXPORT", isf: "ISF", pl: "PACKING", vgm: "VGM", an: "ARRIVAL", bk: "BOOKING", ci: "INVOICE", co: "COO", ip: "POLICY", tlx: "TELEX", swb: "WAYBILL", do: "D/O" };
+  const TITLES = { bl: "B/L", ams: "AMS", export: "EXPORT", isf: "ISF", pl: "PACKING", vgm: "VGM", an: "ARRIVAL", bk: "BOOKING", ci: "INVOICE", co: "COO", ip: "POLICY", tlx: "TELEX", swb: "WAYBILL", do: "D/O", dn: "DEBIT" };
 
   function stampHtml(opts, s) {
     opts = opts || {};
@@ -771,7 +831,7 @@ table.cargo tfoot td{font-weight:700;background:#f8fafc}
   }
 
   function checkReport(shipment, rows, selected, summary) {
-    const labels = { bl: "B/L", ams: "AMS", export: "报关单", isf: "ISF", pl: "装箱单", vgm: "VGM", an: "到货通知", bk: "订舱确认", ci: "商业发票", co: "产地证", ip: "保险单", tlx: "电放保函", swb: "海运单", do: "提货单" };
+    const labels = { bl: "B/L", ams: "AMS", export: "报关单", isf: "ISF", pl: "装箱单", vgm: "VGM", an: "到货通知", bk: "订舱确认", ci: "商业发票", co: "产地证", ip: "保险单", tlx: "电放保函", swb: "海运单", do: "提货单", dn: "费用确认" };
     const body = (rows || [])
       .map((row) => {
         const cells = selected.map((d) => `<td>${e(row[d] || "")}</td>`).join("");
@@ -787,5 +847,5 @@ table.cargo tfoot td{font-weight:700;background:#f8fafc}
       </div></body></html>`;
   }
 
-  w.SmartDocs = { build, wrap, print, checkReport, CSS, cssFor, CARRIERS, PRINT_PAGE, carrierName, vgmOf, vgmList, etaOf, TITLES, stampHtml, ownerCode, carrierFromOwner, OWNER_CARRIER, marksOf, containersOf, cnText, invoiceOf, originCountryOf, originCriterionOf, dgOf, anEml, coCertOf, coIssuerOf, insuranceOf, tlxOf };
+  w.SmartDocs = { build, wrap, print, checkReport, CSS, cssFor, CARRIERS, PRINT_PAGE, carrierName, vgmOf, vgmList, etaOf, TITLES, stampHtml, ownerCode, carrierFromOwner, OWNER_CARRIER, marksOf, containersOf, cnText, invoiceOf, originCountryOf, originCriterionOf, dgOf, anEml, coCertOf, coIssuerOf, insuranceOf, tlxOf, doOf, debitOf };
 })(window);
