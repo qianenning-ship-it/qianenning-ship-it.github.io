@@ -113,6 +113,7 @@ function renderPack(pack) {
       <div style="display:flex;gap:8px;flex-wrap:wrap;">
         <button class="btn btn-blue" type="button" onclick="downloadPackJson()">⬇️ 下载本票 JSON</button>
         <button class="btn btn-blue" type="button" onclick="downloadAckJson()">✅ 已核对并回传 ACK</button>
+        <button class="btn btn-blue" type="button" onclick="downloadAckJsonZip()">📦 ACK + JSON ZIP</button>
       </div>
     </div>`;
   window._viewPack = pack;
@@ -142,12 +143,12 @@ function setViewCarrier(id) {
 }
 
 function docPreviewCardHtml(pack) {
-  const ids = (window.SmartJob && SmartJob.DOC_IDS) || ['bl', 'ams', 'export', 'isf', 'pl', 'vgm', 'an', 'bk', 'ci', 'co', 'ip', 'tlx', 'swb'];
+  const ids = (window.SmartJob && SmartJob.DOC_IDS) || ['bl', 'ams', 'export', 'isf', 'pl', 'vgm', 'an', 'bk', 'ci', 'co', 'ip', 'tlx', 'swb', 'do'];
   const labels = (window.SmartJob && SmartJob.DOC_LABELS) || {};
   const tabs = ids.map((id, i) => `<button type="button" class="${i === 0 ? 'on' : ''}" data-doc="${id}" onclick="showDocPreview('${id}')">${escapeHtml(labels[id] || id)}</button>`).join('');
   return `<div class="card">
       <h2>单证预览（同源草稿）</h2>
-      <p style="font-size:13px;color:#7a8699;">按当前档案即时排版十三套单证，无需先下载 HTML。打印 / PDF / ZIP / .eml 在本机完成，不经过服务器。切换套版只影响预览，下载 JSON / ACK 仍用原档案套版。</p>
+      <p style="font-size:13px;color:#7a8699;">按当前档案即时排版十四套单证，无需先下载 HTML。打印 / PDF / ZIP / .eml 在本机完成，不经过服务器。切换套版只影响预览，下载 JSON / ACK / ZIP 仍用原档案套版。</p>
       <div class="doc-tabs">${tabs}</div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;margin:0 0 10px;align-items:center;">
         ${viewCarrierSelectHtml(pack)}
@@ -213,7 +214,7 @@ async function downloadPreviewPdfZip() {
   const s = pack.shipment || {};
   const generated = pack.generated || {};
   let types = Object.keys(generated);
-  if (!types.length) types = (window.SmartJob && SmartJob.DOC_IDS) ? SmartJob.DOC_IDS.slice() : ['bl', 'ams', 'export', 'isf', 'pl', 'vgm', 'an', 'bk', 'ci', 'co', 'ip', 'tlx', 'swb'];
+  if (!types.length) types = (window.SmartJob && SmartJob.DOC_IDS) ? SmartJob.DOC_IDS.slice() : ['bl', 'ams', 'export', 'isf', 'pl', 'vgm', 'an', 'bk', 'ci', 'co', 'ip', 'tlx', 'swb', 'do'];
   const opts = previewOpts(pack);
   const shipFor = (t) => (generated[t] && generated[t].fields) ? Object.assign({}, s, generated[t].fields) : s;
   try {
@@ -270,17 +271,47 @@ function downloadPackJson() {
 function downloadAckJson() {
   const pack = window._viewPack;
   if (!pack) return;
+  const ackPack = makeViewAck(pack);
+  window._viewPack = Object.assign({}, pack, { ack: ackPack.ack });
+  downloadBlob('SmartDoc_ACK_' + (pack.ticketNo || 'pack') + '.json', ackPack);
+}
+
+function makeViewAck(pack) {
   const name = ((document.getElementById('ackName') || {}).value || '').trim() || '只读协作方';
   const by = { name, company: '只读协作' };
-  const ackPack = (window.SmartExchange && SmartExchange.makeAck) ? SmartExchange.makeAck(pack, by) : Object.assign({}, pack, {
+  if (window.SmartExchange && SmartExchange.makeAck) return SmartExchange.makeAck(pack, by);
+  return Object.assign({}, pack, {
     kind: 'smartdoc-pack',
     ack: { at: new Date().toISOString(), by, status: '已核对', ticketNo: pack.ticketNo, via: 'view.html' },
     remark: String(pack.remark || '') + ' [已核对回执]',
     from: by,
     readOnly: true
   });
+}
+
+async function downloadAckJsonZip() {
+  const pack = window._viewPack;
+  if (!pack) return;
+  const ackPack = makeViewAck(pack);
   window._viewPack = Object.assign({}, pack, { ack: ackPack.ack });
-  downloadBlob('SmartDoc_ACK_' + (pack.ticketNo || 'pack') + '.json', ackPack);
+  const ticket = pack.ticketNo || 'pack';
+  try {
+    const load = (window.SmartPdf && SmartPdf.loadScript) || (window.SmartExtract && SmartExtract.loadScript);
+    if (load) await load('https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js');
+    if (!window.JSZip) throw new Error('JSZip 未加载');
+    const zip = new window.JSZip();
+    zip.file('SmartDoc_' + ticket + '.json', JSON.stringify(pack, null, 2));
+    zip.file('SmartDoc_ACK_' + ticket + '.json', JSON.stringify(ackPack, null, 2));
+    const blob = await zip.generateAsync({ type: 'blob' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'SmartDoc_' + ticket + '_ack_json.zip';
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1500);
+    alert('已下载 ACK + JSON ZIP');
+  } catch (err) {
+    alert('ACK + JSON ZIP 失败：' + (err.message || err) + '。可改分别下载 JSON 与 ACK。');
+  }
 }
 
 async function openFrom(input, password) {
