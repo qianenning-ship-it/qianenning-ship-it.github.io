@@ -117,6 +117,7 @@ function renderPack(pack) {
         <button class="btn btn-blue" type="button" onclick="downloadAckJsonZip()">📦 ACK + JSON ZIP</button>
         <button class="btn btn-blue" type="button" onclick="downloadSd2Token()">🔐 导出 SD2 令牌 .txt</button>
         <button class="btn btn-blue" type="button" onclick="saveToSharebook()">📒 写入本机分享簿</button>
+        <button class="btn btn-blue" type="button" onclick="exportSharebookJson()">📤 导出本机分享簿 JSON</button>
       </div>
       <p id="sharebookHint" style="font-size:12px;color:#7a8699;margin-top:8px;"></p>
     </div>`;
@@ -147,12 +148,12 @@ function setViewCarrier(id) {
 }
 
 function docPreviewCardHtml(pack) {
-  const ids = (window.SmartJob && SmartJob.DOC_IDS) || ['bl', 'ams', 'export', 'isf', 'pl', 'vgm', 'an', 'bk', 'ci', 'co', 'ip', 'tlx', 'swb', 'do', 'dn', 'imp'];
+  const ids = (window.SmartJob && SmartJob.DOC_IDS) || ['bl', 'ams', 'export', 'isf', 'pl', 'vgm', 'an', 'bk', 'ci', 'co', 'ip', 'tlx', 'swb', 'do', 'dn', 'imp', 'eir'];
   const labels = (window.SmartJob && SmartJob.DOC_LABELS) || {};
   const tabs = ids.map((id, i) => `<button type="button" class="${i === 0 ? 'on' : ''}" data-doc="${id}" onclick="showDocPreview('${id}')">${escapeHtml(labels[id] || id)}</button>`).join('');
   return `<div class="card">
       <h2>单证预览（同源草稿）</h2>
-      <p style="font-size:13px;color:#7a8699;">按当前档案即时排版十六套单证，无需先下载 HTML。打印 / PDF / ZIP / .eml 在本机完成，不经过服务器。切换套版只影响预览，下载 JSON / ACK / ZIP / SD2 / 短码 仍用原档案套版。</p>
+      <p style="font-size:13px;color:#7a8699;">按当前档案即时排版十七套单证，无需先下载 HTML。打印 / PDF / ZIP / .eml 在本机完成，不经过服务器。切换套版只影响预览，下载 JSON / ACK / ZIP / SD2 / 短码 / 分享簿 仍用原档案套版。</p>
       <div class="doc-tabs">${tabs}</div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;margin:0 0 10px;align-items:center;">
         ${viewCarrierSelectHtml(pack)}
@@ -218,7 +219,7 @@ async function downloadPreviewPdfZip() {
   const s = pack.shipment || {};
   const generated = pack.generated || {};
   let types = Object.keys(generated);
-  if (!types.length) types = (window.SmartJob && SmartJob.DOC_IDS) ? SmartJob.DOC_IDS.slice() : ['bl', 'ams', 'export', 'isf', 'pl', 'vgm', 'an', 'bk', 'ci', 'co', 'ip', 'tlx', 'swb', 'do', 'dn', 'imp'];
+  if (!types.length) types = (window.SmartJob && SmartJob.DOC_IDS) ? SmartJob.DOC_IDS.slice() : ['bl', 'ams', 'export', 'isf', 'pl', 'vgm', 'an', 'bk', 'ci', 'co', 'ip', 'tlx', 'swb', 'do', 'dn', 'imp', 'eir'];
   const opts = previewOpts(pack);
   const shipFor = (t) => (generated[t] && generated[t].fields) ? Object.assign({}, s, generated[t].fields) : s;
   try {
@@ -291,6 +292,17 @@ function makeViewAck(pack) {
     from: by,
     readOnly: true
   });
+}
+
+function exportSharebookJson() {
+  if (typeof SmartShare === 'undefined' || !SmartShare.exportBook) {
+    alert('分享模块未加载');
+    return;
+  }
+  const book = SmartShare.exportBook();
+  downloadBlob('SmartDoc_sharebook.json', book);
+  const hint = document.getElementById('sharebookHint');
+  if (hint) hint.textContent = '已导出本机分享簿 ' + (book.count || 0) + ' 条（kind smartdoc-sharebook，上限 80）';
 }
 
 async function saveToSharebook() {
