@@ -15,8 +15,9 @@
     swb: "海运单",
     do: "提货单",
     dn: "费用确认",
+    imp: "进口报关",
   };
-  const DOC_IDS = ["bl", "ams", "export", "isf", "pl", "vgm", "an", "bk", "ci", "co", "ip", "tlx", "swb", "do", "dn"];
+  const DOC_IDS = ["bl", "ams", "export", "isf", "pl", "vgm", "an", "bk", "ci", "co", "ip", "tlx", "swb", "do", "dn", "imp"];
 
   function pushEvent(list, text) {
     const next = Array.isArray(list) ? list.slice() : [];

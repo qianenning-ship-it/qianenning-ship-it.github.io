@@ -42,6 +42,8 @@
     { key: "doTerminal", label: "提货码头 / Terminal CY", required: false },
     { key: "oceanFreight", label: "海运费 / Ocean Freight", required: false },
     { key: "localCharges", label: "本地杂费 / Local Charges", required: false },
+    { key: "demurrage", label: "滞期费 / Demurrage", required: false },
+    { key: "detention", label: "滞箱费 / Detention", required: false },
   ];
 
   const ALIASES = {
@@ -88,6 +90,8 @@
     doTerminal: ["terminal cy", "pickup terminal", "cy terminal", "码头", "堆场", "提货码头"],
     oceanFreight: ["ocean freight", "oceanfreight", "o/f", "海运费", "海运运费"],
     localCharges: ["local charges", "origin charges", "thc", "杂费", "本地费用", "港杂费"],
+    demurrage: ["demurrage", "demurrage fee", "滞期费", "滞期"],
+    detention: ["detention", "detention fee", "滞箱费", "滞箱"],
     unitPrice: ["unit price", "unitprice", "price", "单价", "unprice"],
     amount: ["amount", "amt", "value", "total amount", "金额", "总价", "货值"],
   };
@@ -551,6 +555,14 @@
       const m = t.match(/(?:local\s*charges|origin\s*charges|港杂费|本地费用|杂费)\s*[:：]\s*([^\n]{2,32})/i);
       if (m && /[\d]/.test(m[1])) fields.localCharges = m[1].trim();
     }
+    if (!fields.demurrage) {
+      const m = t.match(/(?:demurrage(?:\s*fee)?|滞期费)\s*[:：]\s*([^\n]{2,32})/i);
+      if (m && /[\d]/.test(m[1])) fields.demurrage = m[1].trim();
+    }
+    if (!fields.detention) {
+      const m = t.match(/(?:detention(?:\s*fee)?|滞箱费)\s*[:：]\s*([^\n]{2,32})/i);
+      if (m && /[\d]/.test(m[1])) fields.detention = m[1].trim();
+    }
     harvestAllContainers(t, fields);
   }
 
@@ -742,7 +754,7 @@
       .filter(Boolean);
     const out = [];
     const seen = {};
-    const headerish = /^(no\.?|marks|#|item|description|goods|hs|hts|qty|pkgs|packages|gw|weight|cbm|volume|品名|税号|件数|毛重|体积|装箱单|packing|唛头|嘜头|单价|金额|currency|invoice|原产地|产地证|origin|imo|un no|packing group|危险品|包装等级|税率|折扣|证书号|签证机关|tax|vat|discount|保险|险别|保额|icc|insurer|保费|费率|premium|电放|正本|waybill|sea waybill|delivery order|提货单|被保险人|赔付地|assured|claims payable|debit|费用确认|海运费|杂费|有效期|码头|terminal)/i;
+    const headerish = /^(no\.?|marks|#|item|description|goods|hs|hts|qty|pkgs|packages|gw|weight|cbm|volume|品名|税号|件数|毛重|体积|装箱单|packing|唛头|嘜头|单价|金额|currency|invoice|原产地|产地证|origin|imo|un no|packing group|危险品|包装等级|税率|折扣|证书号|签证机关|tax|vat|discount|保险|险别|保额|icc|insurer|保费|费率|premium|电放|正本|waybill|sea waybill|delivery order|提货单|被保险人|赔付地|assured|claims payable|debit|费用确认|海运费|杂费|有效期|码头|terminal|滞期|滞箱|demurrage|detention|进口报关)/i;
     rows.forEach((line) => {
       const colon = line.split(/[:：]/);
       if (colon.length >= 2) {

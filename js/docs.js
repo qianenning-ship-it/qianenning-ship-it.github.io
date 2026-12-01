@@ -54,6 +54,9 @@ table.cargo tfoot td{font-weight:700;background:#f8fafc}
     rcl: { size: "A4", margin: "12mm 15mm 14mm 15mm" },
     fesco: { size: "A4", margin: "13mm 13mm 16mm 14mm" },
     zhonggu: { size: "A4", margin: "11mm 14mm 15mm 16mm" },
+    matson: { size: "A4", margin: "13mm 15mm 14mm 13mm" },
+    sinokor: { size: "A4", margin: "12mm 14mm 16mm 14mm" },
+    heunga: { size: "A4", margin: "14mm 12mm 15mm 16mm" },
   };
 
   function cssFor(carrierId) {
@@ -358,6 +361,9 @@ table.cargo tfoot td{font-weight:700;background:#f8fafc}
     rcl: { id: "rcl", name: "RCL", scac: "RCLU", mark: "R", color: "#003d7a", title: "REGIONAL CONTAINER LINES B/L", legal: "Regional Container Lines Public Company Limited Bill of Lading (draft). Particulars furnished by the merchant. This copy is generated from a SmartDoc archive for checking only." },
     fesco: { id: "fesco", name: "FESCO", scac: "FESU", mark: "F", color: "#1d4ed8", title: "FESCO BILL OF LADING", legal: "FESCO Integrated Transport Bill of Lading (draft). Contract of carriage subject to FESCO bill of lading terms. For document check and pre-alert only." },
     zhonggu: { id: "zhonggu", name: "ZHONGGU", scac: "ZGLU", mark: "谷", color: "#0d7377", title: "ZHONGGU LOGISTICS B/L", legal: "Zhonggu Logistics / 中谷海运 Bill of Lading (draft). Particulars furnished by the shipper. Not valid for negotiation until signed by the carrier." },
+    matson: { id: "matson", name: "MATSON", scac: "MATU", mark: "M", color: "#c8102e", title: "MATSON BILL OF LADING", legal: "Matson Navigation Company Bill of Lading (draft). Particulars furnished by the merchant. This copy is generated from a SmartDoc archive for checking only." },
+    sinokor: { id: "sinokor", name: "SINOKOR", scac: "SKLU", mark: "SK", color: "#0033a0", title: "SINOKOR MERCHANT MARINE B/L", legal: "Sinokor Merchant Marine Co., Ltd. Bill of Lading (draft). Contract of carriage subject to Sinokor bill of lading terms. For document check and pre-alert only." },
+    heunga: { id: "heunga", name: "HEUNG-A", scac: "HALU", mark: "兴", color: "#0b3d91", title: "HEUNG-A SHIPPING B/L", legal: "Heung-A Shipping Co., Ltd. Bill of Lading (draft). Particulars furnished by the shipper. Not valid for negotiation until signed by the carrier." },
   };
 
   const OWNER_CARRIER = {
@@ -389,6 +395,9 @@ table.cargo tfoot td{font-weight:700;background:#f8fafc}
     RCLU: "rcl",
     FESU: "fesco",
     ZGLU: "zhonggu",
+    MATU: "matson",
+    SKLU: "sinokor",
+    HALU: "heunga",
   };
 
   function ownerCode(containerNo) {
@@ -598,18 +607,28 @@ table.cargo tfoot td{font-weight:700;background:#f8fafc}
     const inv = invoiceOf(s);
     const ocean = String((s && s.oceanFreight) || "").trim();
     const local = String((s && s.localCharges) || "").trim();
-    const oceanNum = parseMoney(ocean);
-    const localNum = parseMoney(local);
+    const demurrage = String((s && s.demurrage) || "").trim();
+    const detention = String((s && s.detention) || "").trim();
+    const bits = [
+      ["ocean", ocean],
+      ["local", local],
+      ["demurrage", demurrage],
+      ["detention", detention],
+    ];
     let total = 0;
     let has = false;
-    if (oceanNum) { total += oceanNum; has = true; }
-    if (localNum) { total += localNum; has = true; }
+    bits.forEach((pair) => {
+      const n = parseMoney(pair[1]);
+      if (n) { total += n; has = true; }
+    });
     return {
       debitNo: "DN" + String((s && s.ticketNo) || "").replace(/^SH/, ""),
       billTo: String((s && s.shipper) || "").trim(),
       currency: inv.currency,
       ocean,
       local,
+      demurrage,
+      detention,
       oceanLabel: ocean || "",
       localLabel: local || "",
       totalLabel: has ? moneyLabel(Math.round(total * 100) / 100, inv.currency) : "",
@@ -683,10 +702,11 @@ table.cargo tfoot td{font-weight:700;background:#f8fafc}
         ${cell("Vessel / Voyage", (s.vessel || "") + " / " + (s.voyage || ""))}${cell("POL → POD", (s.pol || "") + " → " + (s.pod || ""))}
         ${cell("Container / Seal", cnText(s))}${cell("Currency", d.currency || "USD")}
         ${cell("Ocean freight", d.ocean || "—")}${cell("Local charges", d.local || "—")}
+        ${cell("Demurrage", d.demurrage || "—")}${cell("Detention", d.detention || "—")}
         ${cell("Amount due", d.totalLabel || "—")}${cell("Ticket / Booking", s.ticketNo)}
       </div>
       ${cargoTableHtml(s, "ci")}
-      <p class="clause">This debit note is a SmartDoc homologous draft. Ocean freight and local charges are shown only when written (${d.ocean ? "ocean as written" : "ocean blank"}; ${d.local ? "local as written" : "local blank"}). Amount due is the sum of filled freight items only; empty charges are not invented. Not a tax invoice or signed billing document. 本费用确认由智单通按货物档案同源生成，非正式账单，海运费与杂费未填不编造，合计只加已填费用。</p>
+      <p class="clause">This debit note is a SmartDoc homologous draft. Ocean freight, local charges, demurrage and detention are shown only when written (${d.ocean ? "ocean as written" : "ocean blank"}; ${d.local ? "local as written" : "local blank"}; ${d.demurrage ? "demurrage as written" : "demurrage blank"}; ${d.detention ? "detention as written" : "detention blank"}). Amount due is the sum of filled freight items only; empty charges are not invented. Not a tax invoice or signed billing document. 本费用确认由智单通按货物档案同源生成，非正式账单，海运费、杂费、滞期费与滞箱费未填不编造，合计只加已填费用。</p>
       <div class="sign"><div><div class="line">Bill to</div></div><div><div class="line">Forwarder</div></div><div><div class="line">Date / Place</div></div></div>
     </div>`;
   }
@@ -748,6 +768,20 @@ table.cargo tfoot td{font-weight:700;background:#f8fafc}
     if (type === "swb") return buildSwb(s, carrier);
     if (type === "do") return buildDo(s, carrier);
     if (type === "dn") return buildDn(s);
+    if (type === "imp") {
+      return `<div class="sheet">
+        ${head("中华人民共和国海关进口货物报关单", "Import Customs Declaration · 预录入草稿", s.ticketNo)}
+        <div class="grid2">
+          ${cell("预录入编号", "2201" + String(s.ticketNo || "").slice(2))}${cell("境内收货人", s.consignee)}
+          ${cell("境外发货人", s.shipper)}${cell("提运单号", blNo)}
+          ${cell("进境口岸 / POD", s.pod)}${cell("启运港 / POL", s.pol)}
+          ${cell("集装箱号 / 封号", cnText(s))}${cell("运输工具", ((s.vessel || "") + " / " + (s.voyage || "")).trim())}
+        </div>
+        ${cargoTableHtml(s, "export")}
+        <p class="clause">本单为智单通按货物档案同源生成的进口报关草稿，申报前须由报关员核对品名、税号、原产国与成交数量。非正式海关签章件。</p>
+        <div class="sign"><div><div class="line">申报单位</div></div><div><div class="line">报关员</div></div><div><div class="line">申报日期</div></div></div>
+      </div>`;
+    }
     if (type === "ams") {
       const dg = dgOf(s);
       return `<div class="sheet">
@@ -794,7 +828,7 @@ table.cargo tfoot td{font-weight:700;background:#f8fafc}
     return `<div class="sheet"><p class="clause">未知单证类型 ${e(type)}</p></div>`;
   }
 
-  const TITLES = { bl: "B/L", ams: "AMS", export: "EXPORT", isf: "ISF", pl: "PACKING", vgm: "VGM", an: "ARRIVAL", bk: "BOOKING", ci: "INVOICE", co: "COO", ip: "POLICY", tlx: "TELEX", swb: "WAYBILL", do: "D/O", dn: "DEBIT" };
+  const TITLES = { bl: "B/L", ams: "AMS", export: "EXPORT", isf: "ISF", pl: "PACKING", vgm: "VGM", an: "ARRIVAL", bk: "BOOKING", ci: "INVOICE", co: "COO", ip: "POLICY", tlx: "TELEX", swb: "WAYBILL", do: "D/O", dn: "DEBIT", imp: "IMPORT" };
 
   function stampHtml(opts, s) {
     opts = opts || {};
@@ -831,7 +865,7 @@ table.cargo tfoot td{font-weight:700;background:#f8fafc}
   }
 
   function checkReport(shipment, rows, selected, summary) {
-    const labels = { bl: "B/L", ams: "AMS", export: "报关单", isf: "ISF", pl: "装箱单", vgm: "VGM", an: "到货通知", bk: "订舱确认", ci: "商业发票", co: "产地证", ip: "保险单", tlx: "电放保函", swb: "海运单", do: "提货单", dn: "费用确认" };
+    const labels = { bl: "B/L", ams: "AMS", export: "报关单", isf: "ISF", pl: "装箱单", vgm: "VGM", an: "到货通知", bk: "订舱确认", ci: "商业发票", co: "产地证", ip: "保险单", tlx: "电放保函", swb: "海运单", do: "提货单", dn: "费用确认", imp: "进口报关" };
     const body = (rows || [])
       .map((row) => {
         const cells = selected.map((d) => `<td>${e(row[d] || "")}</td>`).join("");
