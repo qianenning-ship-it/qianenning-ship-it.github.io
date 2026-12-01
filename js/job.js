@@ -13,8 +13,9 @@
     ip: "保险单",
     tlx: "电放保函",
     swb: "海运单",
+    do: "提货单",
   };
-  const DOC_IDS = ["bl", "ams", "export", "isf", "pl", "vgm", "an", "bk", "ci", "co", "ip", "tlx", "swb"];
+  const DOC_IDS = ["bl", "ams", "export", "isf", "pl", "vgm", "an", "bk", "ci", "co", "ip", "tlx", "swb", "do"];
 
   function pushEvent(list, text) {
     const next = Array.isArray(list) ? list.slice() : [];

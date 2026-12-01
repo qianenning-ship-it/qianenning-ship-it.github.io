@@ -48,6 +48,9 @@ table.cargo tfoot td{font-weight:700;background:#f8fafc}
     anl: { size: "A4", margin: "12mm 13mm 16mm 16mm" },
     cnc: { size: "A4", margin: "13mm 14mm 15mm 13mm" },
     ts: { size: "A4", margin: "11mm 15mm 14mm 16mm" },
+    smline: { size: "A4", margin: "13mm 12mm 16mm 15mm" },
+    interasia: { size: "A4", margin: "12mm 14mm 15mm 16mm" },
+    culines: { size: "A4", margin: "14mm 13mm 15mm 14mm" },
   };
 
   function cssFor(carrierId) {
@@ -168,6 +171,8 @@ table.cargo tfoot td{font-weight:700;background:#f8fafc}
       rateLabel,
       premium,
       fromRate,
+      assured: String((s && s.assured) || "").trim(),
+      claimPlace: String((s && s.claimPlace) || "").trim(),
     };
   }
 
@@ -344,6 +349,9 @@ table.cargo tfoot td{font-weight:700;background:#f8fafc}
     anl: { id: "anl", name: "ANL", scac: "ANLU", mark: "N", color: "#007377", title: "ANL BILL OF LADING", legal: "ANL Container Line / CMA CGM Group Bill of Lading (draft). Particulars furnished by the merchant. This copy is generated from a SmartDoc archive for checking only." },
     cnc: { id: "cnc", name: "CNC", scac: "CNCU", mark: "南", color: "#0f4c81", title: "CNC LINE BILL OF LADING", legal: "Cheng Lie Navigation Co., Ltd. Bill of Lading (draft). Contract of carriage subject to CNC bill of lading terms. For document check and pre-alert only." },
     ts: { id: "ts", name: "TS LINES", scac: "TSLU", mark: "T", color: "#8b1e3f", title: "TS LINES BILL OF LADING", legal: "T.S. Lines Ltd. Bill of Lading (draft). Particulars furnished by the shipper. Not valid for negotiation until signed by the carrier." },
+    smline: { id: "smline", name: "SM LINE", scac: "SMLU", mark: "SM", color: "#003087", title: "SM LINE BILL OF LADING", legal: "SM Line Corporation Bill of Lading (draft). Particulars furnished by the merchant. This copy is generated from a SmartDoc archive for checking only." },
+    interasia: { id: "interasia", name: "INTERASIA", scac: "IALU", mark: "I", color: "#0b5cab", title: "INTERASIA LINES BILL OF LADING", legal: "Interasia Lines Singapore Pte. Ltd. Bill of Lading (draft). Contract of carriage subject to Interasia bill of lading terms. For document check and pre-alert only." },
+    culines: { id: "culines", name: "CULINES", scac: "CULU", mark: "CU", color: "#b42318", title: "CULINES BILL OF LADING", legal: "China United Lines Ltd. Bill of Lading (draft). Particulars furnished by the shipper. Not valid for negotiation until signed by the carrier." },
   };
 
   const OWNER_CARRIER = {
@@ -369,6 +377,9 @@ table.cargo tfoot td{font-weight:700;background:#f8fafc}
     ANLU: "anl", ANNU: "anl",
     CNCU: "cnc",
     TSLU: "ts", TSTU: "ts",
+    SMLU: "smline",
+    IALU: "interasia",
+    CULU: "culines",
   };
 
   function ownerCode(containerNo) {
@@ -553,16 +564,17 @@ table.cargo tfoot td{font-weight:700;background:#f8fafc}
     return `<div class="sheet">
       ${head("MARINE CARGO INSURANCE POLICY / 货物运输保险单", "Homologous I/P · 保额默认发票合计 · 险别默认可改", s.ticketNo)}
       <div class="grid2">
-        ${cell("Policy No.", ins.policyNo)}${cell("Invoice / B/L Ref.", ( "INV" + String(s.ticketNo || "").replace(/^SH/, "") ) + " / " + blNo)}
-        ${cell("Assured", s.shipper)}${cell("Insurer", ins.insurer || "—")}
+        ${cell("Policy No.", ins.policyNo)}${cell("Ticket", s.ticketNo)}
+        ${cell("Assured", ins.assured || "—")}${cell("Insurer", ins.insurer || "—")}
         ${cell("Vessel / Voyage", (s.vessel || "") + " / " + (s.voyage || ""))}${cell("Voyage", (s.pol || "") + " → " + (s.pod || ""))}
         ${cell("Amount insured", ins.amount || "—")}${cell("Premium / Rate", (ins.premium || "—") + " / " + (ins.rateLabel || "—"))}
-        ${cell("Conditions / Cover", ins.cover)}${cell("Marks & Nos.", marksOf(s))}
-        ${cell("Container / Seal", cnText(s))}${cell("Currency", ins.currency || "USD")}
+        ${cell("Conditions / Cover", ins.cover)}${cell("Claims payable at", ins.claimPlace || "—")}
+        ${cell("Marks & Nos.", marksOf(s))}${cell("Container / Seal", cnText(s))}
+        ${cell("Currency", ins.currency || "USD")}${cell("Invoice / B/L Ref.", ("INV" + String(s.ticketNo || "").replace(/^SH/, "")) + " / " + blNo)}
       </div>
       ${cargoTableHtml(s, "bl")}
-      <p class="clause">This draft policy is generated from the SmartDoc cargo archive. Amount insured defaults to the commercial invoice total when blank (${ins.fromInvoice ? "using invoice total" : "as written"}). Cover defaults to ICC (A) if empty. Premium is computed from rate × insured amount only when both are filled (${ins.fromRate ? "from rate" : (ins.premium ? "as written" : "blank")}). Empty premium / rate is not invented. Not a signed underwriting document. 本保险单草稿非正式保险公司签章件，保额未填则取发票合计，险别未填则 ICC (A)，保费与费率未填不编造。</p>
-      <div class="sign"><div><div class="line">Assured</div></div><div><div class="line">${e(ins.insurer || "Insurer / Underwriter")}</div></div><div><div class="line">Date / Place</div></div></div>
+      <p class="clause">This draft policy is generated from the SmartDoc cargo archive. Amount insured defaults to the commercial invoice total when blank (${ins.fromInvoice ? "using invoice total" : "as written"}). Cover defaults to ICC (A) if empty. Premium is computed from rate × insured amount only when both are filled (${ins.fromRate ? "from rate" : (ins.premium ? "as written" : "blank")}). Empty premium / rate / assured / claims payable at is not invented (${ins.assured ? "assured as written" : "assured blank"}; ${ins.claimPlace ? "claim place as written" : "claim place blank"}). Not a signed underwriting document. 本保险单草稿非正式保险公司签章件，保额未填则取发票合计，险别未填则 ICC (A)，保费、费率、被保险人与赔付地未填不编造。</p>
+      <div class="sign"><div><div class="line">${e(ins.assured || "Assured")}</div></div><div><div class="line">${e(ins.insurer || "Insurer / Underwriter")}</div></div><div><div class="line">${e(ins.claimPlace || "Date / Place")}</div></div></div>
     </div>`;
   }
 
@@ -596,6 +608,27 @@ table.cargo tfoot td{font-weight:700;background:#f8fafc}
       ${cargoTableHtml(s, "bl")}
       <p class="clause">We, the undersigned shipper, request telex / express release of the above cargo against this letter of indemnity, without presentation of original bills of lading, in favour of the consignee named herein. Number of original B/L and telex reason are shown only when written (${t.originals ? "originals as written" : "originals blank"}; ${t.reason ? "reason as written" : "reason blank"}). This is a SmartDoc homologous draft and is not a signed indemnity. No guarantee amount or extra warranty is invented. 本电放保函由智单通按货物档案同源生成，非正式签章件，正本份数与电放原因未填不编造，不另编造担保金额。</p>
       <div class="sign"><div><div class="line">Shipper</div></div><div><div class="line">${e(t.carrierName)} / Agent</div></div><div><div class="line">Date / Place</div></div></div>
+    </div>`;
+  }
+
+  function buildDo(s, carrierId) {
+    const c = CARRIERS[carrierId] || CARRIERS.generic;
+    const no = (c.scac || "SHSE") + String(s.ticketNo || "").replace(/^SH/, "");
+    const dg = dgOf(s);
+    return `<div class="sheet" style="border-color:${c.color}">
+      ${head(c.name + " DELIVERY ORDER / 提货单", "Homologous D/O · 目的港提货草稿 · " + c.name + " 套版 · A4 " + (PRINT_PAGE[c.id] || PRINT_PAGE.generic).margin, s.ticketNo, c.id)}
+      <div class="grid2">
+        ${cell("D/O No.", no)}${cell("B/L / Waybill No.", no)}
+        ${cell("Release to / Consignee", s.consignee)}${cell("Notify Party", s.notifyParty)}
+        ${cell("Shipper", s.shipper)}${cell("Place of delivery / POD", s.pod)}
+        ${cell("POL", s.pol)}${cell("Container / Seal", cnText(s))}
+        ${cell("Vessel / Voyage", (s.vessel || "") + " / " + (s.voyage || ""))}${cell("ETA", etaOf(s))}
+        ${cell("Marks & Nos.", marksOf(s))}${cell("Ticket / Booking", s.ticketNo)}
+      </div>
+      ${cargoTableHtml(s, "bl")}
+      <p class="clause">Please deliver the above cargo to the named consignee at the place of delivery shown. This delivery order is a SmartDoc homologous draft generated from the cargo archive and is not a signed original. Present original B/L or telex release as required by the carrier. Place of delivery is the POD from the archive; empty fields are not invented. 本提货单由智单通按货物档案同源生成，非正式签章件，提货地取档案目的港，未填字段不编造。</p>
+      ${dg.clause ? `<p class="clause" style="font-weight:700;color:#9a3412">${e(dg.clause)}</p>` : ""}
+      <div class="sign"><div><div class="line">Consignee / Trucker</div></div><div><div class="line">${e(c.name)} / Agent</div></div><div><div class="line">Terminal / CY</div></div></div>
     </div>`;
   }
 
@@ -654,6 +687,7 @@ table.cargo tfoot td{font-weight:700;background:#f8fafc}
     if (type === "ip") return buildIp(s);
     if (type === "tlx") return buildTlx(s, opts);
     if (type === "swb") return buildSwb(s, carrier);
+    if (type === "do") return buildDo(s, carrier);
     if (type === "ams") {
       const dg = dgOf(s);
       return `<div class="sheet">
@@ -700,7 +734,7 @@ table.cargo tfoot td{font-weight:700;background:#f8fafc}
     return `<div class="sheet"><p class="clause">未知单证类型 ${e(type)}</p></div>`;
   }
 
-  const TITLES = { bl: "B/L", ams: "AMS", export: "EXPORT", isf: "ISF", pl: "PACKING", vgm: "VGM", an: "ARRIVAL", bk: "BOOKING", ci: "INVOICE", co: "COO", ip: "POLICY", tlx: "TELEX", swb: "WAYBILL" };
+  const TITLES = { bl: "B/L", ams: "AMS", export: "EXPORT", isf: "ISF", pl: "PACKING", vgm: "VGM", an: "ARRIVAL", bk: "BOOKING", ci: "INVOICE", co: "COO", ip: "POLICY", tlx: "TELEX", swb: "WAYBILL", do: "D/O" };
 
   function stampHtml(opts, s) {
     opts = opts || {};
@@ -713,7 +747,7 @@ table.cargo tfoot td{font-weight:700;background:#f8fafc}
 
   function wrap(type, s, opts) {
     opts = opts || {};
-    const carrier = (type === "bl" || type === "bk" || type === "swb") ? (opts.carrier || s.blCarrier || "generic") : "generic";
+    const carrier = (type === "bl" || type === "bk" || type === "swb" || type === "do") ? (opts.carrier || s.blCarrier || "generic") : "generic";
     const css = cssFor(carrier);
     const bar = `<div class="print-bar no-print"><button type="button" onclick="window.print()">打印 A4（${e((PRINT_PAGE[carrier] || PRINT_PAGE.generic).margin)}）</button></div>`;
     return `<!DOCTYPE html><html lang="zh-CN"><head><meta charset="UTF-8"><title>${TITLES[type] || type}-${e(s.ticketNo)}</title><style>${css}</style></head><body>${bar}${build(type, s, opts)}${stampHtml(opts, s)}</body></html>`;
@@ -737,7 +771,7 @@ table.cargo tfoot td{font-weight:700;background:#f8fafc}
   }
 
   function checkReport(shipment, rows, selected, summary) {
-    const labels = { bl: "B/L", ams: "AMS", export: "报关单", isf: "ISF", pl: "装箱单", vgm: "VGM", an: "到货通知", bk: "订舱确认", ci: "商业发票", co: "产地证", ip: "保险单", tlx: "电放保函", swb: "海运单" };
+    const labels = { bl: "B/L", ams: "AMS", export: "报关单", isf: "ISF", pl: "装箱单", vgm: "VGM", an: "到货通知", bk: "订舱确认", ci: "商业发票", co: "产地证", ip: "保险单", tlx: "电放保函", swb: "海运单", do: "提货单" };
     const body = (rows || [])
       .map((row) => {
         const cells = selected.map((d) => `<td>${e(row[d] || "")}</td>`).join("");

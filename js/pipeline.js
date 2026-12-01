@@ -36,6 +36,8 @@
     { key: "premium", label: "保费 / Premium", required: false },
     { key: "blOriginals", label: "B/L 正本份数 / Original B/L Copies", required: false },
     { key: "telexReason", label: "电放原因 / Telex Reason", required: false },
+    { key: "assured", label: "被保险人 / Assured", required: false },
+    { key: "claimPlace", label: "赔付地 / Claims Payable At", required: false },
   ];
 
   const ALIASES = {
@@ -76,6 +78,8 @@
     premium: ["premium", "insurance premium", "保费", "保险费", "premium amount"],
     blOriginals: ["original bl", "originals", "no of originals", "number of originals", "bl copies", "正本份数", "提单份数", "正本"],
     telexReason: ["telex reason", "release reason", "reason for telex", "电放原因", "电放事由"],
+    assured: ["assured", "insured name", "the assured", "被保险人", "投保人"],
+    claimPlace: ["claims payable at", "claim payable at", "place of claim", "claims payable", "赔付地", "赔付地点", "理赔地"],
     unitPrice: ["unit price", "unitprice", "price", "单价", "unprice"],
     amount: ["amount", "amt", "value", "total amount", "金额", "总价", "货值"],
   };
@@ -514,6 +518,15 @@
       const m = t.match(/(?:telex\s*reason|release\s*reason|电放原因|电放事由)\s*[:：]\s*([^\n]{2,80})/i);
       if (m) fields.telexReason = m[1].trim();
     }
+    if (!fields.assured) {
+      const m = t.match(/(?:the\s+assured|insured\s*name|被保险人|投保人)\s*[:：]\s*([^\n]{2,80})/i)
+        || t.match(/(?:^|\n)\s*assured\s*[:：]\s*([^\n]{2,80})/i);
+      if (m) fields.assured = m[1].trim();
+    }
+    if (!fields.claimPlace) {
+      const m = t.match(/(?:claims?\s*payable\s*at|place\s*of\s*claim|赔付地|赔付地点|理赔地)\s*[:：]\s*([^\n]{2,60})/i);
+      if (m) fields.claimPlace = m[1].trim();
+    }
     harvestAllContainers(t, fields);
   }
 
@@ -705,7 +718,7 @@
       .filter(Boolean);
     const out = [];
     const seen = {};
-    const headerish = /^(no\.?|marks|#|item|description|goods|hs|hts|qty|pkgs|packages|gw|weight|cbm|volume|品名|税号|件数|毛重|体积|装箱单|packing|唛头|嘜头|单价|金额|currency|invoice|原产地|产地证|origin|imo|un no|packing group|危险品|包装等级|税率|折扣|证书号|签证机关|tax|vat|discount|保险|险别|保额|icc|insurer|保费|费率|premium|电放|正本|waybill|sea waybill)/i;
+    const headerish = /^(no\.?|marks|#|item|description|goods|hs|hts|qty|pkgs|packages|gw|weight|cbm|volume|品名|税号|件数|毛重|体积|装箱单|packing|唛头|嘜头|单价|金额|currency|invoice|原产地|产地证|origin|imo|un no|packing group|危险品|包装等级|税率|折扣|证书号|签证机关|tax|vat|discount|保险|险别|保额|icc|insurer|保费|费率|premium|电放|正本|waybill|sea waybill|delivery order|提货单|被保险人|赔付地|assured|claims payable)/i;
     rows.forEach((line) => {
       const colon = line.split(/[:：]/);
       if (colon.length >= 2) {
