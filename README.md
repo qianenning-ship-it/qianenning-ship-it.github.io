@@ -41,12 +41,12 @@ D:\Python\python.exe server.py
 4. 一键按档案修正快照，导出/打印校验报告；单证可下载 HTML / Word / A4 PDF（船司套版），或打包 ZIP
 5. 发单与收件：JSON 包带校验报告与时间线；导入先核对再载入，可点「已核对并回传」
 6. 货物档案里打开「作业夹」回看来源文件、已出单证、校验摘要、发单时间线、模拟申报回执、截关状态与批注
-7. 提单可切换 COSCO / MSC / MAERSK / OOCL / CMA CGM / Hapag-Lloyd / ONE / Evergreen / Wan Hai / Yang Ming / ZIM / HMM / Hamburg Süd / PIL / KMTC / SITC / APL / NYK / MOL / ANL / CNC / TS Lines / SM Line / Interasia / CULines / RCL / FESCO / 中谷 / Matson / Sinokor / Heung-A / 安通 / 锦江 / 中外运 套版；规则库可开关并随包发出；校验页可模拟申报 AMS / ISF，并下载 CUSCAR / ISF XML 草稿（拒绝原因对应报文节点）
+7. 提单可切换 COSCO / MSC / MAERSK / OOCL / CMA CGM / Hapag-Lloyd / ONE / Evergreen / Wan Hai / Yang Ming / ZIM / HMM / Hamburg Süd / PIL / KMTC / SITC / APL / NYK / MOL / ANL / CNC / TS Lines / SM Line / Interasia / CULines / RCL / FESCO / 中谷 / Matson / Sinokor / Heung-A / 安通 / 锦江 / 中外运 / X-Press Feeders / Unifeeder / 浦海 套版；规则库可开关并随包发出；校验页可模拟申报 AMS / ISF，并下载 CUSCAR / ISF XML 草稿（拒绝原因对应报文节点）
 8. 档案填 ETD 后自动计算 AMS 24h / ISF 截关；过点未 Accepted 在顶栏和作业夹标红
 9. 顶栏可切换已挂起的票，或「复制上一票」改柜号/船期；发单页分享码 / `#sd=` 链接跨浏览器载入
 10. 截关看板按 AMS/ISF 截止排序全库票；作业夹记录字段修订并可回滚；只读协作链接走 `view.html`（可看档案/批注，不能写入）
 11. 识别建档、同源出单、模拟申报各扣 1 票额度，套餐页可导出审计 CSV
-12. 货描支持多行品名 / HS / 件数 / 毛重 / 单价，同源写入十七套单证与 AMS CUSCAR / ISF XML
+12. 货描支持多行品名 / HS / 件数 / 毛重 / 单价，同源写入十八套单证与 AMS CUSCAR / ISF XML
 13. 收件遇本机同票时并排对账，可整票覆盖或按字段合并
 14. 制单员校验通过后须复核员（checker@smartdoc.com）确认，才能模拟申报
 15. 截关看板可导出 ICS；工作台票数 / 待办 / 通过率 / 工时按档案库实算
@@ -65,7 +65,7 @@ D:\Python\python.exe server.py
 28. 同源结果可一次打成带页脚短码的 PDF ZIP
 29. 美线 HS 须 10 位、其他航线建议 8 位，识别页与校验页可一键采用
 30. 唛头 Marks 写入货物档案，同源填入提单 Marks 栏与装箱单 Marks & Nos.
-31. 只读协作页可内嵌预览十七套单证 HTML，不必先下载
+31. 只读协作页可内嵌预览十八套单证 HTML，不必先下载
 32. 档案列表与作业夹显示协作 ACK 灯（已核对 / 待回执）
 33. 箱主码 CMAU / HLCU / ONEU 分别建议 CMA CGM / Hapag-Lloyd / ONE 套版
 34. 商业发票同源第 9 套：单价 × 件数 = 金额，装箱单同步金额栏
@@ -108,5 +108,9 @@ D:\Python\python.exe server.py
 71. 只读协作页可导出本机分享簿 JSON（kind smartdoc-sharebook）
 72. 箱主码 ATHU → 安通，JZCU → 锦江，SNLU → 中外运，一点采用套版
 73. 进口报关写入监管方式 / 成交方式，未填不编造、不默认一般贸易或 FOB
+74. 危险品申报 DGD 同源第 18 套：IMO / UN / 包装等级 / 闪点 / 应急联系未填不编造
+75. 只读协作页可导入本机分享簿 JSON（merge，上限 80）
+76. 箱主码 XPSU → X-Press Feeders，UESU → Unifeeder，PHSU → 浦海，一点采用套版
+77. 设备交接单写入箱型 / 尺寸，未填不编造、不默认 20GP / 40HC
 
 示例文件在 `samples/`。
