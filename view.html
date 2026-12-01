@@ -116,7 +116,9 @@ function renderPack(pack) {
         <button class="btn btn-blue" type="button" onclick="downloadAckJson()">✅ 已核对并回传 ACK</button>
         <button class="btn btn-blue" type="button" onclick="downloadAckJsonZip()">📦 ACK + JSON ZIP</button>
         <button class="btn btn-blue" type="button" onclick="downloadSd2Token()">🔐 导出 SD2 令牌 .txt</button>
+        <button class="btn btn-blue" type="button" onclick="saveToSharebook()">📒 写入本机分享簿</button>
       </div>
+      <p id="sharebookHint" style="font-size:12px;color:#7a8699;margin-top:8px;"></p>
     </div>`;
   window._viewPack = pack;
   window._viewCarrier = packCarrier(pack);
@@ -145,12 +147,12 @@ function setViewCarrier(id) {
 }
 
 function docPreviewCardHtml(pack) {
-  const ids = (window.SmartJob && SmartJob.DOC_IDS) || ['bl', 'ams', 'export', 'isf', 'pl', 'vgm', 'an', 'bk', 'ci', 'co', 'ip', 'tlx', 'swb', 'do', 'dn'];
+  const ids = (window.SmartJob && SmartJob.DOC_IDS) || ['bl', 'ams', 'export', 'isf', 'pl', 'vgm', 'an', 'bk', 'ci', 'co', 'ip', 'tlx', 'swb', 'do', 'dn', 'imp'];
   const labels = (window.SmartJob && SmartJob.DOC_LABELS) || {};
   const tabs = ids.map((id, i) => `<button type="button" class="${i === 0 ? 'on' : ''}" data-doc="${id}" onclick="showDocPreview('${id}')">${escapeHtml(labels[id] || id)}</button>`).join('');
   return `<div class="card">
       <h2>单证预览（同源草稿）</h2>
-      <p style="font-size:13px;color:#7a8699;">按当前档案即时排版十五套单证，无需先下载 HTML。打印 / PDF / ZIP / .eml 在本机完成，不经过服务器。切换套版只影响预览，下载 JSON / ACK / ZIP / SD2 仍用原档案套版。</p>
+      <p style="font-size:13px;color:#7a8699;">按当前档案即时排版十六套单证，无需先下载 HTML。打印 / PDF / ZIP / .eml 在本机完成，不经过服务器。切换套版只影响预览，下载 JSON / ACK / ZIP / SD2 / 短码 仍用原档案套版。</p>
       <div class="doc-tabs">${tabs}</div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;margin:0 0 10px;align-items:center;">
         ${viewCarrierSelectHtml(pack)}
@@ -216,7 +218,7 @@ async function downloadPreviewPdfZip() {
   const s = pack.shipment || {};
   const generated = pack.generated || {};
   let types = Object.keys(generated);
-  if (!types.length) types = (window.SmartJob && SmartJob.DOC_IDS) ? SmartJob.DOC_IDS.slice() : ['bl', 'ams', 'export', 'isf', 'pl', 'vgm', 'an', 'bk', 'ci', 'co', 'ip', 'tlx', 'swb', 'do', 'dn'];
+  if (!types.length) types = (window.SmartJob && SmartJob.DOC_IDS) ? SmartJob.DOC_IDS.slice() : ['bl', 'ams', 'export', 'isf', 'pl', 'vgm', 'an', 'bk', 'ci', 'co', 'ip', 'tlx', 'swb', 'do', 'dn', 'imp'];
   const opts = previewOpts(pack);
   const shipFor = (t) => (generated[t] && generated[t].fields) ? Object.assign({}, s, generated[t].fields) : s;
   try {
@@ -291,6 +293,33 @@ function makeViewAck(pack) {
   });
 }
 
+async function saveToSharebook() {
+  const pack = window._viewPack;
+  if (!pack) return;
+  if (typeof SmartShare === 'undefined' || !SmartShare.storeToken) {
+    alert('分享模块未加载');
+    return;
+  }
+  try {
+    let token = window._viewToken || '';
+    let code = '';
+    if (!token) {
+      const pw = ((document.getElementById('sd2Pass') || {}).value || window._viewPass || '').trim();
+      const share = await SmartShare.encode(pack, { readOnly: true, password: pw || undefined });
+      token = share.token;
+      code = share.code;
+      window._viewToken = token;
+    } else {
+      code = SmartShare.storeToken(pack, token);
+    }
+    const hint = document.getElementById('sharebookHint');
+    if (hint) hint.textContent = '已写入本机分享簿短码 ' + code + '（仅本浏览器，上限 80 条）';
+    alert('已写入本机分享簿短码 ' + code);
+  } catch (err) {
+    alert('写入分享簿失败：' + (err.message || err));
+  }
+}
+
 async function downloadSd2Token() {
   const pack = window._viewPack;
   if (!pack) return;
@@ -305,6 +334,7 @@ async function downloadSd2Token() {
   }
   try {
     const share = await SmartShare.encode(pack, { readOnly: true, password: pw });
+    window._viewToken = share.token;
     const lines = [
       share.token,
       share.url || '',
@@ -358,6 +388,10 @@ async function openFrom(input, password) {
     }
     const pack = await SmartShare.decode(input, password || undefined);
     if (password) window._viewPass = password;
+    try {
+      const peek = SmartShare.peek ? SmartShare.peek(input) : null;
+      if (peek && peek.token && (peek.token.indexOf('SD1.') === 0 || peek.token.indexOf('SD2.') === 0)) window._viewToken = peek.token;
+    } catch (e) { /* ignore */ }
     renderPack(pack);
     if (location.hash.indexOf('#sd=') === 0) history.replaceState(null, '', location.pathname + location.search + location.hash);
   } catch (e) {
