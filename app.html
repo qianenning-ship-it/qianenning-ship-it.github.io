@@ -543,9 +543,10 @@ body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Micr
           <div class="doc-check"><input type="checkbox" checked id="chk-ip"><label for="chk-ip">🛡️ 保险单 (Marine Cargo Policy)</label></div>
           <div class="doc-check"><input type="checkbox" checked id="chk-tlx"><label for="chk-tlx">✉️ 电放保函 (Telex Release LOI)</label></div>
           <div class="doc-check"><input type="checkbox" checked id="chk-swb"><label for="chk-swb">📄 海运单 (Sea Waybill)</label></div>
+          <div class="doc-check"><input type="checkbox" checked id="chk-do"><label for="chk-do">📦 提货单 (Delivery Order)</label></div>
         </div>
         <h3 style="margin-top:18px;">🚢 提单船司套版</h3>
-        <p style="font-size:.8rem;color:var(--g500);margin:6px 0 0;">同一套档案可切换 COSCO / MSC / MAERSK / OOCL / CMA CGM / Hapag-Lloyd / ONE / Evergreen / Wan Hai / Yang Ming / ZIM / HMM / Hamburg Süd / PIL / KMTC / SITC / APL / NYK / MOL / ANL / CNC / TS Lines 版式。柜号前四位箱主码会给出建议，一点采用。</p>
+        <p style="font-size:.8rem;color:var(--g500);margin:6px 0 0;">同一套档案可切换 COSCO / MSC / MAERSK / OOCL / CMA CGM / Hapag-Lloyd / ONE / Evergreen / Wan Hai / Yang Ming / ZIM / HMM / Hamburg Süd / PIL / KMTC / SITC / APL / NYK / MOL / ANL / CNC / TS Lines / SM Line / Interasia / CULines 版式。柜号前四位箱主码会给出建议，一点采用。</p>
         <div class="carrier-picks" id="carrierPicks"></div>
         <div id="carrierHint"></div>
         <div style="margin-top:20px;text-align:center;display:flex;gap:12px;justify-content:center;flex-wrap:wrap;">
@@ -558,7 +559,7 @@ body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Micr
           <h3 style="font-size:1rem;font-weight:700;">📄 同源单证生成结果</h3>
           <div style="display:flex;gap:8px;flex-wrap:wrap;">
             <button class="btn btn-s" onclick="downloadDocZip()">📦 打包 ZIP（已生成单证 + 档案）</button>
-            <button class="btn btn-s" onclick="downloadPdfZip()">📄 十三套 PDF ZIP</button>
+            <button class="btn btn-s" onclick="downloadPdfZip()">📄 十四套 PDF ZIP</button>
             <button class="btn btn-s" onclick="switchTab('exchange')">📨 发送给协作方</button>
             <button class="btn btn-ok" onclick="switchTab('check')">下一步：去执行一致性智能校验 →</button>
           </div>
@@ -588,6 +589,7 @@ body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Micr
           <div class="check-doc" data-doc="ip" onclick="this.classList.toggle('selected')">🛡️ 保险单</div>
           <div class="check-doc" data-doc="tlx" onclick="this.classList.toggle('selected')">✉️ 电放保函</div>
           <div class="check-doc" data-doc="swb" onclick="this.classList.toggle('selected')">📄 海运单</div>
+          <div class="check-doc" data-doc="do" onclick="this.classList.toggle('selected')">📦 提货单</div>
         </div>
         <p class="stale-note" style="margin-top:12px;">校验对象是「已生成的单证快照」对照当前货物档案，并叠加 ISO 6346 柜号、美线 HS 10 位 / 其他航线 8 位、AMS 24h / ISF 10+2 必填规则。请先在「同源单证生成」落快照；若改过档案请重新生成。</p>
         <button class="btn btn-p btn-lg" onclick="startCheck()">🔍 开始智能校验</button>
@@ -914,6 +916,8 @@ const DEFAULT_SHIPMENT = {
   premium: '',
   blOriginals: '',
   telexReason: '',
+  assured: '',
+  claimPlace: '',
   containers: [
     { containerNo: 'MSKU1234565', sealNo: 'SH20240815', tareWeight: '3800 KGS', type: '40HC', packages: '250 CTNS', grossWeight: '4300 KGS' },
     { containerNo: 'MSKU2345671', sealNo: 'SH20240816', tareWeight: '3800 KGS', type: '40HC', packages: '250 CTNS', grossWeight: '4200 KGS' }
@@ -1748,6 +1752,7 @@ function renderGenSummary() {
     ['产地证号 / 签证机关', `${s.coCertNo || ('COO' + String(s.ticketNo || '').replace(/^SH/, ''))} / ${s.coIssuer || '—'}`],
     ['保险保额 / 险别', (function(){ const ins = (typeof SmartDocs !== 'undefined' && SmartDocs.insuranceOf) ? SmartDocs.insuranceOf(s) : { amount: s.insuredValue || '—', cover: s.coverClause || 'ICC (A)' }; return `${ins.amount || '—'} / ${ins.cover}`; })()],
     ['保费 / 费率', (function(){ const ins = (typeof SmartDocs !== 'undefined' && SmartDocs.insuranceOf) ? SmartDocs.insuranceOf(s) : { premium: s.premium || '', rateLabel: s.premiumRate || '' }; return `${ins.premium || '—'} / ${ins.rateLabel || '—'}`; })()],
+    ['被保险人 / 赔付地', (function(){ const ins = (typeof SmartDocs !== 'undefined' && SmartDocs.insuranceOf) ? SmartDocs.insuranceOf(s) : { assured: s.assured || '', claimPlace: s.claimPlace || '' }; return `${ins.assured || '—'} / ${ins.claimPlace || '—'}`; })()],
     ['正本份数 / 电放原因', `${s.blOriginals || '—'} / ${s.telexReason || '—'}`],
     ['危险品 IMO / UN', (s.imoClass || s.unNumber) ? `${s.imoClass || '—'} / ${s.unNumber || '—'} ${s.packingGroup || ''}`.trim() : '无（未填不写入提单）'],
     ['航线 POL → POD', `${s.pol} → ${s.pod}`],
@@ -1764,7 +1769,7 @@ function renderGenSummary() {
 }
 
 function generateDocs() {
-  const ids = (typeof SmartJob !== 'undefined' && SmartJob.DOC_IDS) || ['bl','ams','export','isf','pl','vgm','an','bk','ci','co','ip','tlx','swb'];
+  const ids = (typeof SmartJob !== 'undefined' && SmartJob.DOC_IDS) || ['bl','ams','export','isf','pl','vgm','an','bk','ci','co','ip','tlx','swb','do'];
   const selected = ids.filter(id => document.getElementById('chk-' + id)?.checked);
   if(selected.length === 0) {
     showToast('⚠️ 请至少勾选一种要生成的单证');
@@ -1782,6 +1787,7 @@ function generateDocs() {
   if (state.generated.bl) state.generated.bl.carrier = state.blCarrier || 'generic';
   if (state.generated.bk) state.generated.bk.carrier = state.blCarrier || 'generic';
   if (state.generated.swb) state.generated.swb.carrier = state.blCarrier || 'generic';
+  if (state.generated.do) state.generated.do.carrier = state.blCarrier || 'generic';
 
   renderGenCards(selected, true);
   pushTimeline('同源生成 ' + selected.join('/'));
@@ -1806,9 +1812,10 @@ function genCardDefs(s) {
     bk: { title: '📝 订舱确认书 (Booking Confirmation)', fields: [['Booking', 'BK' + String(s.ticketNo || '').replace(/^SH/, '')], ['Carrier', typeof SmartDocs !== 'undefined' ? SmartDocs.carrierName(state.blCarrier) : (state.blCarrier || '')], ['Shipper', s.shipper], ['POL → POD', `${s.pol} → ${s.pod}`], ['ETD', s.etd], ['Container', (typeof SmartDocs !== 'undefined' && SmartDocs.cnText) ? SmartDocs.cnText(s) : s.containerNo]] },
     ci: { title: '💵 商业发票 (Commercial Invoice)', fields: (function(){ const inv = typeof SmartDocs !== 'undefined' && SmartDocs.invoiceOf ? SmartDocs.invoiceOf(s) : { currency: s.currency || 'USD', incoterms: s.incoterms || 'FOB', totalLabel: '', taxRate: s.taxRate || 0, discountLabel: s.discount || '' }; return [['Invoice', 'INV' + String(s.ticketNo || '').replace(/^SH/, '')], ['Incoterms', inv.incoterms], ['Currency', inv.currency], ['Tax / Discount', (inv.taxRate ? inv.taxRate + '%' : '—') + ' / ' + (inv.discountLabel || '—')], ['Total', inv.totalLabel || '—'], ['Buyer', s.consignee]]; })() },
     co: { title: '📜 产地证 (Certificate of Origin)', fields: [['Origin', (typeof SmartDocs !== 'undefined' && SmartDocs.originCountryOf) ? SmartDocs.originCountryOf(s) : (s.originCountry || 'CHINA')], ['Criterion', s.originCriterion || '—'], ['Cert No.', (typeof SmartDocs !== 'undefined' && SmartDocs.coCertOf) ? SmartDocs.coCertOf(s) : (s.coCertNo || '')], ['Issuer', (typeof SmartDocs !== 'undefined' && SmartDocs.coIssuerOf) ? (SmartDocs.coIssuerOf(s) || '—') : (s.coIssuer || '—')], ['Exporter', s.shipper], ['Consignee', s.consignee]] },
-    ip: { title: '🛡️ 保险单 (Marine Cargo Policy)', fields: (function(){ const ins = typeof SmartDocs !== 'undefined' && SmartDocs.insuranceOf ? SmartDocs.insuranceOf(s) : { policyNo: 'IP' + String(s.ticketNo || '').replace(/^SH/, ''), amount: s.insuredValue || '—', cover: s.coverClause || 'ICC (A)', insurer: s.insurer || '—', premium: s.premium || '—', rateLabel: s.premiumRate || '—' }; return [['Policy', ins.policyNo], ['Insured', ins.amount || '—'], ['Premium / Rate', (ins.premium || '—') + ' / ' + (ins.rateLabel || '—')], ['Cover', ins.cover], ['Insurer', ins.insurer || '—'], ['Assured', s.shipper]]; })() },
+    ip: { title: '🛡️ 保险单 (Marine Cargo Policy)', fields: (function(){ const ins = typeof SmartDocs !== 'undefined' && SmartDocs.insuranceOf ? SmartDocs.insuranceOf(s) : { policyNo: 'IP' + String(s.ticketNo || '').replace(/^SH/, ''), amount: s.insuredValue || '—', cover: s.coverClause || 'ICC (A)', insurer: s.insurer || '—', premium: s.premium || '—', rateLabel: s.premiumRate || '—', assured: s.assured || '', claimPlace: s.claimPlace || '' }; return [['Policy', ins.policyNo], ['Insured', ins.amount || '—'], ['Premium / Rate', (ins.premium || '—') + ' / ' + (ins.rateLabel || '—')], ['Cover', ins.cover], ['Insurer', ins.insurer || '—'], ['Assured', ins.assured || '—'], ['Claims at', ins.claimPlace || '—']]; })() },
     tlx: { title: '✉️ 电放保函 (Telex Release LOI)', fields: (function(){ const t = typeof SmartDocs !== 'undefined' && SmartDocs.tlxOf ? SmartDocs.tlxOf(s, { carrier: state.blCarrier }) : { blNo: String(s.ticketNo || '').replace('SH','SHSE'), carrierName: state.blCarrier || 'generic', originals: s.blOriginals || '—', reason: s.telexReason || '—' }; return [['B/L No.', t.blNo], ['Carrier', t.carrierName], ['Shipper', s.shipper], ['Release to', s.consignee], ['Originals', t.originals || '—'], ['Reason', t.reason || '—']]; })() },
-    swb: { title: '📄 海运单 (Sea Waybill) · ' + (typeof SmartDocs !== 'undefined' ? SmartDocs.carrierName(state.blCarrier) : ''), fields: [['Waybill', (typeof SmartDocs !== 'undefined' ? (SmartDocs.CARRIERS[state.blCarrier] || SmartDocs.CARRIERS.generic).scac : 'SHSE') + String(s.ticketNo || '').replace(/^SH/, '')], ['Consignee', s.consignee], ['POL → POD', `${s.pol} → ${s.pod}`], ['套版', typeof SmartDocs !== 'undefined' ? SmartDocs.carrierName(state.blCarrier) : (state.blCarrier || '')], ['性质', '不可转让 · 非物权凭证']] }
+    swb: { title: '📄 海运单 (Sea Waybill) · ' + (typeof SmartDocs !== 'undefined' ? SmartDocs.carrierName(state.blCarrier) : ''), fields: [['Waybill', (typeof SmartDocs !== 'undefined' ? (SmartDocs.CARRIERS[state.blCarrier] || SmartDocs.CARRIERS.generic).scac : 'SHSE') + String(s.ticketNo || '').replace(/^SH/, '')], ['Consignee', s.consignee], ['POL → POD', `${s.pol} → ${s.pod}`], ['套版', typeof SmartDocs !== 'undefined' ? SmartDocs.carrierName(state.blCarrier) : (state.blCarrier || '')], ['性质', '不可转让 · 非物权凭证']] },
+    do: { title: '📦 提货单 (Delivery Order) · ' + (typeof SmartDocs !== 'undefined' ? SmartDocs.carrierName(state.blCarrier) : ''), fields: [['D/O No.', (typeof SmartDocs !== 'undefined' ? (SmartDocs.CARRIERS[state.blCarrier] || SmartDocs.CARRIERS.generic).scac : 'SHSE') + String(s.ticketNo || '').replace(/^SH/, '')], ['Release to', s.consignee], ['POD', s.pod], ['ETA', (typeof SmartDocs !== 'undefined' ? SmartDocs.etaOf(s) : s.eta) || 'ETD+14d'], ['套版', typeof SmartDocs !== 'undefined' ? SmartDocs.carrierName(state.blCarrier) : (state.blCarrier || '')]] }
   };
 }
 
@@ -1979,7 +1986,7 @@ function buildDocHTML(type) {
 }
 function openDocModal(type) {
   state.currentModalDocType = type;
-  const names = { bl:'🚢 海运提单草稿预览', ams:'📋 AMS 舱单预览', export:'📑 出口报关单预览', isf:'📝 ISF 10+2 申报表预览', pl:'📦 装箱单预览', vgm:'⚖️ VGM 称重单预览', an:'📬 到货通知预览', bk:'📝 订舱确认书预览', ci:'💵 商业发票预览', co:'📜 产地证预览', ip:'🛡️ 保险单预览', tlx:'✉️ 电放保函预览', swb:'📄 海运单预览' };
+  const names = { bl:'🚢 海运提单草稿预览', ams:'📋 AMS 舱单预览', export:'📑 出口报关单预览', isf:'📝 ISF 10+2 申报表预览', pl:'📦 装箱单预览', vgm:'⚖️ VGM 称重单预览', an:'📬 到货通知预览', bk:'📝 订舱确认书预览', ci:'💵 商业发票预览', co:'📜 产地证预览', ip:'🛡️ 保险单预览', tlx:'✉️ 电放保函预览', swb:'📄 海运单预览', do:'📦 提货单预览' };
   document.getElementById('modalTitle').textContent = `${names[type]} — ${state.shipment.ticketNo}`;
   document.getElementById('modalBody').innerHTML = buildDocHTML(type);
   const emlBtn = document.getElementById('btnAnEml');
@@ -2084,7 +2091,7 @@ async function downloadPdfZipFrom(ticketNo) {
   const s = found || state.shipment;
   const generated = (found && found.generated) || state.generated || {};
   let types = Object.keys(generated);
-  if (!types.length) types = (typeof SmartJob !== 'undefined' && SmartJob.DOC_IDS) ? SmartJob.DOC_IDS.slice() : ['bl','ams','export','isf','pl','vgm','an','bk','ci','co','ip','tlx','swb'];
+  if (!types.length) types = (typeof SmartJob !== 'undefined' && SmartJob.DOC_IDS) ? SmartJob.DOC_IDS.slice() : ['bl','ams','export','isf','pl','vgm','an','bk','ci','co','ip','tlx','swb','do'];
   const opts = {
     carrier: (generated.bl && generated.bl.carrier) || (found && found.blCarrier) || state.blCarrier || 'generic',
     shareCode: (found && found.shareCode) || state.shareCode || ''
@@ -2204,7 +2211,7 @@ function buildCheckResults(selectedDocs) {
 }
 
 function renderCheckTable(selectedDocs) {
-  const docLabels = { bl:'提单 (B/L)', ams:'AMS舱单', isf:'ISF申报', export:'出口报关单', pl:'装箱单', vgm:'VGM', an:'到货通知', bk:'订舱确认', ci:'商业发票', co:'产地证', ip:'保险单', tlx:'电放保函', swb:'海运单' };
+  const docLabels = { bl:'提单 (B/L)', ams:'AMS舱单', isf:'ISF申报', export:'出口报关单', pl:'装箱单', vgm:'VGM', an:'到货通知', bk:'订舱确认', ci:'商业发票', co:'产地证', ip:'保险单', tlx:'电放保函', swb:'海运单', do:'提货单' };
   const table = document.getElementById('checkTable');
   let okCount = 0, warnCount = 0, errCount = 0;
   const issues = [];
@@ -2957,6 +2964,7 @@ function setBlCarrier(id) {
   if (state.generated && state.generated.bl) state.generated.bl.carrier = id;
   if (state.generated && state.generated.bk) state.generated.bk.carrier = id;
   if (state.generated && state.generated.swb) state.generated.swb.carrier = id;
+  if (state.generated && state.generated.do) state.generated.do.carrier = id;
   pushTimeline('提单套版切换为 ' + (SmartDocs.carrierName(id) || id));
   saveState();
   renderCarrierPicks();
