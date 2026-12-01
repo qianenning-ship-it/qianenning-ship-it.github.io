@@ -41,12 +41,12 @@ D:\Python\python.exe server.py
 4. 一键按档案修正快照，导出/打印校验报告；单证可下载 HTML / Word / A4 PDF（船司套版），或打包 ZIP
 5. 发单与收件：JSON 包带校验报告与时间线；导入先核对再载入，可点「已核对并回传」
 6. 货物档案里打开「作业夹」回看来源文件、已出单证、校验摘要、发单时间线、模拟申报回执、截关状态与批注
-7. 提单可切换 COSCO / MSC / MAERSK / OOCL / CMA CGM / Hapag-Lloyd / ONE / Evergreen / Wan Hai / Yang Ming / ZIM / HMM / Hamburg Süd / PIL / KMTC / SITC 套版；规则库可开关并随包发出；校验页可模拟申报 AMS / ISF，并下载 CUSCAR / ISF XML 草稿（拒绝原因对应报文节点）
+7. 提单可切换 COSCO / MSC / MAERSK / OOCL / CMA CGM / Hapag-Lloyd / ONE / Evergreen / Wan Hai / Yang Ming / ZIM / HMM / Hamburg Süd / PIL / KMTC / SITC / APL / NYK / MOL / ANL / CNC / TS Lines 套版；规则库可开关并随包发出；校验页可模拟申报 AMS / ISF，并下载 CUSCAR / ISF XML 草稿（拒绝原因对应报文节点）
 8. 档案填 ETD 后自动计算 AMS 24h / ISF 截关；过点未 Accepted 在顶栏和作业夹标红
 9. 顶栏可切换已挂起的票，或「复制上一票」改柜号/船期；发单页分享码 / `#sd=` 链接跨浏览器载入
 10. 截关看板按 AMS/ISF 截止排序全库票；作业夹记录字段修订并可回滚；只读协作链接走 `view.html`（可看档案/批注，不能写入）
 11. 识别建档、同源出单、模拟申报各扣 1 票额度，套餐页可导出审计 CSV
-12. 货描支持多行品名 / HS / 件数 / 毛重 / 单价，同源写入十一套单证与 AMS CUSCAR / ISF XML
+12. 货描支持多行品名 / HS / 件数 / 毛重 / 单价，同源写入十三套单证与 AMS CUSCAR / ISF XML
 13. 收件遇本机同票时并排对账，可整票覆盖或按字段合并
 14. 制单员校验通过后须复核员（checker@smartdoc.com）确认，才能模拟申报
 15. 截关看板可导出 ICS；工作台票数 / 待办 / 通过率 / 工时按档案库实算
@@ -65,7 +65,7 @@ D:\Python\python.exe server.py
 28. 同源结果可一次打成带页脚短码的 PDF ZIP
 29. 美线 HS 须 10 位、其他航线建议 8 位，识别页与校验页可一键采用
 30. 唛头 Marks 写入货物档案，同源填入提单 Marks 栏与装箱单 Marks & Nos.
-31. 只读协作页可内嵌预览十一套单证 HTML，不必先下载
+31. 只读协作页可内嵌预览十三套单证 HTML，不必先下载
 32. 档案列表与作业夹显示协作 ACK 灯（已核对 / 待回执）
 33. 箱主码 CMAU / HLCU / ONEU 分别建议 CMA CGM / Hapag-Lloyd / ONE 套版
 34. 商业发票同源第 9 套：单价 × 件数 = 金额，装箱单同步金额栏
@@ -84,5 +84,13 @@ D:\Python\python.exe server.py
 47. 只读协作页可下载到货通知 `.eml`
 48. 箱主码 PCLU → PIL，KKTU/KMTU → KMTC，SITU → SITC
 49. 作业夹可一键下载本票 PDF ZIP，不必先载入制单页
+50. 电放保函 TLX 同源第 12 套：发货人致船司、收货人为放货对象，草稿不签章、不编造担保金额
+51. 只读协作页可一键打包本票 PDF ZIP，不必回工作台
+52. 箱主码 APLU → APL，NYKU/NYKS → NYK，MOLU → MOL，一点采用套版
+53. 保险单保费 / 费率写在保额旁；费率与保额都有数字时才算保费，未填不编造
+54. 海运单 SWB 同源第 13 套：不可转让、非物权凭证，与提单同一船司套版
+55. 只读协作页可切换船司套版预览，不改档案；JSON / ACK 仍用原套版
+56. 箱主码 ANLU → ANL，CNCU → CNC，TSLU → TS Lines，一点采用套版
+57. 电放保函写入 B/L 正本份数与电放原因，未填不编造
 
 示例文件在 `samples/`。

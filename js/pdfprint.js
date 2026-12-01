@@ -62,5 +62,5 @@
     return out.name;
   }
 
-  w.SmartPdf = { exportPdf, exportPdfBlob };
+  w.SmartPdf = { exportPdf, exportPdfBlob, loadScript };
 })(window);

@@ -116,20 +116,44 @@ function renderPack(pack) {
       </div>
     </div>`;
   window._viewPack = pack;
+  window._viewCarrier = packCarrier(pack);
   showDocPreview('bl');
 }
 
+function packCarrier(pack) {
+  return (pack && pack.blCarrier) || ((pack && pack.shipment) && pack.shipment.blCarrier) || 'generic';
+}
+
+function viewCarrierSelectHtml(pack) {
+  const cur = window._viewCarrier || packCarrier(pack);
+  const carriers = (window.SmartDocs && SmartDocs.CARRIERS) || { generic: { name: '通用套版' } };
+  const opts = Object.keys(carriers).map(id => `<option value="${escapeHtml(id)}"${id === cur ? ' selected' : ''}>${escapeHtml(carriers[id].name)}</option>`).join('');
+  const origName = (window.SmartDocs && SmartDocs.carrierName) ? SmartDocs.carrierName(packCarrier(pack)) : packCarrier(pack);
+  return `<label style="font-size:13px;color:#7a8699;">预览套版
+    <select id="viewCarrierSel" onchange="setViewCarrier(this.value)" style="margin-left:6px;height:32px;border:1px solid #e5e6eb;border-radius:8px;padding:0 8px;">${opts}</select>
+  </label>
+  <span id="viewCarrierHint" style="font-size:12px;color:#7a8699;">仅预览，不改档案。原套版 ${escapeHtml(origName)}</span>`;
+}
+
+function setViewCarrier(id) {
+  window._viewCarrier = id;
+  if (!window._viewPack) return;
+  showDocPreview(currentPreviewId());
+}
+
 function docPreviewCardHtml(pack) {
-  const ids = (window.SmartJob && SmartJob.DOC_IDS) || ['bl', 'ams', 'export', 'isf', 'pl', 'vgm', 'an', 'bk', 'ci', 'co', 'ip'];
+  const ids = (window.SmartJob && SmartJob.DOC_IDS) || ['bl', 'ams', 'export', 'isf', 'pl', 'vgm', 'an', 'bk', 'ci', 'co', 'ip', 'tlx', 'swb'];
   const labels = (window.SmartJob && SmartJob.DOC_LABELS) || {};
   const tabs = ids.map((id, i) => `<button type="button" class="${i === 0 ? 'on' : ''}" data-doc="${id}" onclick="showDocPreview('${id}')">${escapeHtml(labels[id] || id)}</button>`).join('');
   return `<div class="card">
       <h2>单证预览（同源草稿）</h2>
-      <p style="font-size:13px;color:#7a8699;">按当前档案即时排版十一套单证，无需先下载 HTML。套版 ${escapeHtml(pack.blCarrier || (pack.shipment && pack.shipment.blCarrier) || 'generic')}。打印 / PDF / .eml 在本机完成，不经过服务器。</p>
+      <p style="font-size:13px;color:#7a8699;">按当前档案即时排版十三套单证，无需先下载 HTML。打印 / PDF / ZIP / .eml 在本机完成，不经过服务器。切换套版只影响预览，下载 JSON / ACK 仍用原档案套版。</p>
       <div class="doc-tabs">${tabs}</div>
-      <div style="display:flex;gap:8px;flex-wrap:wrap;margin:0 0 10px;">
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin:0 0 10px;align-items:center;">
+        ${viewCarrierSelectHtml(pack)}
         <button class="btn btn-blue" type="button" onclick="printPreviewDoc()">🖨️ 打印当前预览 A4</button>
         <button class="btn btn-blue" type="button" onclick="downloadPreviewPdf()">⬇️ 下载当前预览 PDF</button>
+        <button class="btn btn-blue" type="button" onclick="downloadPreviewPdfZip()">📦 本票 PDF ZIP</button>
         <button class="btn btn-blue" type="button" onclick="downloadPreviewEml()">📬 到货通知 .eml</button>
       </div>
       <iframe id="docPreviewFrame" class="doc-frame" title="单证预览" sandbox="allow-same-origin allow-scripts allow-modals"></iframe>
@@ -137,8 +161,7 @@ function docPreviewCardHtml(pack) {
 }
 
 function previewOpts(pack) {
-  const s = (pack && pack.shipment) || {};
-  return { carrier: (pack && pack.blCarrier) || s.blCarrier || 'generic', shareCode: (pack && pack.shareCode) || '' };
+  return { carrier: window._viewCarrier || packCarrier(pack), shareCode: (pack && pack.shareCode) || '' };
 }
 
 function showDocPreview(id) {
@@ -177,6 +200,41 @@ async function downloadPreviewPdf() {
     alert('已下载 ' + name);
   } catch (err) {
     alert('PDF 生成失败：' + (err.message || err) + '。可改用打印 A4。');
+  }
+}
+
+async function downloadPreviewPdfZip() {
+  const pack = window._viewPack;
+  if (!pack) return;
+  if (typeof SmartPdf === 'undefined' || !SmartPdf.exportPdfBlob) {
+    alert('PDF 模块未加载');
+    return;
+  }
+  const s = pack.shipment || {};
+  const generated = pack.generated || {};
+  let types = Object.keys(generated);
+  if (!types.length) types = (window.SmartJob && SmartJob.DOC_IDS) ? SmartJob.DOC_IDS.slice() : ['bl', 'ams', 'export', 'isf', 'pl', 'vgm', 'an', 'bk', 'ci', 'co', 'ip', 'tlx', 'swb'];
+  const opts = previewOpts(pack);
+  const shipFor = (t) => (generated[t] && generated[t].fields) ? Object.assign({}, s, generated[t].fields) : s;
+  try {
+    const load = (SmartPdf.loadScript) || (window.SmartExtract && SmartExtract.loadScript);
+    if (load) await load('https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js');
+    if (!window.JSZip) throw new Error('JSZip 未加载');
+    const zip = new window.JSZip();
+    for (let i = 0; i < types.length; i++) {
+      const t = types[i];
+      const out = await SmartPdf.exportPdfBlob(t, shipFor(t), opts);
+      zip.file(out.name, out.blob);
+    }
+    const blob = await zip.generateAsync({ type: 'blob' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'SmartDoc_' + (pack.ticketNo || s.ticketNo || 'ticket') + '_pdf.zip';
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1500);
+    alert('已下载 ' + types.length + ' 份 PDF ZIP');
+  } catch (err) {
+    alert('PDF ZIP 失败：' + (err.message || err) + '。可改逐份下载 PDF。');
   }
 }
 
