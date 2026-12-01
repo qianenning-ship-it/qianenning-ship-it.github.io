@@ -44,6 +44,10 @@
     { key: "localCharges", label: "本地杂费 / Local Charges", required: false },
     { key: "demurrage", label: "滞期费 / Demurrage", required: false },
     { key: "detention", label: "滞箱费 / Detention", required: false },
+    { key: "supervisionMode", label: "监管方式 / Customs Regime", required: false },
+    { key: "eirGateAt", label: "进/出场时间 / Gate In-Out", required: false },
+    { key: "eirTrucker", label: "车队 / Trucker", required: false },
+    { key: "eirDamage", label: "箱况 / Condition", required: false },
   ];
 
   const ALIASES = {
@@ -92,6 +96,10 @@
     localCharges: ["local charges", "origin charges", "thc", "杂费", "本地费用", "港杂费"],
     demurrage: ["demurrage", "demurrage fee", "滞期费", "滞期"],
     detention: ["detention", "detention fee", "滞箱费", "滞箱"],
+    supervisionMode: ["supervision mode", "customs regime", "trade mode", "监管方式", "贸易方式"],
+    eirGateAt: ["gate in", "gate out", "gate time", "in out time", "进场时间", "出场时间", "进出场时间"],
+    eirTrucker: ["trucker", "haulier", "hauler", "truck co", "车队", "拖车", "拖车公司"],
+    eirDamage: ["container condition", "box condition", "damage", "箱况", "残损", "残损情况"],
     unitPrice: ["unit price", "unitprice", "price", "单价", "unprice"],
     amount: ["amount", "amt", "value", "total amount", "金额", "总价", "货值"],
   };
@@ -563,6 +571,22 @@
       const m = t.match(/(?:detention(?:\s*fee)?|滞箱费)\s*[:：]\s*([^\n]{2,32})/i);
       if (m && /[\d]/.test(m[1])) fields.detention = m[1].trim();
     }
+    if (!fields.supervisionMode) {
+      const m = t.match(/(?:supervision\s*mode|customs\s*regime|监管方式|贸易方式)\s*[:：]\s*([^\n]{2,40})/i);
+      if (m) fields.supervisionMode = m[1].trim();
+    }
+    if (!fields.eirGateAt) {
+      const m = t.match(/(?:gate\s*(?:in|out|time)|in[\s\/-]*out\s*time|进场时间|出场时间|进出场时间)\s*[:：]\s*([^\n]{2,40})/i);
+      if (m) fields.eirGateAt = m[1].trim();
+    }
+    if (!fields.eirTrucker) {
+      const m = t.match(/(?:trucker|haulier|hauler|truck\s*co|车队|拖车公司|拖车)\s*[:：]\s*([^\n]{2,60})/i);
+      if (m) fields.eirTrucker = m[1].trim();
+    }
+    if (!fields.eirDamage) {
+      const m = t.match(/(?:container\s*condition|box\s*condition|箱况|残损情况|残损)\s*[:：]\s*([^\n]{2,80})/i);
+      if (m) fields.eirDamage = m[1].trim();
+    }
     harvestAllContainers(t, fields);
   }
 
@@ -754,7 +778,7 @@
       .filter(Boolean);
     const out = [];
     const seen = {};
-    const headerish = /^(no\.?|marks|#|item|description|goods|hs|hts|qty|pkgs|packages|gw|weight|cbm|volume|品名|税号|件数|毛重|体积|装箱单|packing|唛头|嘜头|单价|金额|currency|invoice|原产地|产地证|origin|imo|un no|packing group|危险品|包装等级|税率|折扣|证书号|签证机关|tax|vat|discount|保险|险别|保额|icc|insurer|保费|费率|premium|电放|正本|waybill|sea waybill|delivery order|提货单|被保险人|赔付地|assured|claims payable|debit|费用确认|海运费|杂费|有效期|码头|terminal|滞期|滞箱|demurrage|detention|进口报关)/i;
+    const headerish = /^(no\.?|marks|#|item|description|goods|hs|hts|qty|pkgs|packages|gw|weight|cbm|volume|品名|税号|件数|毛重|体积|装箱单|packing|唛头|嘜头|单价|金额|currency|invoice|原产地|产地证|origin|imo|un no|packing group|危险品|包装等级|税率|折扣|证书号|签证机关|tax|vat|discount|保险|险别|保额|icc|insurer|保费|费率|premium|电放|正本|waybill|sea waybill|delivery order|提货单|被保险人|赔付地|assured|claims payable|debit|费用确认|海运费|杂费|有效期|码头|terminal|滞期|滞箱|demurrage|detention|进口报关|监管方式|贸易方式|设备交接|eir|车队|箱况|进场|出场)/i;
     rows.forEach((line) => {
       const colon = line.split(/[:：]/);
       if (colon.length >= 2) {
