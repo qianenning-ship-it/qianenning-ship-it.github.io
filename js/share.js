@@ -114,6 +114,17 @@
     localStorage.setItem(BOOK, JSON.stringify(book));
   }
 
+  function listBook() {
+    const book = readBook();
+    return Object.keys(book).sort().map((code) => {
+      const token = String(book[code] || "");
+      return {
+        code,
+        encrypted: token.indexOf("SD2.") === 0,
+      };
+    });
+  }
+
   function exportBook() {
     const book = readBook();
     const entries = Object.keys(book).map((code) => ({ code, token: book[code] }));
@@ -268,5 +279,5 @@
     return decodeSync(input);
   }
 
-  w.SmartShare = { encode, decode, decodeSync, compact, expand, peek, isEncrypted, shortCode, shareUrl, storeToken, readBook, exportBook, importBook };
+  w.SmartShare = { encode, decode, decodeSync, compact, expand, peek, isEncrypted, shortCode, shareUrl, storeToken, readBook, listBook, exportBook, importBook };
 })(window);

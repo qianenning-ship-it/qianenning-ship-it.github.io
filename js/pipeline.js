@@ -51,6 +51,9 @@
     { key: "containerType", label: "箱型 / Size Type", required: false },
     { key: "dgFlashPoint", label: "闪点 / Flash Point", required: false },
     { key: "dgContact", label: "应急联系 / 24h Contact", required: false },
+    { key: "dgTechName", label: "技术名称 / Technical Name", required: false },
+    { key: "soCyClosing", label: "截关 / CY Closing", required: false },
+    { key: "soSiCutoff", label: "补料截关 / SI Cutoff", required: false },
   ];
 
   const ALIASES = {
@@ -106,6 +109,9 @@
     containerType: ["size type", "iso type", "container type", "box type", "箱型", "柜型", "箱尺寸"],
     dgFlashPoint: ["flash point", "flashpoint", "fp", "闪点"],
     dgContact: ["24h contact", "emergency contact", "dg contact", "应急电话", "应急联系"],
+    dgTechName: ["technical name", "tech name", "proper technical name", "技术名称"],
+    soCyClosing: ["cy closing", "cy close", "cy cutoff", "port closing", "截关时间", "码头截关", "截关"],
+    soSiCutoff: ["si cutoff", "si cut-off", "si cut off", "shipping instruction cutoff", "补料截关", "补料截止"],
     unitPrice: ["unit price", "unitprice", "price", "单价", "unprice"],
     amount: ["amount", "amt", "value", "total amount", "金额", "总价", "货值"],
   };
@@ -606,6 +612,18 @@
       const m = t.match(/(?:24h\s*contact|emergency\s*contact|dg\s*contact|应急电话|应急联系)\s*[:：]\s*([^\n]{2,60})/i);
       if (m) fields.dgContact = m[1].trim();
     }
+    if (!fields.dgTechName) {
+      const m = t.match(/(?:proper\s*technical\s*name|technical\s*name|tech\s*name|技术名称)\s*[:：]\s*([^\n]{2,80})/i);
+      if (m) fields.dgTechName = m[1].trim();
+    }
+    if (!fields.soCyClosing) {
+      const m = t.match(/(?:cy\s*clos(?:ing|e)|cy\s*cutoff|port\s*closing|截关时间|码头截关|截关)\s*[:：]\s*([^\n]{2,40})/i);
+      if (m) fields.soCyClosing = m[1].trim();
+    }
+    if (!fields.soSiCutoff) {
+      const m = t.match(/(?:si\s*cut[-\s]?off|shipping\s*instruction\s*cutoff|补料截关|补料截止)\s*[:：]\s*([^\n]{2,40})/i);
+      if (m) fields.soSiCutoff = m[1].trim();
+    }
     harvestAllContainers(t, fields);
   }
 
@@ -797,7 +815,7 @@
       .filter(Boolean);
     const out = [];
     const seen = {};
-    const headerish = /^(no\.?|marks|#|item|description|goods|hs|hts|qty|pkgs|packages|gw|weight|cbm|volume|品名|税号|件数|毛重|体积|装箱单|packing|唛头|嘜头|单价|金额|currency|invoice|原产地|产地证|origin|imo|un no|packing group|危险品|包装等级|税率|折扣|证书号|签证机关|tax|vat|discount|保险|险别|保额|icc|insurer|保费|费率|premium|电放|正本|waybill|sea waybill|delivery order|提货单|被保险人|赔付地|assured|claims payable|debit|费用确认|海运费|杂费|有效期|码头|terminal|滞期|滞箱|demurrage|detention|进口报关|监管方式|贸易方式|设备交接|eir|车队|箱况|进场|出场|箱型|柜型|闪点|危险品申报|dgd)/i;
+    const headerish = /^(no\.?|marks|#|item|description|goods|hs|hts|qty|pkgs|packages|gw|weight|cbm|volume|品名|税号|件数|毛重|体积|装箱单|packing|唛头|嘜头|单价|金额|currency|invoice|原产地|产地证|origin|imo|un no|packing group|危险品|包装等级|税率|折扣|证书号|签证机关|tax|vat|discount|保险|险别|保额|icc|insurer|保费|费率|premium|电放|正本|waybill|sea waybill|delivery order|提货单|被保险人|赔付地|assured|claims payable|debit|费用确认|海运费|杂费|有效期|码头|terminal|滞期|滞箱|demurrage|detention|进口报关|监管方式|贸易方式|设备交接|eir|车队|箱况|进场|出场|箱型|柜型|闪点|危险品申报|dgd|技术名称|装货单|shipping order|截关|补料)/i;
     rows.forEach((line) => {
       const colon = line.split(/[:：]/);
       if (colon.length >= 2) {
