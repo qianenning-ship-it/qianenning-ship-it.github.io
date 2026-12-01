@@ -32,6 +32,10 @@
     { key: "insuredValue", label: "保险金额 / Amount Insured", required: false },
     { key: "coverClause", label: "险别 / Cover", required: false },
     { key: "insurer", label: "保险公司 / Insurer", required: false },
+    { key: "premiumRate", label: "保险费率 / Premium Rate %", required: false },
+    { key: "premium", label: "保费 / Premium", required: false },
+    { key: "blOriginals", label: "B/L 正本份数 / Original B/L Copies", required: false },
+    { key: "telexReason", label: "电放原因 / Telex Reason", required: false },
   ];
 
   const ALIASES = {
@@ -68,6 +72,10 @@
     insuredValue: ["insured value", "amount insured", "sum insured", "insurance amount", "保险金额", "保额"],
     coverClause: ["cover", "clause", "icc", "conditions", "险别", "保险条款", "承保险别"],
     insurer: ["insurer", "underwriter", "insurance company", "保险公司", "保险人"],
+    premiumRate: ["premium rate", "insurance rate", "rate of premium", "费率", "保险费率", "保费率"],
+    premium: ["premium", "insurance premium", "保费", "保险费", "premium amount"],
+    blOriginals: ["original bl", "originals", "no of originals", "number of originals", "bl copies", "正本份数", "提单份数", "正本"],
+    telexReason: ["telex reason", "release reason", "reason for telex", "电放原因", "电放事由"],
     unitPrice: ["unit price", "unitprice", "price", "单价", "unprice"],
     amount: ["amount", "amt", "value", "total amount", "金额", "总价", "货值"],
   };
@@ -490,6 +498,22 @@
       const m = t.match(/(?:insurer|underwriter|保险公司|保险人)\s*[:：]\s*([^\n]{2,60})/i);
       if (m) fields.insurer = m[1].trim();
     }
+    if (!fields.premiumRate) {
+      const m = t.match(/(?:premium\s*rate|insurance\s*rate|保险费率|保费率|费率)\s*[:：]?\s*([\d.]+)\s*%?/i);
+      if (m) fields.premiumRate = m[1];
+    }
+    if (!fields.premium) {
+      const m = t.match(/(?:insurance\s*premium|premium\s*amount|保费|保险费)\s*[:：]\s*([^\n]{2,32})/i);
+      if (m && /[\d]/.test(m[1])) fields.premium = m[1].trim();
+    }
+    if (!fields.blOriginals) {
+      const m = t.match(/(?:no\.?\s*of\s*originals?|original\s*b\/?l|bl\s*copies|正本份数|提单份数)\s*[:：]?\s*([^\n]{1,24})/i);
+      if (m && /[\d]/.test(m[1])) fields.blOriginals = m[1].trim();
+    }
+    if (!fields.telexReason) {
+      const m = t.match(/(?:telex\s*reason|release\s*reason|电放原因|电放事由)\s*[:：]\s*([^\n]{2,80})/i);
+      if (m) fields.telexReason = m[1].trim();
+    }
     harvestAllContainers(t, fields);
   }
 
@@ -681,7 +705,7 @@
       .filter(Boolean);
     const out = [];
     const seen = {};
-    const headerish = /^(no\.?|marks|#|item|description|goods|hs|hts|qty|pkgs|packages|gw|weight|cbm|volume|品名|税号|件数|毛重|体积|装箱单|packing|唛头|嘜头|单价|金额|currency|invoice|原产地|产地证|origin|imo|un no|packing group|危险品|包装等级|税率|折扣|证书号|签证机关|tax|vat|discount|保险|险别|保额|icc|insurer)/i;
+    const headerish = /^(no\.?|marks|#|item|description|goods|hs|hts|qty|pkgs|packages|gw|weight|cbm|volume|品名|税号|件数|毛重|体积|装箱单|packing|唛头|嘜头|单价|金额|currency|invoice|原产地|产地证|origin|imo|un no|packing group|危险品|包装等级|税率|折扣|证书号|签证机关|tax|vat|discount|保险|险别|保额|icc|insurer|保费|费率|premium|电放|正本|waybill|sea waybill)/i;
     rows.forEach((line) => {
       const colon = line.split(/[:：]/);
       if (colon.length >= 2) {

@@ -11,8 +11,10 @@
     ci: "商业发票",
     co: "产地证",
     ip: "保险单",
+    tlx: "电放保函",
+    swb: "海运单",
   };
-  const DOC_IDS = ["bl", "ams", "export", "isf", "pl", "vgm", "an", "bk", "ci", "co", "ip"];
+  const DOC_IDS = ["bl", "ams", "export", "isf", "pl", "vgm", "an", "bk", "ci", "co", "ip", "tlx", "swb"];
 
   function pushEvent(list, text) {
     const next = Array.isArray(list) ? list.slice() : [];
