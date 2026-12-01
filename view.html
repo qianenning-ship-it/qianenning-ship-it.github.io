@@ -50,6 +50,8 @@ table.cargo th{background:#f7faff;font-size:12px;}
       <button class="btn btn-blue" style="height:40px;padding:0 18px;" type="button" onclick="loadPasted()">打开</button>
       <button class="btn btn-blue" style="height:40px;padding:0 18px;" type="button" onclick="pickSharebookFile()">📥 导入本机分享簿 JSON</button>
     </div>
+    <p style="font-size:13px;color:#7a8699;margin:12px 0 6px;">本机分享簿短码（一点打开，仅本浏览器）</p>
+    <div id="emptySharebookList"></div>
     <p class="err" id="emptyErr"></p>
   </div>
   <div id="packBox" style="display:none"></div>
@@ -125,9 +127,12 @@ function renderPack(pack) {
         <button class="btn btn-blue" type="button" onclick="pickSharebookFile()">📥 导入本机分享簿 JSON</button>
       </div>
       <p id="sharebookHint" style="font-size:12px;color:#7a8699;margin-top:8px;"></p>
+      <p style="font-size:13px;color:#7a8699;margin:12px 0 6px;">本机分享簿短码（一点打开）</p>
+      <div id="packSharebookList"></div>
     </div>`;
   window._viewPack = pack;
   window._viewCarrier = packCarrier(pack);
+  fillSharebookList();
   showDocPreview('bl');
 }
 
@@ -153,12 +158,12 @@ function setViewCarrier(id) {
 }
 
 function docPreviewCardHtml(pack) {
-  const ids = (window.SmartJob && SmartJob.DOC_IDS) || ['bl', 'ams', 'export', 'isf', 'pl', 'vgm', 'an', 'bk', 'ci', 'co', 'ip', 'tlx', 'swb', 'do', 'dn', 'imp', 'eir', 'dgd'];
+  const ids = (window.SmartJob && SmartJob.DOC_IDS) || ['bl', 'ams', 'export', 'isf', 'pl', 'vgm', 'an', 'bk', 'ci', 'co', 'ip', 'tlx', 'swb', 'do', 'dn', 'imp', 'eir', 'dgd', 'so'];
   const labels = (window.SmartJob && SmartJob.DOC_LABELS) || {};
   const tabs = ids.map((id, i) => `<button type="button" class="${i === 0 ? 'on' : ''}" data-doc="${id}" onclick="showDocPreview('${id}')">${escapeHtml(labels[id] || id)}</button>`).join('');
   return `<div class="card">
       <h2>单证预览（同源草稿）</h2>
-      <p style="font-size:13px;color:#7a8699;">按当前档案即时排版十八套单证，无需先下载 HTML。打印 / PDF / ZIP / .eml 在本机完成，不经过服务器。切换套版只影响预览，下载 JSON / ACK / ZIP / SD2 / 短码 / 分享簿 仍用原档案套版。</p>
+      <p style="font-size:13px;color:#7a8699;">按当前档案即时排版十九套单证，无需先下载 HTML。打印 / PDF / ZIP / .eml 在本机完成，不经过服务器。切换套版只影响预览，下载 JSON / ACK / ZIP / SD2 / 短码 / 分享簿 仍用原档案套版。</p>
       <div class="doc-tabs">${tabs}</div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;margin:0 0 10px;align-items:center;">
         ${viewCarrierSelectHtml(pack)}
@@ -224,7 +229,7 @@ async function downloadPreviewPdfZip() {
   const s = pack.shipment || {};
   const generated = pack.generated || {};
   let types = Object.keys(generated);
-  if (!types.length) types = (window.SmartJob && SmartJob.DOC_IDS) ? SmartJob.DOC_IDS.slice() : ['bl', 'ams', 'export', 'isf', 'pl', 'vgm', 'an', 'bk', 'ci', 'co', 'ip', 'tlx', 'swb', 'do', 'dn', 'imp', 'eir', 'dgd'];
+  if (!types.length) types = (window.SmartJob && SmartJob.DOC_IDS) ? SmartJob.DOC_IDS.slice() : ['bl', 'ams', 'export', 'isf', 'pl', 'vgm', 'an', 'bk', 'ci', 'co', 'ip', 'tlx', 'swb', 'do', 'dn', 'imp', 'eir', 'dgd', 'so'];
   const opts = previewOpts(pack);
   const shipFor = (t) => (generated[t] && generated[t].fields) ? Object.assign({}, s, generated[t].fields) : s;
   try {
@@ -320,6 +325,7 @@ async function importSharebookFile(el) {
     if (hint) hint.textContent = msg;
     const emptyErr = document.getElementById('emptyErr');
     if (emptyErr && document.getElementById('emptyBox') && document.getElementById('emptyBox').style.display !== 'none') emptyErr.textContent = msg;
+    fillSharebookList();
     alert(msg);
   } catch (err) {
     alert('分享簿导入失败：' + (err.message || err));
@@ -335,6 +341,7 @@ function exportSharebookJson() {
   downloadBlob('SmartDoc_sharebook.json', book);
   const hint = document.getElementById('sharebookHint');
   if (hint) hint.textContent = '已导出本机分享簿 ' + (book.count || 0) + ' 条（kind smartdoc-sharebook，上限 80）';
+  fillSharebookList();
 }
 
 async function saveToSharebook() {
@@ -358,6 +365,7 @@ async function saveToSharebook() {
     }
     const hint = document.getElementById('sharebookHint');
     if (hint) hint.textContent = '已写入本机分享簿短码 ' + code + '（仅本浏览器，上限 80 条）';
+    fillSharebookList();
     alert('已写入本机分享簿短码 ' + code);
   } catch (err) {
     alert('写入分享簿失败：' + (err.message || err));
@@ -449,6 +457,24 @@ function loadPasted() {
   openFrom(document.getElementById('pasteToken').value || '', document.getElementById('pastePass').value || '');
 }
 
+function fillSharebookList() {
+  const items = (window.SmartShare && SmartShare.listBook) ? SmartShare.listBook() : [];
+  const html = items.length
+    ? items.map((it) => `<button type="button" class="chip" onclick="openSharebookCode(${JSON.stringify(it.code)})">${escapeHtml(it.code)}${it.encrypted ? ' 🔐' : ''}</button>`).join('')
+    : '<span style="font-size:13px;color:#7a8699;">本机分享簿暂无短码。导入 JSON 或写入当前票后会出现在这里。</span>';
+  ['emptySharebookList', 'packSharebookList'].forEach((id) => {
+    const el = document.getElementById(id);
+    if (el) el.innerHTML = html;
+  });
+}
+
+function openSharebookCode(code) {
+  const paste = document.getElementById('pasteToken');
+  if (paste) paste.value = code;
+  const pass = ((document.getElementById('pastePass') || {}).value || (document.getElementById('sd2Pass') || {}).value || window._viewPass || '').trim();
+  openFrom(code, pass);
+}
+
 (function init() {
   const h = location.hash || '';
   if (h.indexOf('#sd=') === 0) {
@@ -456,11 +482,13 @@ function loadPasted() {
       document.getElementById('emptyBox').style.display = 'block';
       document.getElementById('pasteToken').value = h;
       document.getElementById('emptyErr').textContent = '加密链接已识别，请输入口令后打开。';
+      fillSharebookList();
     } else {
       openFrom(h);
     }
   } else {
     document.getElementById('emptyBox').style.display = 'block';
+    fillSharebookList();
   }
 })();
 </script>
