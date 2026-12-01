@@ -48,6 +48,9 @@
     { key: "eirGateAt", label: "进/出场时间 / Gate In-Out", required: false },
     { key: "eirTrucker", label: "车队 / Trucker", required: false },
     { key: "eirDamage", label: "箱况 / Condition", required: false },
+    { key: "containerType", label: "箱型 / Size Type", required: false },
+    { key: "dgFlashPoint", label: "闪点 / Flash Point", required: false },
+    { key: "dgContact", label: "应急联系 / 24h Contact", required: false },
   ];
 
   const ALIASES = {
@@ -100,6 +103,9 @@
     eirGateAt: ["gate in", "gate out", "gate time", "in out time", "进场时间", "出场时间", "进出场时间"],
     eirTrucker: ["trucker", "haulier", "hauler", "truck co", "车队", "拖车", "拖车公司"],
     eirDamage: ["container condition", "box condition", "damage", "箱况", "残损", "残损情况"],
+    containerType: ["size type", "iso type", "container type", "box type", "箱型", "柜型", "箱尺寸"],
+    dgFlashPoint: ["flash point", "flashpoint", "fp", "闪点"],
+    dgContact: ["24h contact", "emergency contact", "dg contact", "应急电话", "应急联系"],
     unitPrice: ["unit price", "unitprice", "price", "单价", "unprice"],
     amount: ["amount", "amt", "value", "total amount", "金额", "总价", "货值"],
   };
@@ -167,6 +173,7 @@
       s.containerNo = list[0].containerNo || s.containerNo || "";
       if (list[0].sealNo) s.sealNo = list[0].sealNo;
       if (list[0].tareWeight) s.tareWeight = list[0].tareWeight;
+      if (list[0].type && !String(s.containerType || "").trim()) s.containerType = list[0].type;
     }
     return s;
   }
@@ -587,6 +594,18 @@
       const m = t.match(/(?:container\s*condition|box\s*condition|箱况|残损情况|残损)\s*[:：]\s*([^\n]{2,80})/i);
       if (m) fields.eirDamage = m[1].trim();
     }
+    if (!fields.containerType) {
+      const m = t.match(/(?:size\s*type|iso\s*type|container\s*type|box\s*type|箱型|柜型|箱尺寸)\s*[:：]\s*([A-Za-z0-9]{2,12})/i);
+      if (m) fields.containerType = m[1].trim().toUpperCase();
+    }
+    if (!fields.dgFlashPoint) {
+      const m = t.match(/(?:flash\s*point|flashpoint|\bfp\b|闪点)\s*[:：]\s*([^\n]{2,24})/i);
+      if (m) fields.dgFlashPoint = m[1].trim();
+    }
+    if (!fields.dgContact) {
+      const m = t.match(/(?:24h\s*contact|emergency\s*contact|dg\s*contact|应急电话|应急联系)\s*[:：]\s*([^\n]{2,60})/i);
+      if (m) fields.dgContact = m[1].trim();
+    }
     harvestAllContainers(t, fields);
   }
 
@@ -778,7 +797,7 @@
       .filter(Boolean);
     const out = [];
     const seen = {};
-    const headerish = /^(no\.?|marks|#|item|description|goods|hs|hts|qty|pkgs|packages|gw|weight|cbm|volume|品名|税号|件数|毛重|体积|装箱单|packing|唛头|嘜头|单价|金额|currency|invoice|原产地|产地证|origin|imo|un no|packing group|危险品|包装等级|税率|折扣|证书号|签证机关|tax|vat|discount|保险|险别|保额|icc|insurer|保费|费率|premium|电放|正本|waybill|sea waybill|delivery order|提货单|被保险人|赔付地|assured|claims payable|debit|费用确认|海运费|杂费|有效期|码头|terminal|滞期|滞箱|demurrage|detention|进口报关|监管方式|贸易方式|设备交接|eir|车队|箱况|进场|出场)/i;
+    const headerish = /^(no\.?|marks|#|item|description|goods|hs|hts|qty|pkgs|packages|gw|weight|cbm|volume|品名|税号|件数|毛重|体积|装箱单|packing|唛头|嘜头|单价|金额|currency|invoice|原产地|产地证|origin|imo|un no|packing group|危险品|包装等级|税率|折扣|证书号|签证机关|tax|vat|discount|保险|险别|保额|icc|insurer|保费|费率|premium|电放|正本|waybill|sea waybill|delivery order|提货单|被保险人|赔付地|assured|claims payable|debit|费用确认|海运费|杂费|有效期|码头|terminal|滞期|滞箱|demurrage|detention|进口报关|监管方式|贸易方式|设备交接|eir|车队|箱况|进场|出场|箱型|柜型|闪点|危险品申报|dgd)/i;
     rows.forEach((line) => {
       const colon = line.split(/[:：]/);
       if (colon.length >= 2) {

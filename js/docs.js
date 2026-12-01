@@ -60,6 +60,9 @@ table.cargo tfoot td{font-weight:700;background:#f8fafc}
     antong: { size: "A4", margin: "12mm 13mm 16mm 15mm" },
     jinjiang: { size: "A4", margin: "13mm 14mm 15mm 13mm" },
     sinotrans: { size: "A4", margin: "14mm 15mm 14mm 12mm" },
+    xpress: { size: "A4", margin: "12mm 14mm 15mm 16mm" },
+    unifeeder: { size: "A4", margin: "13mm 12mm 16mm 14mm" },
+    puhai: { size: "A4", margin: "11mm 15mm 14mm 15mm" },
   };
 
   function cssFor(carrierId) {
@@ -219,6 +222,20 @@ table.cargo tfoot td{font-weight:700;background:#f8fafc}
     return { imoClass: imo, unNumber: un, packingGroup: pg, has: has, clause: clause };
   }
 
+  function dgdOf(s) {
+    const dg = dgOf(s);
+    return {
+      dgdNo: "DGD" + String((s && s.ticketNo) || "").replace(/^SH/, ""),
+      psn: String((s && s.description) || "").trim(),
+      imoClass: dg.imoClass,
+      unNumber: dg.unNumber,
+      packingGroup: dg.packingGroup,
+      has: dg.has,
+      flash: String((s && s.dgFlashPoint) || "").trim(),
+      contact: String((s && s.dgContact) || "").trim(),
+    };
+  }
+
   function cargoLines(s) {
     const ls = (w.SmartDoc && w.SmartDoc.normalizeLines(s)) || [];
     if (ls.length) return ls;
@@ -370,6 +387,9 @@ table.cargo tfoot td{font-weight:700;background:#f8fafc}
     antong: { id: "antong", name: "ANTONG", scac: "ATHU", mark: "安", color: "#e31c23", title: "ANTONG LOGISTICS B/L", legal: "Quanzhou Antong Logistics / 安通物流 Bill of Lading (draft). Particulars furnished by the merchant. This copy is generated from a SmartDoc archive for checking only." },
     jinjiang: { id: "jinjiang", name: "JINJIANG", scac: "JZCU", mark: "锦", color: "#003b70", title: "SHANGHAI JINJIANG SHIPPING B/L", legal: "Shanghai Jinjiang Shipping Co., Ltd. / 锦江航运 Bill of Lading (draft). Contract of carriage subject to Jinjiang bill of lading terms. For document check and pre-alert only." },
     sinotrans: { id: "sinotrans", name: "SINOTRANS", scac: "SNLU", mark: "外", color: "#0054a6", title: "SINOTRANS CONTAINER LINES B/L", legal: "Sinotrans Container Lines / 中外运 Bill of Lading (draft). Particulars furnished by the shipper. Not valid for negotiation until signed by the carrier." },
+    xpress: { id: "xpress", name: "X-PRESS FEEDERS", scac: "XPSU", mark: "X", color: "#00a3a1", title: "X-PRESS FEEDERS BILL OF LADING", legal: "X-Press Feeders Bill of Lading (draft). Particulars furnished by the merchant. This copy is generated from a SmartDoc archive for checking only." },
+    unifeeder: { id: "unifeeder", name: "UNIFEEDER", scac: "UESU", mark: "U", color: "#f58220", title: "UNIFEEDER BILL OF LADING", legal: "Unifeeder A/S Bill of Lading (draft). Contract of carriage subject to Unifeeder bill of lading terms. For document check and pre-alert only." },
+    puhai: { id: "puhai", name: "PUHAI", scac: "PHSU", mark: "浦", color: "#0a4d8c", title: "SHANGHAI PUHAI SHIPPING B/L", legal: "Shanghai Puhai Shipping Co., Ltd. / 浦海航运 Bill of Lading (draft). Particulars furnished by the shipper. Not valid for negotiation until signed by the carrier." },
   };
 
   const OWNER_CARRIER = {
@@ -407,6 +427,9 @@ table.cargo tfoot td{font-weight:700;background:#f8fafc}
     ATHU: "antong",
     JZCU: "jinjiang",
     SNLU: "sinotrans",
+    XPSU: "xpress",
+    UESU: "unifeeder",
+    PHSU: "puhai",
   };
 
   function ownerCode(containerNo) {
@@ -613,11 +636,15 @@ table.cargo tfoot td{font-weight:700;background:#f8fafc}
   }
 
   function eirOf(s) {
+    const head = String((s && s.containerType) || "").trim();
+    const first = containersOf(s)[0];
+    const size = head || String((first && first.type) || "").trim();
     return {
       eirNo: "EIR" + String((s && s.ticketNo) || "").replace(/^SH/, ""),
       gateAt: String((s && s.eirGateAt) || "").trim(),
       trucker: String((s && s.eirTrucker) || "").trim(),
       damage: String((s && s.eirDamage) || "").trim(),
+      size,
     };
   }
 
@@ -718,15 +745,34 @@ table.cargo tfoot td{font-weight:700;background:#f8fafc}
       ${head("EQUIPMENT INTERCHANGE RECEIPT / 设备交接单", "Homologous EIR · 码头 / 堆场交接草稿 · 非正式签章件", s.ticketNo)}
       <div class="grid2">
         ${cell("EIR No.", er.eirNo)}${cell("Booking / Ticket", s.ticketNo)}
-        ${cell("Container / Seal", cnText(s))}${cell("Tare", v.tareLabel)}
-        ${cell("Ocean carrier", c.name)}${cell("Vessel / Voyage", (s.vessel || "") + " / " + (s.voyage || ""))}
-        ${cell("POL → POD", (s.pol || "") + " → " + (s.pod || ""))}${cell("Consignee", s.consignee)}
-        ${cell("Gate in / out", er.gateAt || "—")}${cell("Trucker / Haulier", er.trucker || "—")}
-        ${cell("Condition / Damage", er.damage || "—")}${cell("Marks & Nos.", marksOf(s))}
+        ${cell("Container / Seal", cnText(s))}${cell("Size / Type", er.size || "—")}
+        ${cell("Tare", v.tareLabel)}${cell("Ocean carrier", c.name)}
+        ${cell("Vessel / Voyage", (s.vessel || "") + " / " + (s.voyage || ""))}${cell("POL → POD", (s.pol || "") + " → " + (s.pod || ""))}
+        ${cell("Consignee", s.consignee)}${cell("Gate in / out", er.gateAt || "—")}
+        ${cell("Trucker / Haulier", er.trucker || "—")}${cell("Condition / Damage", er.damage || "—")}
       </div>
       ${cargoTableHtml(s, "bl")}
-      <p class="clause">This equipment interchange receipt is a SmartDoc homologous draft for terminal / depot handover. Gate time, trucker and box condition are shown only when written (${er.gateAt ? "gate as written" : "gate blank"}; ${er.trucker ? "trucker as written" : "trucker blank"}; ${er.damage ? "condition as written" : "condition blank"}). Tare follows the archive (VGM default 3800 KGS if empty). Not a signed in-gate / out-gate original. 本设备交接单由智单通按货物档案同源生成，非正式码头签章件，进/出场时间、车队与箱况未填不编造。</p>
+      <p class="clause">This equipment interchange receipt is a SmartDoc homologous draft for terminal / depot handover. Gate time, trucker, box condition and size/type are shown only when written (${er.gateAt ? "gate as written" : "gate blank"}; ${er.trucker ? "trucker as written" : "trucker blank"}; ${er.damage ? "condition as written" : "condition blank"}; ${er.size ? "size as written" : "size blank"}). Empty size/type is not invented as 20GP or 40HC. Tare follows the archive (VGM default 3800 KGS if empty). Not a signed in-gate / out-gate original. 本设备交接单由智单通按货物档案同源生成，非正式码头签章件，进/出场时间、车队、箱况与箱型未填不编造。</p>
       <div class="sign"><div><div class="line">Trucker / Driver</div></div><div><div class="line">${e(c.name)} / CY</div></div><div><div class="line">${e(er.gateAt || "Gate / Date")}</div></div></div>
+    </div>`;
+  }
+
+  function buildDgd(s) {
+    const d = dgdOf(s);
+    return `<div class="sheet">
+      ${head("DANGEROUS GOODS DECLARATION / 危险品申报", "Homologous DGD · IMO / IMDG 草稿 · 非正式签章件", s.ticketNo)}
+      <div class="grid2">
+        ${cell("DGD No.", d.dgdNo)}${cell("Ticket / Booking", s.ticketNo)}
+        ${cell("Shipper / Declarant", s.shipper)}${cell("Consignee", s.consignee)}
+        ${cell("Proper shipping name", d.psn || "—")}${cell("IMO Class", d.imoClass || "—")}
+        ${cell("UN Number", d.unNumber || "—")}${cell("Packing Group", d.packingGroup || "—")}
+        ${cell("Flash point", d.flash || "—")}${cell("24h emergency contact", d.contact || "—")}
+        ${cell("Container / Seal", cnText(s))}${cell("POL → POD", (s.pol || "") + " → " + (s.pod || ""))}
+        ${cell("Vessel / Voyage", (s.vessel || "") + " / " + (s.voyage || ""))}${cell("Marks & Nos.", marksOf(s))}
+      </div>
+      ${cargoTableHtml(s, "bl")}
+      <p class="clause">This dangerous goods declaration is a SmartDoc homologous draft. IMO class, UN number and packing group are shown only when written in the archive (${d.has ? "DG as written" : "DG blank"}). Flash point and 24h contact are shown only when written (${d.flash ? "flash as written" : "flash blank"}; ${d.contact ? "contact as written" : "contact blank"}). Empty DG data is not invented. Not a signed IMDG / shipper's declaration original. 本危险品申报由智单通按货物档案同源生成，非正式签章件，IMO / UN / 包装等级 / 闪点 / 应急联系未填不编造。</p>
+      <div class="sign"><div><div class="line">Shipper / Declarant</div></div><div><div class="line">Carrier / Agent</div></div><div><div class="line">Date / Place</div></div></div>
     </div>`;
   }
 
@@ -807,6 +853,7 @@ table.cargo tfoot td{font-weight:700;background:#f8fafc}
     if (type === "do") return buildDo(s, carrier);
     if (type === "dn") return buildDn(s);
     if (type === "eir") return buildEir(s, carrier);
+    if (type === "dgd") return buildDgd(s);
     if (type === "imp") {
       const regime = String(s.supervisionMode || "").trim();
       const deal = String(s.incoterms || "").trim();
@@ -870,7 +917,7 @@ table.cargo tfoot td{font-weight:700;background:#f8fafc}
     return `<div class="sheet"><p class="clause">未知单证类型 ${e(type)}</p></div>`;
   }
 
-  const TITLES = { bl: "B/L", ams: "AMS", export: "EXPORT", isf: "ISF", pl: "PACKING", vgm: "VGM", an: "ARRIVAL", bk: "BOOKING", ci: "INVOICE", co: "COO", ip: "POLICY", tlx: "TELEX", swb: "WAYBILL", do: "D/O", dn: "DEBIT", imp: "IMPORT", eir: "EIR" };
+  const TITLES = { bl: "B/L", ams: "AMS", export: "EXPORT", isf: "ISF", pl: "PACKING", vgm: "VGM", an: "ARRIVAL", bk: "BOOKING", ci: "INVOICE", co: "COO", ip: "POLICY", tlx: "TELEX", swb: "WAYBILL", do: "D/O", dn: "DEBIT", imp: "IMPORT", eir: "EIR", dgd: "DGD" };
 
   function stampHtml(opts, s) {
     opts = opts || {};
@@ -907,7 +954,7 @@ table.cargo tfoot td{font-weight:700;background:#f8fafc}
   }
 
   function checkReport(shipment, rows, selected, summary) {
-    const labels = { bl: "B/L", ams: "AMS", export: "报关单", isf: "ISF", pl: "装箱单", vgm: "VGM", an: "到货通知", bk: "订舱确认", ci: "商业发票", co: "产地证", ip: "保险单", tlx: "电放保函", swb: "海运单", do: "提货单", dn: "费用确认", imp: "进口报关", eir: "设备交接" };
+    const labels = { bl: "B/L", ams: "AMS", export: "报关单", isf: "ISF", pl: "装箱单", vgm: "VGM", an: "到货通知", bk: "订舱确认", ci: "商业发票", co: "产地证", ip: "保险单", tlx: "电放保函", swb: "海运单", do: "提货单", dn: "费用确认", imp: "进口报关", eir: "设备交接", dgd: "危险品申报" };
     const body = (rows || [])
       .map((row) => {
         const cells = selected.map((d) => `<td>${e(row[d] || "")}</td>`).join("");
@@ -923,5 +970,5 @@ table.cargo tfoot td{font-weight:700;background:#f8fafc}
       </div></body></html>`;
   }
 
-  w.SmartDocs = { build, wrap, print, checkReport, CSS, cssFor, CARRIERS, PRINT_PAGE, carrierName, vgmOf, vgmList, etaOf, TITLES, stampHtml, ownerCode, carrierFromOwner, OWNER_CARRIER, marksOf, containersOf, cnText, invoiceOf, originCountryOf, originCriterionOf, dgOf, anEml, coCertOf, coIssuerOf, insuranceOf, tlxOf, doOf, debitOf, eirOf };
+  w.SmartDocs = { build, wrap, print, checkReport, CSS, cssFor, CARRIERS, PRINT_PAGE, carrierName, vgmOf, vgmList, etaOf, TITLES, stampHtml, ownerCode, carrierFromOwner, OWNER_CARRIER, marksOf, containersOf, cnText, invoiceOf, originCountryOf, originCriterionOf, dgOf, anEml, coCertOf, coIssuerOf, insuranceOf, tlxOf, doOf, debitOf, eirOf, dgdOf };
 })(window);
