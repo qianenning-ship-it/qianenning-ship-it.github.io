@@ -9,6 +9,7 @@
     { key: "description", label: "品名 / Description", required: true },
     { key: "packages", label: "件数 / Packages", required: true },
     { key: "grossWeight", label: "毛重 / Gross Weight", required: true },
+    { key: "netWeight", label: "净重 / Net Weight", required: false },
     { key: "volume", label: "体积 / Volume", required: false },
     { key: "pol", label: "起运港 / POL", required: true },
     { key: "pod", label: "目的港 / POD", required: true },
@@ -80,6 +81,10 @@
     { key: "traPhone", label: "电放申请人电话 / Applicant Phone", required: false },
     { key: "mfPlace", label: "舱单签发地 / Manifest Place", required: false },
     { key: "mfRemarks", label: "舱单备注 / Manifest Remarks", required: false },
+    { key: "hcCertNo", label: "卫生证号 / Health Certificate No.", required: false },
+    { key: "hcIssuer", label: "卫生证签证机关 / Health Certificate Issuer", required: false },
+    { key: "hcPlace", label: "卫生证签发地 / Place of Issue", required: false },
+    { key: "hcDate", label: "卫生证日期 / Health Certificate Date", required: false },
   ];
 
   const ALIASES = {
@@ -92,7 +97,8 @@
     hsCode: ["hs", "hs code", "hscode", "hts", "htsus", "商品编码", "海关编码", "hs编码", "税号"],
     description: ["description", "goods", "cargo", "commodity", "品名", "货名", "货物名称", "商品名称"],
     packages: ["packages", "package", "pkgs", "qty", "quantity", "件数", "包装", "cartons", "ctns"],
-    grossWeight: ["gross weight", "grossweight", "gw", "weight", "毛重", "净重"],
+    grossWeight: ["gross weight", "grossweight", "gw", "weight", "毛重"],
+    netWeight: ["net weight", "netweight", "nw", "net wt", "n.w.", "n.w", "净重"],
     volume: ["volume", "cbm", "measurement", "meas", "体积", "尺码"],
     pol: ["pol", "port of loading", "loading port", "place of receipt", "起运港", "装货港", "发运港"],
     pod: ["pod", "port of discharge", "discharge port", "port of destination", "destination", "目的港", "卸货港", "指运港"],
@@ -164,11 +170,15 @@
     traPhone: ["applicant phone", "tra phone", "telex application phone", "申请人电话", "电放申请电话"],
     mfPlace: ["manifest place", "place of issue of manifest", "舱单签发地", "预配签发地"],
     mfRemarks: ["manifest remarks", "cargo manifest remarks", "舱单备注", "预配备注"],
+    hcCertNo: ["health certificate no", "health cert no", "sanitary certificate no", "卫生证书号码", "卫生证号", "卫生证编号"],
+    hcIssuer: ["health certificate issuer", "sanitary issuer", "卫生证签证机关", "卫生证签发机关"],
+    hcPlace: ["health certificate place", "place of sanitary issue", "卫生证签发地", "卫生证地点"],
+    hcDate: ["health certificate date", "sanitary date", "卫生证日期", "卫生证签发日期"],
     unitPrice: ["unit price", "unitprice", "price", "单价", "unprice"],
     amount: ["amount", "amt", "value", "total amount", "金额", "总价", "货值"],
   };
 
-  const LINE_KEYS = ["hsCode", "description", "packages", "grossWeight", "volume", "unitPrice", "amount"];
+  const LINE_KEYS = ["hsCode", "description", "packages", "grossWeight", "netWeight", "volume", "unitPrice", "amount"];
 
   function emptyShipment() {
     const o = { ticketNo: "", lines: [], containers: [] };
@@ -261,6 +271,7 @@
         description: s.description,
         packages: s.packages,
         grossWeight: s.grossWeight,
+        netWeight: s.netWeight,
         volume: s.volume,
         unitPrice: s.unitPrice,
         amount: s.amount,
@@ -303,6 +314,7 @@
       s.hsCode = lines.map((l) => l.hsCode).filter(Boolean).join("; ");
       s.packages = sumQty(lines, "packages");
       s.grossWeight = sumQty(lines, "grossWeight");
+      s.netWeight = sumQty(lines, "netWeight");
       s.volume = sumQty(lines, "volume");
     }
     return rollupContainers(s);
@@ -515,6 +527,10 @@
     if (!fields.grossWeight) {
       const m = t.match(/([\d,.]+)\s*(KGS|KG|MT|TONS?)\b/i);
       if (m) fields.grossWeight = m[1] + " " + m[2].toUpperCase();
+    }
+    if (!fields.netWeight) {
+      const m = t.match(/(?:net\s*weight|net\s*wt\.?|净重)\s*[:：]\s*([\d,.]+)\s*(KGS|KG|MT|TONS?)?/i);
+      if (m) fields.netWeight = m[1] + (m[2] ? " " + m[2].toUpperCase().replace(/^KG$/, "KGS") : "");
     }
     if (!fields.volume) {
       const m = t.match(/([\d,.]+)\s*(CBM|M3|M³)\b/i);
@@ -780,6 +796,22 @@
       const m = t.match(/(?:manifest\s*remarks|cargo\s*manifest\s*remarks|舱单备注|预配备注)\s*[:：]\s*([^\n]{2,160})/i);
       if (m) fields.mfRemarks = m[1].trim();
     }
+    if (!fields.hcCertNo) {
+      const m = t.match(/(?:health\s*(?:certificate|cert)(?:\s*no)?|sanitary\s*certificate(?:\s*no)?|卫生证书号码|卫生证号|卫生证编号)\s*[:：]\s*([^\n]{2,40})/i);
+      if (m) fields.hcCertNo = m[1].trim();
+    }
+    if (!fields.hcIssuer) {
+      const m = t.match(/(?:health\s*certificate\s*issuer|sanitary\s*issuer|卫生证签证机关|卫生证签发机关)\s*[:：]\s*([^\n]{2,80})/i);
+      if (m) fields.hcIssuer = m[1].trim();
+    }
+    if (!fields.hcPlace) {
+      const m = t.match(/(?:health\s*certificate\s*place|place\s*of\s*sanitary\s*issue|卫生证签发地|卫生证地点)\s*[:：]\s*([^\n]{2,80})/i);
+      if (m) fields.hcPlace = m[1].trim();
+    }
+    if (!fields.hcDate) {
+      const m = t.match(/(?:health\s*certificate\s*date|sanitary\s*date|卫生证日期|卫生证签发日期)\s*[:：]\s*([^\n]{2,40})/i);
+      if (m) fields.hcDate = m[1].trim();
+    }
     harvestAllContainers(t, fields);
   }
 
@@ -971,7 +1003,7 @@
       .filter(Boolean);
     const out = [];
     const seen = {};
-    const headerish = /^(no\.?|marks|#|item|description|goods|hs|hts|qty|pkgs|packages|gw|weight|cbm|volume|品名|税号|件数|毛重|体积|装箱单|packing|唛头|嘜头|单价|金额|currency|invoice|原产地|产地证|origin|imo|un no|packing group|危险品|包装等级|税率|折扣|证书号|签证机关|tax|vat|discount|保险|险别|保额|icc|insurer|保费|费率|premium|电放|正本|waybill|sea waybill|delivery order|提货单|被保险人|赔付地|assured|claims payable|debit|费用确认|海运费|杂费|有效期|码头|terminal|滞期|滞箱|demurrage|detention|进口报关|监管方式|贸易方式|设备交接|eir|车队|箱况|进场|出场|箱型|柜型|闪点|危险品申报|dgd|技术名称|装货单|shipping order|截关|补料|装货码头|shipping instruction|码头收据|dock receipt|vgm cutoff|收货员|车牌|报关委托|power of attorney|委托事项|报关行|海关编号|熏蒸|fumigation|处理方式|植物检疫|phytosanitary|植检|药剂|附加声明|电放申请|telex application|舱单预配|cargo manifest|申请人电话|manifest place)/i;
+    const headerish = /^(no\.?|marks|#|item|description|goods|hs|hts|qty|pkgs|packages|gw|weight|cbm|volume|品名|税号|件数|毛重|净重|体积|装箱单|packing|唛头|嘜头|单价|金额|currency|invoice|原产地|产地证|origin|imo|un no|packing group|危险品|包装等级|税率|折扣|证书号|签证机关|tax|vat|discount|保险|险别|保额|icc|insurer|保费|费率|premium|电放|正本|waybill|sea waybill|delivery order|提货单|被保险人|赔付地|assured|claims payable|debit|费用确认|海运费|杂费|有效期|码头|terminal|滞期|滞箱|demurrage|detention|进口报关|监管方式|贸易方式|设备交接|eir|车队|箱况|进场|出场|箱型|柜型|闪点|危险品申报|dgd|技术名称|装货单|shipping order|截关|补料|装货码头|shipping instruction|码头收据|dock receipt|vgm cutoff|收货员|车牌|报关委托|power of attorney|委托事项|报关行|海关编号|熏蒸|fumigation|处理方式|植物检疫|phytosanitary|植检|药剂|附加声明|电放申请|telex application|舱单预配|cargo manifest|申请人电话|manifest place|卫生证|health certificate|sanitary certificate)/i;
     rows.forEach((line) => {
       const colon = line.split(/[:：]/);
       if (colon.length >= 2) {
@@ -985,6 +1017,7 @@
       if (headerish.test(line) && !/\d{4}\.\d{2}/.test(line) && !/\d{8,10}/.test(line)) return;
       const hsM = line.match(/\b(\d{4}\.\d{2}\.\d{2,4}|\d{8,10})\b/);
       const gwM = line.match(/([\d,.]+)\s*(KGS|KG|MT)\b/i);
+      const nwM = line.match(/(?:N\.?W\.?|NET(?:\s*WT)?|净重)\s*[:：]?\s*([\d,.]+)\s*(KGS|KG|MT)?\b/i);
       const volM = line.match(/([\d,.]+)\s*(CBM|M3|M³)\b/i);
       const pkgM = line.match(/(\d[\d,]*)\s*(CTNS|CARTONS|PKGS|PACKAGES|PLTS|PALLETS|PCS|CARTON|件|箱)\b/i);
       const looksRow = (hsM && pkgM) || (hsM && gwM) || (pkgM && gwM && /[A-Za-z\u4e00-\u9fff]{4,}/.test(line));
@@ -1003,6 +1036,7 @@
         description: desc.slice(0, 90),
         packages: pkgM ? pkgM[1].replace(/,/g, "") + " " + String(pkgM[2]).toUpperCase().replace("件", "CTNS").replace("箱", "CTNS") : "",
         grossWeight: gwM ? gwM[1] + " " + gwM[2].toUpperCase().replace(/^KG$/, "KGS") : "",
+        netWeight: nwM ? nwM[1] + (nwM[2] ? " " + nwM[2].toUpperCase().replace(/^KG$/, "KGS") : "") : "",
         volume: volM ? volM[1] + " CBM" : "",
       });
       const sig = LINE_KEYS.map((k) => lineObj[k]).join("|");

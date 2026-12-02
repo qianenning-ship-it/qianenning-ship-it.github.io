@@ -348,6 +348,16 @@ table.cargo tfoot td{font-weight:700;background:#f8fafc}
     };
   }
 
+  function hcOf(s) {
+    return {
+      hcNo: "HC" + String((s && s.ticketNo) || "").replace(/^SH/, ""),
+      certNo: String((s && s.hcCertNo) || "").trim(),
+      issuer: String((s && s.hcIssuer) || "").trim(),
+      place: String((s && s.hcPlace) || "").trim(),
+      issuedAt: String((s && s.hcDate) || "").trim(),
+    };
+  }
+
   function cargoLines(s) {
     const ls = (w.SmartDoc && w.SmartDoc.normalizeLines(s)) || [];
     if (ls.length) return ls;
@@ -356,6 +366,7 @@ table.cargo tfoot td{font-weight:700;background:#f8fafc}
       description: s.description,
       packages: s.packages,
       grossWeight: s.grossWeight,
+      netWeight: s.netWeight,
       volume: s.volume,
     }];
   }
@@ -439,15 +450,29 @@ table.cargo tfoot td{font-weight:700;background:#f8fafc}
     }
     if (kind === "pl" || kind === "ci") {
       const inv = invoiceOf(s);
-      let pkgs = 0, gw = 0, vol = 0;
+      let pkgs = 0, gw = 0, vol = 0, nw = 0, nwFilled = 0;
       const mk = marksHtml(s);
+      const showNw = kind === "pl";
       const body = inv.lines.map((l, i) => {
         pkgs += parseKg(l.packages);
         gw += parseKg(l.grossWeight);
         vol += parseKg(l.volume);
+        const lineNw = parseKg(l.netWeight);
+        if (lineNw) {
+          nw += lineNw;
+          nwFilled += 1;
+        }
+        if (showNw) {
+          return `<tr><td>${i === 0 ? mk : ""}</td><td>${e(l.description)}</td><td>${e(l.hsCode)}</td><td>${e(l.packages)}</td><td>${e(l.grossWeight)}</td><td>${e(l.netWeight || "")}</td><td>${e(l.volume)}</td><td>${e(l.unitPrice)}</td><td>${e(l.amount)}</td></tr>`;
+        }
         return `<tr><td>${i === 0 ? mk : ""}</td><td>${e(l.description)}</td><td>${e(l.hsCode)}</td><td>${e(l.packages)}</td><td>${e(l.grossWeight)}</td><td>${e(l.volume)}</td><td>${e(l.unitPrice)}</td><td>${e(l.amount)}</td></tr>`;
       }).join("");
-      const money = kind === "pl" ? (inv.subtotalLabel || inv.totalLabel || "—") : (inv.subtotalLabel || inv.totalLabel || "—");
+      const money = inv.subtotalLabel || inv.totalLabel || "—";
+      if (showNw) {
+        const foot = `<tfoot><tr><td colspan="3">TOTAL</td><td>${pkgs || "—"}</td><td>${gw ? gw + " KGS" : "—"}</td><td>${nwFilled ? nw + " KGS" : "—"}</td><td>${vol ? vol.toFixed(2) + " CBM" : "—"}</td><td></td><td>${e(money)}</td></tr></tfoot></table>`;
+        return `<table class="cargo"><thead><tr><th>Marks</th><th>Description of Goods</th><th>HS</th><th>Pkgs</th><th>G.W.</th><th>N.W.</th><th>Meas.</th><th>Unit Price</th><th>Amount</th></tr></thead><tbody>${body}</tbody>
+        ${foot}`;
+      }
       let foot = `<tfoot><tr><td colspan="3">TOTAL</td><td>${pkgs || "—"}</td><td>${gw ? gw + " KGS" : "—"}</td><td>${vol ? vol.toFixed(2) + " CBM" : "—"}</td><td></td><td>${e(money)}</td></tr>`;
       if (kind === "ci" && (inv.discount || inv.tax)) {
         if (inv.discount) foot += `<tr><td colspan="7">Discount</td><td>- ${e(inv.discountLabel)}</td></tr>`;
@@ -529,14 +554,14 @@ table.cargo tfoot td{font-weight:700;background:#f8fafc}
   };
 
   const OWNER_CARRIER = {
-    COSU: "cosco", CBHU: "cosco",
+    COSU: "cosco", CBHU: "cosco", CSNU: "cosco",
     MSCU: "msc",
     MAEU: "maersk", MSKU: "maersk", MRKU: "maersk", MWHU: "maersk",
     OOCU: "oocl", OOLU: "oocl",
     CMAU: "cma",
-    HLCU: "hapag",
+    HLCU: "hapag", HLBU: "hapag",
     ONEU: "one", ONEY: "one",
-    EGLV: "evergreen", EMCU: "evergreen", EISU: "evergreen", EITU: "evergreen", EGSU: "evergreen",
+    EGLV: "evergreen", EMCU: "evergreen", EISU: "evergreen", EITU: "evergreen", EGSU: "evergreen", EGHU: "evergreen",
     WHLU: "wanhai", WHLC: "wanhai",
     YMLU: "yangming", YMMU: "yangming",
     ZIMU: "zim", ZCSU: "zim",
@@ -643,9 +668,10 @@ table.cargo tfoot td{font-weight:700;background:#f8fafc}
         ${cell("Shipper", s.shipper)}${cell("Consignee", s.consignee)}
         ${cell("POL → POD", (s.pol || "") + " → " + (s.pod || ""))}${cell("Container / Seal", cnText(s))}
         ${cell("Vessel / Voyage", (s.vessel || "") + " / " + (s.voyage || ""))}${cell("Marks & Nos.", marksOf(s))}
+        ${cell("Gross Weight", s.grossWeight || "—")}${cell("Net Weight", s.netWeight || "—")}
       </div>
       ${cargoTableHtml(s, "pl")}
-      <p class="clause">本装箱单由智单通按货物档案货描明细同源生成，件数 / 毛重 / 体积与提单、报关草稿一致。非正式签章件。</p>
+      <p class="clause">本装箱单由智单通按货物档案货描明细同源生成，件数 / 毛重 / 体积与提单、报关草稿一致。净重未填不编造、不以毛重充当（${s.netWeight ? "净重已填" : "净重空白"}）。非正式签章件。</p>
       <div class="sign"><div><div class="line">Shipper</div></div><div><div class="line">Packed by</div></div><div><div class="line">Date</div></div></div>
     </div>`;
   }
@@ -1094,6 +1120,24 @@ table.cargo tfoot td{font-weight:700;background:#f8fafc}
     </div>`;
   }
 
+  function buildHc(s) {
+    const d = hcOf(s);
+    return `<div class="sheet">
+      ${head("HEALTH CERTIFICATE / 卫生证书", "Homologous health certificate draft · 卫生证草稿 · 非正式签章件", s.ticketNo)}
+      <div class="grid2">
+        ${cell("Health Ref.", d.hcNo)}${cell("Certificate No.", d.certNo || "—")}
+        ${cell("Shipper / Exporter", s.shipper)}${cell("Consignee", s.consignee)}
+        ${cell("POL → POD", (s.pol || "") + " → " + (s.pod || ""))}${cell("Container / Seal", cnText(s))}
+        ${cell("Issuing authority", d.issuer || "—")}${cell("Place of issue", d.place || "—")}
+        ${cell("Issue date", d.issuedAt || "—")}${cell("Ticket / Booking", s.ticketNo)}
+        ${cell("HS / Goods", (s.hsCode || "") + " / " + (s.description || ""))}${cell("Packages / Weight", (s.packages || "") + " / " + (s.grossWeight || ""))}
+      </div>
+      ${cargoTableHtml(s, "export")}
+      <p class="clause">This health certificate is a SmartDoc homologous draft. Certificate no., issuing authority, place of issue and issue date are shown only when written (${d.certNo ? "cert as written" : "cert blank"}; ${d.issuer ? "issuer as written" : "issuer blank"}; ${d.place ? "place as written" : "place blank"}; ${d.issuedAt ? "date as written" : "date blank"}). Empty certificate no. is not invented from phytosanitary, fumigation or COO no. Empty issuer is not invented from NPPO, fumigator or COO issuer. Empty place is not invented from POL. Empty date is not invented from phytosanitary date, fumigation date or ETD. Not a signed sanitary original. 本卫生证由智单通按货物档案同源生成，非正式签章件，证书号、签证机关、签发地与日期未填不编造，不以植检证号、熏蒸证号、产地证号、植检机关、熏蒸单位、起运港、植检日期、熏蒸日期或 ETD 充当。</p>
+      <div class="sign"><div><div class="line">Issuing authority / 签证机关</div></div><div><div class="line">Inspector</div></div><div><div class="line">Date / Place</div></div></div>
+    </div>`;
+  }
+
   function buildDn(s) {
     const d = debitOf(s);
     return `<div class="sheet">
@@ -1180,6 +1224,7 @@ table.cargo tfoot td{font-weight:700;background:#f8fafc}
     if (type === "phy") return buildPhy(s);
     if (type === "tra") return buildTra(s, opts);
     if (type === "mf") return buildMf(s, opts);
+    if (type === "hc") return buildHc(s);
     if (type === "imp") {
       const regime = String(s.supervisionMode || "").trim();
       const deal = String(s.incoterms || "").trim();
@@ -1243,7 +1288,7 @@ table.cargo tfoot td{font-weight:700;background:#f8fafc}
     return `<div class="sheet"><p class="clause">未知单证类型 ${e(type)}</p></div>`;
   }
 
-  const TITLES = { bl: "B/L", ams: "AMS", export: "EXPORT", isf: "ISF", pl: "PACKING", vgm: "VGM", an: "ARRIVAL", bk: "BOOKING", ci: "INVOICE", co: "COO", ip: "POLICY", tlx: "TELEX", swb: "WAYBILL", do: "D/O", dn: "DEBIT", imp: "IMPORT", eir: "EIR", dgd: "DGD", so: "S/O", si: "SI", dr: "D/R", poa: "POA", fum: "FUM", phy: "PHYTO", tra: "TRA", mf: "MANIFEST" };
+  const TITLES = { bl: "B/L", ams: "AMS", export: "EXPORT", isf: "ISF", pl: "PACKING", vgm: "VGM", an: "ARRIVAL", bk: "BOOKING", ci: "INVOICE", co: "COO", ip: "POLICY", tlx: "TELEX", swb: "WAYBILL", do: "D/O", dn: "DEBIT", imp: "IMPORT", eir: "EIR", dgd: "DGD", so: "S/O", si: "SI", dr: "D/R", poa: "POA", fum: "FUM", phy: "PHYTO", tra: "TRA", mf: "MANIFEST", hc: "HEALTH" };
 
   function stampHtml(opts, s) {
     opts = opts || {};
@@ -1280,7 +1325,7 @@ table.cargo tfoot td{font-weight:700;background:#f8fafc}
   }
 
   function checkReport(shipment, rows, selected, summary) {
-    const labels = { bl: "B/L", ams: "AMS", export: "报关单", isf: "ISF", pl: "装箱单", vgm: "VGM", an: "到货通知", bk: "订舱确认", ci: "商业发票", co: "产地证", ip: "保险单", tlx: "电放保函", swb: "海运单", do: "提货单", dn: "费用确认", imp: "进口报关", eir: "设备交接", dgd: "危险品申报", so: "装货单", si: "补料", dr: "码头收据", poa: "报关委托", fum: "熏蒸证", phy: "植物检疫证", tra: "电放申请", mf: "舱单预配" };
+    const labels = { bl: "B/L", ams: "AMS", export: "报关单", isf: "ISF", pl: "装箱单", vgm: "VGM", an: "到货通知", bk: "订舱确认", ci: "商业发票", co: "产地证", ip: "保险单", tlx: "电放保函", swb: "海运单", do: "提货单", dn: "费用确认", imp: "进口报关", eir: "设备交接", dgd: "危险品申报", so: "装货单", si: "补料", dr: "码头收据", poa: "报关委托", fum: "熏蒸证", phy: "植物检疫证", tra: "电放申请", mf: "舱单预配", hc: "卫生证" };
     const body = (rows || [])
       .map((row) => {
         const cells = selected.map((d) => `<td>${e(row[d] || "")}</td>`).join("");
@@ -1296,5 +1341,5 @@ table.cargo tfoot td{font-weight:700;background:#f8fafc}
       </div></body></html>`;
   }
 
-  w.SmartDocs = { build, wrap, print, checkReport, CSS, cssFor, CARRIERS, PRINT_PAGE, carrierName, vgmOf, vgmList, etaOf, TITLES, stampHtml, ownerCode, carrierFromOwner, OWNER_CARRIER, marksOf, containersOf, cnText, invoiceOf, originCountryOf, originCriterionOf, dgOf, anEml, coCertOf, coIssuerOf, insuranceOf, tlxOf, doOf, debitOf, eirOf, dgdOf, soOf, siOf, drOf, poaOf, fumOf, phyOf, traOf, mfOf };
+  w.SmartDocs = { build, wrap, print, checkReport, CSS, cssFor, CARRIERS, PRINT_PAGE, carrierName, vgmOf, vgmList, etaOf, TITLES, stampHtml, ownerCode, carrierFromOwner, OWNER_CARRIER, marksOf, containersOf, cnText, invoiceOf, originCountryOf, originCriterionOf, dgOf, anEml, coCertOf, coIssuerOf, insuranceOf, tlxOf, doOf, debitOf, eirOf, dgdOf, soOf, siOf, drOf, poaOf, fumOf, phyOf, traOf, mfOf, hcOf };
 })(window);

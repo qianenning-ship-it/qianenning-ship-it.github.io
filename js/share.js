@@ -134,9 +134,10 @@
 
   async function enrichBookTickets(password) {
     const pw = String(password || "").trim();
-    if (!pw) return 0;
+    if (!pw) return { decoded: 0, failed: 0 };
     const book = readBook();
     let n = 0;
+    let failed = 0;
     const keys = Object.keys(book);
     for (let i = 0; i < keys.length; i++) {
       const code = keys[i];
@@ -149,13 +150,15 @@
         if (t) {
           book[code] = { token: e.token, ticketNo: t };
           n += 1;
+        } else {
+          failed += 1;
         }
       } catch (err) {
-        /* wrong password or damaged token — skip */
+        failed += 1;
       }
     }
     if (n) writeBook(book);
-    return n;
+    return { decoded: n, failed };
   }
 
   function listBook() {

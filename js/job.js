@@ -26,8 +26,9 @@
     phy: "植物检疫证",
     tra: "电放申请",
     mf: "舱单预配",
+    hc: "卫生证",
   };
-  const DOC_IDS = ["bl", "ams", "export", "isf", "pl", "vgm", "an", "bk", "ci", "co", "ip", "tlx", "swb", "do", "dn", "imp", "eir", "dgd", "so", "si", "dr", "poa", "fum", "phy", "tra", "mf"];
+  const DOC_IDS = ["bl", "ams", "export", "isf", "pl", "vgm", "an", "bk", "ci", "co", "ip", "tlx", "swb", "do", "dn", "imp", "eir", "dgd", "so", "si", "dr", "poa", "fum", "phy", "tra", "mf", "hc"];
 
   function pushEvent(list, text) {
     const next = Array.isArray(list) ? list.slice() : [];
