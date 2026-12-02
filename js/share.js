@@ -352,8 +352,13 @@
         err.code = "NEED_PASSWORD";
         throw err;
       }
-      const raw = b64uDecodeBytes(token.slice(4));
-      if (raw.length < 30) throw new Error("加密令牌不完整");
+      const insp = inspectSd2(token);
+      if (!insp.ok) {
+        const err = new Error("令牌已损坏");
+        err.code = "DAMAGED_TOKEN";
+        throw err;
+      }
+      const raw = insp.raw;
       const salt = raw.slice(0, 16);
       const iv = raw.slice(16, 28);
       const data = raw.slice(28);
@@ -362,7 +367,9 @@
         const plain = await crypto.subtle.decrypt({ name: "AES-GCM", iv }, key, data);
         return expand(JSON.parse(new TextDecoder().decode(plain)));
       } catch (e) {
-        throw new Error("口令不正确或令牌已损坏");
+        const err = new Error("口令不正确");
+        err.code = "WRONG_PASSWORD";
+        throw err;
       }
     }
     return decodeSync(input);

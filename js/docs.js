@@ -366,6 +366,17 @@ table.cargo tfoot td{font-weight:700;background:#f8fafc}
       declarant: String((s && s.relDeclarant) || "").trim(),
       releasedAt: String((s && s.relDate) || "").trim(),
       remark: String((s && s.relRemark) || "").trim(),
+      writeOff: String((s && s.relWriteOff) || "").trim(),
+    };
+  }
+
+  function nclOf(s) {
+    return {
+      nclNo: "NCL" + String((s && s.ticketNo) || "").replace(/^SH/, ""),
+      bookNo: String((s && s.nclBookNo) || "").trim(),
+      site: String((s && s.nclSite) || "").trim(),
+      flag: String((s && s.nclFlag) || "").trim(),
+      remark: String((s && s.nclRemark) || "").trim(),
     };
   }
 
@@ -565,12 +576,12 @@ table.cargo tfoot td{font-weight:700;background:#f8fafc}
   };
 
   const OWNER_CARRIER = {
-    COSU: "cosco", CBHU: "cosco", CSNU: "cosco", CSLU: "cosco",
+    COSU: "cosco", CBHU: "cosco", CSNU: "cosco", CSLU: "cosco", CSGU: "cosco",
     MSCU: "msc",
     MAEU: "maersk", MSKU: "maersk", MRKU: "maersk", MWHU: "maersk",
     OOCU: "oocl", OOLU: "oocl",
     CMAU: "cma",
-    HLCU: "hapag", HLBU: "hapag", HLXU: "hapag",
+    HLCU: "hapag", HLBU: "hapag", HLXU: "hapag", FANU: "hapag",
     ONEU: "one", ONEY: "one",
     EGLV: "evergreen", EMCU: "evergreen", EISU: "evergreen", EITU: "evergreen", EGSU: "evergreen", EGHU: "evergreen",
     WHLU: "wanhai", WHLC: "wanhai",
@@ -1158,11 +1169,30 @@ table.cargo tfoot td{font-weight:700;background:#f8fafc}
         ${cell("Shipper / Exporter", s.shipper)}${cell("Consignee", s.consignee)}
         ${cell("POL → POD", (s.pol || "") + " → " + (s.pod || ""))}${cell("Container / Seal", cnText(s))}
         ${cell("Declarant code", d.declarant || "—")}${cell("Release date", d.releasedAt || "—")}
+        ${cell("Write-off No.", d.writeOff || "—")}${cell("Ticket / Booking", s.ticketNo)}
+        ${cell("HS / Goods", (s.hsCode || "") + " / " + (s.description || ""))}${cell("Remarks", d.remark || "—")}
+        ${cell("Packages / Weight", (s.packages || "") + " / " + (s.grossWeight || ""))}${cell("Notify", s.notifyParty || "—")}
+      </div>
+      ${cargoTableHtml(s, "export")}
+      <p class="clause">This customs release note is a SmartDoc homologous draft. Customs district, declarant code, release date, remarks and write-off no. are shown only when written (${d.customs ? "district as written" : "district blank"}; ${d.declarant ? "declarant as written" : "declarant blank"}; ${d.releasedAt ? "date as written" : "date blank"}; ${d.remark ? "remarks as written" : "remarks blank"}; ${d.writeOff ? "write-off as written" : "write-off blank"}). Empty district is not invented from POL or manifest place. Empty declarant code is not invented from shipper, ticket or POA customs registration. Empty date is not invented from ETD. Empty remarks are not invented from SI remarks or cargo description. Empty write-off no. is not invented from release no., ticket or declarant code. Not a signed customs release. 本放行单由智单通按货物档案同源生成，非正式签章件；关区、申报人代码、放行日期、备注与核销编号未填不编造，不以起运港、舱单签发地、发货人、票号、报关委托海关编号、ETD、补料备注、货描、放行单号或申报人代码充当。</p>
+      <div class="sign"><div><div class="line">Customs / 海关</div></div><div><div class="line">Declarant / 申报人</div></div><div><div class="line">Date / Place</div></div></div>
+    </div>`;
+  }
+
+  function buildNcl(s) {
+    const d = nclOf(s);
+    return `<div class="sheet">
+      ${head("BONDED PROCESSING INVENTORY / 核注清单", "Homologous NCL draft · 核注草稿 · 非正式签章件", s.ticketNo)}
+      <div class="grid2">
+        ${cell("NCL No.", d.nclNo)}${cell("Book / Handbook No.", d.bookNo || "—")}
+        ${cell("Shipper / Exporter", s.shipper)}${cell("Consignee", s.consignee)}
+        ${cell("POL → POD", (s.pol || "") + " → " + (s.pod || ""))}${cell("Container / Seal", cnText(s))}
+        ${cell("Declaration customs", d.site || "—")}${cell("IE flag", d.flag || "—")}
         ${cell("Ticket / Booking", s.ticketNo)}${cell("HS / Goods", (s.hsCode || "") + " / " + (s.description || ""))}
         ${cell("Remarks", d.remark || "—")}${cell("Packages / Weight", (s.packages || "") + " / " + (s.grossWeight || ""))}
       </div>
       ${cargoTableHtml(s, "export")}
-      <p class="clause">This customs release note is a SmartDoc homologous draft. Customs district, declarant code, release date and remarks are shown only when written (${d.customs ? "district as written" : "district blank"}; ${d.declarant ? "declarant as written" : "declarant blank"}; ${d.releasedAt ? "date as written" : "date blank"}; ${d.remark ? "remarks as written" : "remarks blank"}). Empty district is not invented from POL or manifest place. Empty declarant code is not invented from shipper, ticket or POA customs registration. Empty date is not invented from ETD. Empty remarks are not invented from SI remarks or cargo description. Not a signed customs release. 本放行单由智单通按货物档案同源生成，非正式签章件；关区、申报人代码、放行日期与备注未填不编造，不以起运港、舱单签发地、发货人、票号、报关委托海关编号、ETD、补料备注或货描充当。</p>
+      <p class="clause">This bonded processing inventory (核注清单) is a SmartDoc homologous draft. Book no., declaration customs, IE flag and remarks are shown only when written (${d.bookNo ? "book as written" : "book blank"}; ${d.site ? "site as written" : "site blank"}; ${d.flag ? "flag as written" : "flag blank"}; ${d.remark ? "remarks as written" : "remarks blank"}). Empty book no. is not invented from ticket or POA customs registration. Empty declaration customs is not invented from supervision mode, release district or POL. Empty IE flag is not invented from ticket. Empty remarks are not invented from SI remarks, ETD or cargo description. Not a signed customs NCL. 本核注清单由智单通按货物档案同源生成，非正式签章件；账册号、申报地海关、进出口标志与备注未填不编造，不以监管方式、放行关区、报关委托海关编号、起运港、ETD、票号或补料备注充当。</p>
       <div class="sign"><div><div class="line">Customs / 海关</div></div><div><div class="line">Declarant / 申报人</div></div><div><div class="line">Date / Place</div></div></div>
     </div>`;
   }
@@ -1255,6 +1285,7 @@ table.cargo tfoot td{font-weight:700;background:#f8fafc}
     if (type === "mf") return buildMf(s, opts);
     if (type === "hc") return buildHc(s);
     if (type === "rel") return buildRel(s);
+    if (type === "ncl") return buildNcl(s);
     if (type === "imp") {
       const regime = String(s.supervisionMode || "").trim();
       const deal = String(s.incoterms || "").trim();
@@ -1318,7 +1349,7 @@ table.cargo tfoot td{font-weight:700;background:#f8fafc}
     return `<div class="sheet"><p class="clause">未知单证类型 ${e(type)}</p></div>`;
   }
 
-  const TITLES = { bl: "B/L", ams: "AMS", export: "EXPORT", isf: "ISF", pl: "PACKING", vgm: "VGM", an: "ARRIVAL", bk: "BOOKING", ci: "INVOICE", co: "COO", ip: "POLICY", tlx: "TELEX", swb: "WAYBILL", do: "D/O", dn: "DEBIT", imp: "IMPORT", eir: "EIR", dgd: "DGD", so: "S/O", si: "SI", dr: "D/R", poa: "POA", fum: "FUM", phy: "PHYTO", tra: "TRA", mf: "MANIFEST", hc: "HEALTH", rel: "RELEASE" };
+  const TITLES = { bl: "B/L", ams: "AMS", export: "EXPORT", isf: "ISF", pl: "PACKING", vgm: "VGM", an: "ARRIVAL", bk: "BOOKING", ci: "INVOICE", co: "COO", ip: "POLICY", tlx: "TELEX", swb: "WAYBILL", do: "D/O", dn: "DEBIT", imp: "IMPORT", eir: "EIR", dgd: "DGD", so: "S/O", si: "SI", dr: "D/R", poa: "POA", fum: "FUM", phy: "PHYTO", tra: "TRA", mf: "MANIFEST", hc: "HEALTH", rel: "RELEASE", ncl: "NCL" };
 
   function stampHtml(opts, s) {
     opts = opts || {};
@@ -1355,7 +1386,7 @@ table.cargo tfoot td{font-weight:700;background:#f8fafc}
   }
 
   function checkReport(shipment, rows, selected, summary) {
-    const labels = { bl: "B/L", ams: "AMS", export: "报关单", isf: "ISF", pl: "装箱单", vgm: "VGM", an: "到货通知", bk: "订舱确认", ci: "商业发票", co: "产地证", ip: "保险单", tlx: "电放保函", swb: "海运单", do: "提货单", dn: "费用确认", imp: "进口报关", eir: "设备交接", dgd: "危险品申报", so: "装货单", si: "补料", dr: "码头收据", poa: "报关委托", fum: "熏蒸证", phy: "植物检疫证", tra: "电放申请", mf: "舱单预配", hc: "卫生证", rel: "放行单" };
+    const labels = { bl: "B/L", ams: "AMS", export: "报关单", isf: "ISF", pl: "装箱单", vgm: "VGM", an: "到货通知", bk: "订舱确认", ci: "商业发票", co: "产地证", ip: "保险单", tlx: "电放保函", swb: "海运单", do: "提货单", dn: "费用确认", imp: "进口报关", eir: "设备交接", dgd: "危险品申报", so: "装货单", si: "补料", dr: "码头收据", poa: "报关委托", fum: "熏蒸证", phy: "植物检疫证", tra: "电放申请", mf: "舱单预配", hc: "卫生证", rel: "放行单", ncl: "核注清单" };
     const body = (rows || [])
       .map((row) => {
         const cells = selected.map((d) => `<td>${e(row[d] || "")}</td>`).join("");
@@ -1371,5 +1402,5 @@ table.cargo tfoot td{font-weight:700;background:#f8fafc}
       </div></body></html>`;
   }
 
-  w.SmartDocs = { build, wrap, print, checkReport, CSS, cssFor, CARRIERS, PRINT_PAGE, carrierName, vgmOf, vgmList, etaOf, TITLES, stampHtml, ownerCode, carrierFromOwner, OWNER_CARRIER, marksOf, containersOf, cnText, invoiceOf, originCountryOf, originCriterionOf, dgOf, anEml, coCertOf, coIssuerOf, insuranceOf, tlxOf, doOf, debitOf, eirOf, dgdOf, soOf, siOf, drOf, poaOf, fumOf, phyOf, traOf, mfOf, hcOf, relOf };
+  w.SmartDocs = { build, wrap, print, checkReport, CSS, cssFor, CARRIERS, PRINT_PAGE, carrierName, vgmOf, vgmList, etaOf, TITLES, stampHtml, ownerCode, carrierFromOwner, OWNER_CARRIER, marksOf, containersOf, cnText, invoiceOf, originCountryOf, originCriterionOf, dgOf, anEml, coCertOf, coIssuerOf, insuranceOf, tlxOf, doOf, debitOf, eirOf, dgdOf, soOf, siOf, drOf, poaOf, fumOf, phyOf, traOf, mfOf, hcOf, relOf, nclOf };
 })(window);

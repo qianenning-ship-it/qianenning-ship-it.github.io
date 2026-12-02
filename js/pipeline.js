@@ -90,6 +90,11 @@
     { key: "relDeclarant", label: "申报人代码 / Declarant Code", required: false },
     { key: "relDate", label: "放行日期 / Release Date", required: false },
     { key: "relRemark", label: "放行备注 / Release Remarks", required: false },
+    { key: "relWriteOff", label: "核销编号 / Write-off No.", required: false },
+    { key: "nclBookNo", label: "账册号 / Bonded Book No.", required: false },
+    { key: "nclSite", label: "申报地海关 / Declaration Customs", required: false },
+    { key: "nclFlag", label: "进出口标志 / IE Flag", required: false },
+    { key: "nclRemark", label: "核注备注 / NCL Remarks", required: false },
   ];
 
   const ALIASES = {
@@ -184,6 +189,11 @@
     relDeclarant: ["declarant code", "declarant no", "申报人代码", "报关申报人代码"],
     relDate: ["release date", "customs release date", "放行日期", "海关放行日期"],
     relRemark: ["release remarks", "release remark", "放行备注", "放行说明"],
+    relWriteOff: ["write-off no", "writeoff no", "write off number", "write-off number", "核销编号", "核销号"],
+    nclBookNo: ["ncl book no", "bonded book no", "processing book no", "handbook no", "账册号", "手册号", "核注账册"],
+    nclSite: ["ncl site", "declaration customs", "申报地海关", "核注申报地"],
+    nclFlag: ["ie flag", "import export flag", "进出口标志", "ncl flag"],
+    nclRemark: ["ncl remarks", "ncl remark", "bonded inventory remarks", "核注备注", "核注说明"],
     unitPrice: ["unit price", "unitprice", "price", "单价", "unprice"],
     amount: ["amount", "amt", "value", "total amount", "金额", "总价", "货值"],
   };
@@ -842,6 +852,26 @@
       const m = t.match(/(?:release\s*remarks?|放行备注|放行说明)\s*[:：]\s*([^\n]{2,160})/i);
       if (m) fields.relRemark = m[1].trim();
     }
+    if (!fields.relWriteOff) {
+      const m = t.match(/(?:write[\s-]*off\s*(?:no|number)|核销编号|核销号)\s*[:：]\s*([^\n]{2,40})/i);
+      if (m) fields.relWriteOff = m[1].trim();
+    }
+    if (!fields.nclBookNo) {
+      const m = t.match(/(?:ncl\s*book(?:\s*no)?|bonded\s*book(?:\s*no)?|processing\s*book(?:\s*no)?|handbook\s*no|账册号|手册号|核注账册)\s*[:：]\s*([^\n]{2,40})/i);
+      if (m) fields.nclBookNo = m[1].trim();
+    }
+    if (!fields.nclSite) {
+      const m = t.match(/(?:ncl\s*site|declaration\s*customs|申报地海关|核注申报地)\s*[:：]\s*([^\n]{2,80})/i);
+      if (m) fields.nclSite = m[1].trim();
+    }
+    if (!fields.nclFlag) {
+      const m = t.match(/(?:ie\s*flag|import\s*export\s*flag|进出口标志|ncl\s*flag)\s*[:：]\s*([^\n]{1,20})/i);
+      if (m) fields.nclFlag = m[1].trim();
+    }
+    if (!fields.nclRemark) {
+      const m = t.match(/(?:ncl\s*remarks?|bonded\s*inventory\s*remarks|核注备注|核注说明)\s*[:：]\s*([^\n]{2,160})/i);
+      if (m) fields.nclRemark = m[1].trim();
+    }
     harvestAllContainers(t, fields);
   }
 
@@ -1033,7 +1063,7 @@
       .filter(Boolean);
     const out = [];
     const seen = {};
-    const headerish = /^(no\.?|marks|#|item|description|goods|hs|hts|qty|pkgs|packages|gw|weight|cbm|volume|品名|税号|件数|毛重|净重|体积|装箱单|packing|唛头|嘜头|单价|金额|currency|invoice|原产地|产地证|origin|imo|un no|packing group|危险品|包装等级|税率|折扣|证书号|签证机关|tax|vat|discount|保险|险别|保额|icc|insurer|保费|费率|premium|电放|正本|waybill|sea waybill|delivery order|提货单|被保险人|赔付地|assured|claims payable|debit|费用确认|海运费|杂费|有效期|码头|terminal|滞期|滞箱|demurrage|detention|进口报关|监管方式|贸易方式|设备交接|eir|车队|箱况|进场|出场|箱型|柜型|闪点|危险品申报|dgd|技术名称|装货单|shipping order|截关|补料|装货码头|shipping instruction|码头收据|dock receipt|vgm cutoff|收货员|车牌|报关委托|power of attorney|委托事项|报关行|海关编号|熏蒸|fumigation|处理方式|植物检疫|phytosanitary|植检|药剂|附加声明|电放申请|telex application|舱单预配|cargo manifest|申请人电话|manifest place|卫生证|health certificate|sanitary certificate|放行单|customs release|关区|申报人代码|实验室编号)/i;
+    const headerish = /^(no\.?|marks|#|item|description|goods|hs|hts|qty|pkgs|packages|gw|weight|cbm|volume|品名|税号|件数|毛重|净重|体积|装箱单|packing|唛头|嘜头|单价|金额|currency|invoice|原产地|产地证|origin|imo|un no|packing group|危险品|包装等级|税率|折扣|证书号|签证机关|tax|vat|discount|保险|险别|保额|icc|insurer|保费|费率|premium|电放|正本|waybill|sea waybill|delivery order|提货单|被保险人|赔付地|assured|claims payable|debit|费用确认|海运费|杂费|有效期|码头|terminal|滞期|滞箱|demurrage|detention|进口报关|监管方式|贸易方式|设备交接|eir|车队|箱况|进场|出场|箱型|柜型|闪点|危险品申报|dgd|技术名称|装货单|shipping order|截关|补料|装货码头|shipping instruction|码头收据|dock receipt|vgm cutoff|收货员|车牌|报关委托|power of attorney|委托事项|报关行|海关编号|熏蒸|fumigation|处理方式|植物检疫|phytosanitary|植检|药剂|附加声明|电放申请|telex application|舱单预配|cargo manifest|申请人电话|manifest place|卫生证|health certificate|sanitary certificate|放行单|customs release|关区|申报人代码|实验室编号|核注清单|bonded inventory|账册号|核销编号)/i;
     rows.forEach((line) => {
       const colon = line.split(/[:：]/);
       if (colon.length >= 2) {
