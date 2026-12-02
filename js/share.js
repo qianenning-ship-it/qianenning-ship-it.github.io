@@ -132,6 +132,32 @@
     }
   }
 
+  async function enrichBookTickets(password) {
+    const pw = String(password || "").trim();
+    if (!pw) return 0;
+    const book = readBook();
+    let n = 0;
+    const keys = Object.keys(book);
+    for (let i = 0; i < keys.length; i++) {
+      const code = keys[i];
+      const e = bookEntry(book[code]);
+      if (e.ticketNo) continue;
+      if (e.token.indexOf("SD2.") !== 0) continue;
+      try {
+        const pack = await decode(e.token, pw);
+        const t = String((pack && pack.ticketNo) || "");
+        if (t) {
+          book[code] = { token: e.token, ticketNo: t };
+          n += 1;
+        }
+      } catch (err) {
+        /* wrong password or damaged token — skip */
+      }
+    }
+    if (n) writeBook(book);
+    return n;
+  }
+
   function listBook() {
     const book = readBook();
     return Object.keys(book).sort().map((code) => {
@@ -320,5 +346,5 @@
     return decodeSync(input);
   }
 
-  w.SmartShare = { encode, decode, decodeSync, compact, expand, peek, isEncrypted, shortCode, shareUrl, storeToken, readBook, listBook, removeCode, clearBook, exportBook, importBook };
+  w.SmartShare = { encode, decode, decodeSync, compact, expand, peek, isEncrypted, shortCode, shareUrl, storeToken, readBook, listBook, removeCode, clearBook, exportBook, importBook, enrichBookTickets };
 })(window);

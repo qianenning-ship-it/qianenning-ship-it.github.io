@@ -77,6 +77,9 @@
     { key: "traReason", label: "电放申请原因 / Telex Application Reason", required: false },
     { key: "traOffice", label: "电放办理处 / Carrier Office", required: false },
     { key: "traRequestedAt", label: "电放申请日期 / Application Date", required: false },
+    { key: "traPhone", label: "电放申请人电话 / Applicant Phone", required: false },
+    { key: "mfPlace", label: "舱单签发地 / Manifest Place", required: false },
+    { key: "mfRemarks", label: "舱单备注 / Manifest Remarks", required: false },
   ];
 
   const ALIASES = {
@@ -158,6 +161,9 @@
     traReason: ["telex application reason", "tra reason", "电放申请原因", "申请电放原因"],
     traOffice: ["carrier office", "telex office", "电放办理处", "船司办事处"],
     traRequestedAt: ["telex application date", "tra date", "电放申请日期", "申请电放日期"],
+    traPhone: ["applicant phone", "tra phone", "telex application phone", "申请人电话", "电放申请电话"],
+    mfPlace: ["manifest place", "place of issue of manifest", "舱单签发地", "预配签发地"],
+    mfRemarks: ["manifest remarks", "cargo manifest remarks", "舱单备注", "预配备注"],
     unitPrice: ["unit price", "unitprice", "price", "单价", "unprice"],
     amount: ["amount", "amt", "value", "total amount", "金额", "总价", "货值"],
   };
@@ -762,6 +768,18 @@
       const m = t.match(/(?:telex\s*application\s*date|tra\s*date|电放申请日期|申请电放日期)\s*[:：]\s*([^\n]{2,40})/i);
       if (m) fields.traRequestedAt = m[1].trim();
     }
+    if (!fields.traPhone) {
+      const m = t.match(/(?:applicant\s*phone|tra\s*phone|telex\s*application\s*phone|申请人电话|电放申请电话)\s*[:：]\s*([^\n]{2,40})/i);
+      if (m) fields.traPhone = m[1].trim();
+    }
+    if (!fields.mfPlace) {
+      const m = t.match(/(?:manifest\s*place|place\s*of\s*issue\s*of\s*manifest|舱单签发地|预配签发地)\s*[:：]\s*([^\n]{2,80})/i);
+      if (m) fields.mfPlace = m[1].trim();
+    }
+    if (!fields.mfRemarks) {
+      const m = t.match(/(?:manifest\s*remarks|cargo\s*manifest\s*remarks|舱单备注|预配备注)\s*[:：]\s*([^\n]{2,160})/i);
+      if (m) fields.mfRemarks = m[1].trim();
+    }
     harvestAllContainers(t, fields);
   }
 
@@ -953,7 +971,7 @@
       .filter(Boolean);
     const out = [];
     const seen = {};
-    const headerish = /^(no\.?|marks|#|item|description|goods|hs|hts|qty|pkgs|packages|gw|weight|cbm|volume|品名|税号|件数|毛重|体积|装箱单|packing|唛头|嘜头|单价|金额|currency|invoice|原产地|产地证|origin|imo|un no|packing group|危险品|包装等级|税率|折扣|证书号|签证机关|tax|vat|discount|保险|险别|保额|icc|insurer|保费|费率|premium|电放|正本|waybill|sea waybill|delivery order|提货单|被保险人|赔付地|assured|claims payable|debit|费用确认|海运费|杂费|有效期|码头|terminal|滞期|滞箱|demurrage|detention|进口报关|监管方式|贸易方式|设备交接|eir|车队|箱况|进场|出场|箱型|柜型|闪点|危险品申报|dgd|技术名称|装货单|shipping order|截关|补料|装货码头|shipping instruction|码头收据|dock receipt|vgm cutoff|收货员|车牌|报关委托|power of attorney|委托事项|报关行|海关编号|熏蒸|fumigation|处理方式|植物检疫|phytosanitary|植检|药剂|附加声明|电放申请|telex application)/i;
+    const headerish = /^(no\.?|marks|#|item|description|goods|hs|hts|qty|pkgs|packages|gw|weight|cbm|volume|品名|税号|件数|毛重|体积|装箱单|packing|唛头|嘜头|单价|金额|currency|invoice|原产地|产地证|origin|imo|un no|packing group|危险品|包装等级|税率|折扣|证书号|签证机关|tax|vat|discount|保险|险别|保额|icc|insurer|保费|费率|premium|电放|正本|waybill|sea waybill|delivery order|提货单|被保险人|赔付地|assured|claims payable|debit|费用确认|海运费|杂费|有效期|码头|terminal|滞期|滞箱|demurrage|detention|进口报关|监管方式|贸易方式|设备交接|eir|车队|箱况|进场|出场|箱型|柜型|闪点|危险品申报|dgd|技术名称|装货单|shipping order|截关|补料|装货码头|shipping instruction|码头收据|dock receipt|vgm cutoff|收货员|车牌|报关委托|power of attorney|委托事项|报关行|海关编号|熏蒸|fumigation|处理方式|植物检疫|phytosanitary|植检|药剂|附加声明|电放申请|telex application|舱单预配|cargo manifest|申请人电话|manifest place)/i;
     rows.forEach((line) => {
       const colon = line.split(/[:：]/);
       if (colon.length >= 2) {
