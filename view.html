@@ -162,12 +162,12 @@ function setViewCarrier(id) {
 }
 
 function docPreviewCardHtml(pack) {
-  const ids = (window.SmartJob && SmartJob.DOC_IDS) || ['bl', 'ams', 'export', 'isf', 'pl', 'vgm', 'an', 'bk', 'ci', 'co', 'ip', 'tlx', 'swb', 'do', 'dn', 'imp', 'eir', 'dgd', 'so', 'si', 'dr', 'poa', 'fum', 'phy', 'tra', 'mf', 'hc', 'rel', 'ncl'];
+  const ids = (window.SmartJob && SmartJob.DOC_IDS) || ['bl', 'ams', 'export', 'isf', 'pl', 'vgm', 'an', 'bk', 'ci', 'co', 'ip', 'tlx', 'swb', 'do', 'dn', 'imp', 'eir', 'dgd', 'so', 'si', 'dr', 'poa', 'fum', 'phy', 'tra', 'mf', 'hc', 'rel', 'ncl', 'trt'];
   const labels = (window.SmartJob && SmartJob.DOC_LABELS) || {};
   const tabs = ids.map((id, i) => `<button type="button" class="${i === 0 ? 'on' : ''}" data-doc="${id}" onclick="showDocPreview('${id}')">${escapeHtml(labels[id] || id)}</button>`).join('');
   return `<div class="card">
       <h2>单证预览（同源草稿）</h2>
-      <p style="font-size:13px;color:#7a8699;">按当前档案即时排版二十九套单证，无需先下载 HTML。打印 / PDF / ZIP / .eml 在本机完成，不经过服务器。切换套版只影响预览，下载 JSON / ACK / ZIP / SD2 / 短码 / 分享簿 仍用原档案套版。</p>
+      <p style="font-size:13px;color:#7a8699;">按当前档案即时排版三十套单证，无需先下载 HTML。打印 / PDF / ZIP / .eml 在本机完成，不经过服务器。切换套版只影响预览，下载 JSON / ACK / ZIP / SD2 / 短码 / 分享簿 仍用原档案套版。</p>
       <div class="doc-tabs">${tabs}</div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;margin:0 0 10px;align-items:center;">
         ${viewCarrierSelectHtml(pack)}
@@ -233,7 +233,7 @@ async function downloadPreviewPdfZip() {
   const s = pack.shipment || {};
   const generated = pack.generated || {};
   let types = Object.keys(generated);
-  if (!types.length) types = (window.SmartJob && SmartJob.DOC_IDS) ? SmartJob.DOC_IDS.slice() : ['bl', 'ams', 'export', 'isf', 'pl', 'vgm', 'an', 'bk', 'ci', 'co', 'ip', 'tlx', 'swb', 'do', 'dn', 'imp', 'eir', 'dgd', 'so', 'si', 'dr', 'poa', 'fum', 'phy', 'tra', 'mf', 'hc', 'rel', 'ncl'];
+  if (!types.length) types = (window.SmartJob && SmartJob.DOC_IDS) ? SmartJob.DOC_IDS.slice() : ['bl', 'ams', 'export', 'isf', 'pl', 'vgm', 'an', 'bk', 'ci', 'co', 'ip', 'tlx', 'swb', 'do', 'dn', 'imp', 'eir', 'dgd', 'so', 'si', 'dr', 'poa', 'fum', 'phy', 'tra', 'mf', 'hc', 'rel', 'ncl', 'trt'];
   const opts = previewOpts(pack);
   const shipFor = (t) => (generated[t] && generated[t].fields) ? Object.assign({}, s, generated[t].fields) : s;
   try {
@@ -455,6 +455,7 @@ async function openFrom(input, password) {
     document.getElementById('packBox').style.display = 'none';
     let msg = e.message || String(e);
     if (e.code === 'NEED_PASSWORD') msg = '请输入分享口令';
+    else if (e.code === 'UNKNOWN_SHORT_CODE') msg = '短码未登记';
     else if (e.code === 'DAMAGED_TOKEN') msg = '令牌已损坏';
     else if (e.code === 'WRONG_PASSWORD') msg = '口令不正确';
     else if (typeof SmartShare !== 'undefined' && SmartShare.isEncrypted && SmartShare.isEncrypted(input) && SmartShare.inspectSd2) {
