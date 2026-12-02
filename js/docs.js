@@ -388,6 +388,17 @@ table.cargo tfoot td{font-weight:700;background:#f8fafc}
       chemical: String((s && s.trtChemical) || "").trim(),
       place: String((s && s.trtPlace) || "").trim(),
       treatedAt: String((s && s.trtDate) || "").trim(),
+      facility: String((s && s.trtFacility) || "").trim(),
+    };
+  }
+
+  function wpmOf(s) {
+    return {
+      wpmNo: "WPM" + String((s && s.ticketNo) || "").replace(/^SH/, ""),
+      statement: String((s && s.wpmDecl) || "").trim(),
+      mark: String((s && s.wpmMark) || "").trim(),
+      issuer: String((s && s.wpmIssuer) || "").trim(),
+      issuedAt: String((s && s.wpmDate) || "").trim(),
     };
   }
 
@@ -588,7 +599,7 @@ table.cargo tfoot td{font-weight:700;background:#f8fafc}
 
   const OWNER_CARRIER = {
     COSU: "cosco", CBHU: "cosco", CSNU: "cosco", CSLU: "cosco", CSGU: "cosco",
-    MSCU: "msc",
+    MSCU: "msc", MEDU: "msc", MSDU: "msc",
     MAEU: "maersk", MSKU: "maersk", MRKU: "maersk", MWHU: "maersk",
     OOCU: "oocl", OOLU: "oocl",
     CMAU: "cma", CGMU: "cma", ECMU: "cma",
@@ -1218,12 +1229,31 @@ table.cargo tfoot td{font-weight:700;background:#f8fafc}
         ${cell("Shipper / Exporter", s.shipper)}${cell("Consignee", s.consignee)}
         ${cell("POL → POD", (s.pol || "") + " → " + (s.pod || ""))}${cell("Container / Seal", cnText(s))}
         ${cell("Treatment chemical", d.chemical || "—")}${cell("Place of treatment", d.place || "—")}
-        ${cell("Treatment date", d.treatedAt || "—")}${cell("Ticket / Booking", s.ticketNo)}
-        ${cell("HS / Goods", (s.hsCode || "") + " / " + (s.description || ""))}${cell("Packages / Weight", (s.packages || "") + " / " + (s.grossWeight || ""))}
+        ${cell("Treatment date", d.treatedAt || "—")}${cell("Treatment facility", d.facility || "—")}
+        ${cell("Ticket / Booking", s.ticketNo)}${cell("HS / Goods", (s.hsCode || "") + " / " + (s.description || ""))}
+        ${cell("Packages / Weight", (s.packages || "") + " / " + (s.grossWeight || ""))}${cell("Vessel / Voyage", ((s.vessel || "") + " / " + (s.voyage || "")).trim() || "—")}
       </div>
       ${cargoTableHtml(s, "export")}
-      <p class="clause">This quarantine treatment certificate is a SmartDoc homologous draft. It is distinct from the fumigation certificate. Treatment method, chemical, place and date are shown only when written (${d.method ? "method as written" : "method blank"}; ${d.chemical ? "chemical as written" : "chemical blank"}; ${d.place ? "place as written" : "place blank"}; ${d.treatedAt ? "date as written" : "date blank"}). Empty method is not invented from fumigation method. Empty chemical is not invented from fumigant. Empty place is not invented from phytosanitary place or POL. Empty date is not invented from fumigation date, phytosanitary date or ETD. Not a signed treatment original. 本检疫处理单由智单通按货物档案同源生成，与熏蒸证分开，非正式签章件；处理方法、药剂、地点与日期未填不编造，不以熏蒸方法、熏蒸药剂、植检地点、起运港、熏蒸日期、植检日期或 ETD 充当。</p>
+      <p class="clause">This quarantine treatment certificate is a SmartDoc homologous draft. It is distinct from the fumigation certificate. Treatment method, chemical, place, date and facility are shown only when written (${d.method ? "method as written" : "method blank"}; ${d.chemical ? "chemical as written" : "chemical blank"}; ${d.place ? "place as written" : "place blank"}; ${d.treatedAt ? "date as written" : "date blank"}; ${d.facility ? "facility as written" : "facility blank"}). Empty method is not invented from fumigation method. Empty chemical is not invented from fumigant. Empty place is not invented from phytosanitary place or POL. Empty date is not invented from fumigation date, phytosanitary date or ETD. Empty facility is not invented from fumigator. Not a signed treatment original. 本检疫处理单由智单通按货物档案同源生成，与熏蒸证分开，非正式签章件；处理方法、药剂、地点、日期与处理单位未填不编造，不以熏蒸方法、熏蒸药剂、植检地点、起运港、熏蒸日期、植检日期、ETD 或熏蒸单位充当。</p>
       <div class="sign"><div><div class="line">Treatment facility / 处理单位</div></div><div><div class="line">Inspector</div></div><div><div class="line">Date / Place</div></div></div>
+    </div>`;
+  }
+
+  function buildWpm(s) {
+    const d = wpmOf(s);
+    return `<div class="sheet">
+      ${head("WOOD PACKAGING MATERIAL DECLARATION / 木质包装声明", "Homologous ISPM-15 statement · 与检疫处理单分开 · 非正式签章件", s.ticketNo)}
+      <div class="grid2">
+        ${cell("WPM Ref.", d.wpmNo)}${cell("ISPM-15 / IPPC mark", d.mark || "—")}
+        ${cell("Shipper / Exporter", s.shipper)}${cell("Consignee", s.consignee)}
+        ${cell("POL → POD", (s.pol || "") + " → " + (s.pod || ""))}${cell("Container / Seal", cnText(s))}
+        ${cell("Declarant", d.issuer || "—")}${cell("Declaration date", d.issuedAt || "—")}
+        ${cell("Ticket / Booking", s.ticketNo)}${cell("HS / Goods", (s.hsCode || "") + " / " + (s.description || ""))}
+        ${cell("Packages / Weight", (s.packages || "") + " / " + (s.grossWeight || ""))}${cell("Statement", d.statement || "—")}
+      </div>
+      ${cargoTableHtml(s, "export")}
+      <p class="clause">This wood packaging material declaration is a SmartDoc homologous draft. It is distinct from the quarantine treatment certificate. Statement, ISPM-15 mark, declarant and date are shown only when written (${d.statement ? "statement as written" : "statement blank"}; ${d.mark ? "mark as written" : "mark blank"}; ${d.issuer ? "issuer as written" : "issuer blank"}; ${d.issuedAt ? "date as written" : "date blank"}). Empty statement is not invented from phytosanitary additional declaration, fumigation method, treatment method or cargo description. Empty mark is not invented from shipping marks. Empty declarant is not invented from fumigator or treatment facility. Empty date is not invented from fumigation date, treatment date, phytosanitary date or ETD. Not a signed ISPM-15 original. 本木质包装声明由智单通按货物档案同源生成，与检疫处理单分开，非正式签章件；声明内容、ISPM-15 标识、声明人与日期未填不编造，不以植检附加声明、熏蒸方法、检疫处理方法、货描、唛头、熏蒸单位、处理单位或 ETD 充当。</p>
+      <div class="sign"><div><div class="line">Declarant / 声明人</div></div><div><div class="line">Shipper</div></div><div><div class="line">Date / Place</div></div></div>
     </div>`;
   }
 
@@ -1317,6 +1347,7 @@ table.cargo tfoot td{font-weight:700;background:#f8fafc}
     if (type === "rel") return buildRel(s);
     if (type === "ncl") return buildNcl(s);
     if (type === "trt") return buildTrt(s);
+    if (type === "wpm") return buildWpm(s);
     if (type === "imp") {
       const regime = String(s.supervisionMode || "").trim();
       const deal = String(s.incoterms || "").trim();
@@ -1380,7 +1411,7 @@ table.cargo tfoot td{font-weight:700;background:#f8fafc}
     return `<div class="sheet"><p class="clause">未知单证类型 ${e(type)}</p></div>`;
   }
 
-  const TITLES = { bl: "B/L", ams: "AMS", export: "EXPORT", isf: "ISF", pl: "PACKING", vgm: "VGM", an: "ARRIVAL", bk: "BOOKING", ci: "INVOICE", co: "COO", ip: "POLICY", tlx: "TELEX", swb: "WAYBILL", do: "D/O", dn: "DEBIT", imp: "IMPORT", eir: "EIR", dgd: "DGD", so: "S/O", si: "SI", dr: "D/R", poa: "POA", fum: "FUM", phy: "PHYTO", tra: "TRA", mf: "MANIFEST", hc: "HEALTH", rel: "RELEASE", ncl: "NCL", trt: "TREAT" };
+  const TITLES = { bl: "B/L", ams: "AMS", export: "EXPORT", isf: "ISF", pl: "PACKING", vgm: "VGM", an: "ARRIVAL", bk: "BOOKING", ci: "INVOICE", co: "COO", ip: "POLICY", tlx: "TELEX", swb: "WAYBILL", do: "D/O", dn: "DEBIT", imp: "IMPORT", eir: "EIR", dgd: "DGD", so: "S/O", si: "SI", dr: "D/R", poa: "POA", fum: "FUM", phy: "PHYTO", tra: "TRA", mf: "MANIFEST", hc: "HEALTH", rel: "RELEASE", ncl: "NCL", trt: "TREAT", wpm: "WPM" };
 
   function stampHtml(opts, s) {
     opts = opts || {};
@@ -1417,7 +1448,7 @@ table.cargo tfoot td{font-weight:700;background:#f8fafc}
   }
 
   function checkReport(shipment, rows, selected, summary) {
-    const labels = { bl: "B/L", ams: "AMS", export: "报关单", isf: "ISF", pl: "装箱单", vgm: "VGM", an: "到货通知", bk: "订舱确认", ci: "商业发票", co: "产地证", ip: "保险单", tlx: "电放保函", swb: "海运单", do: "提货单", dn: "费用确认", imp: "进口报关", eir: "设备交接", dgd: "危险品申报", so: "装货单", si: "补料", dr: "码头收据", poa: "报关委托", fum: "熏蒸证", phy: "植物检疫证", tra: "电放申请", mf: "舱单预配", hc: "卫生证", rel: "放行单", ncl: "核注清单", trt: "检疫处理单" };
+    const labels = { bl: "B/L", ams: "AMS", export: "报关单", isf: "ISF", pl: "装箱单", vgm: "VGM", an: "到货通知", bk: "订舱确认", ci: "商业发票", co: "产地证", ip: "保险单", tlx: "电放保函", swb: "海运单", do: "提货单", dn: "费用确认", imp: "进口报关", eir: "设备交接", dgd: "危险品申报", so: "装货单", si: "补料", dr: "码头收据", poa: "报关委托", fum: "熏蒸证", phy: "植物检疫证", tra: "电放申请", mf: "舱单预配", hc: "卫生证", rel: "放行单", ncl: "核注清单", trt: "检疫处理单", wpm: "木质包装声明" };
     const body = (rows || [])
       .map((row) => {
         const cells = selected.map((d) => `<td>${e(row[d] || "")}</td>`).join("");
@@ -1433,5 +1464,5 @@ table.cargo tfoot td{font-weight:700;background:#f8fafc}
       </div></body></html>`;
   }
 
-  w.SmartDocs = { build, wrap, print, checkReport, CSS, cssFor, CARRIERS, PRINT_PAGE, carrierName, vgmOf, vgmList, etaOf, TITLES, stampHtml, ownerCode, carrierFromOwner, OWNER_CARRIER, marksOf, containersOf, cnText, invoiceOf, originCountryOf, originCriterionOf, dgOf, anEml, coCertOf, coIssuerOf, insuranceOf, tlxOf, doOf, debitOf, eirOf, dgdOf, soOf, siOf, drOf, poaOf, fumOf, phyOf, traOf, mfOf, hcOf, relOf, nclOf, trtOf };
+  w.SmartDocs = { build, wrap, print, checkReport, CSS, cssFor, CARRIERS, PRINT_PAGE, carrierName, vgmOf, vgmList, etaOf, TITLES, stampHtml, ownerCode, carrierFromOwner, OWNER_CARRIER, marksOf, containersOf, cnText, invoiceOf, originCountryOf, originCriterionOf, dgOf, anEml, coCertOf, coIssuerOf, insuranceOf, tlxOf, doOf, debitOf, eirOf, dgdOf, soOf, siOf, drOf, poaOf, fumOf, phyOf, traOf, mfOf, hcOf, relOf, nclOf, trtOf, wpmOf };
 })(window);

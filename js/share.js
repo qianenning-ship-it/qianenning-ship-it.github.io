@@ -272,7 +272,11 @@
 
   function extractToken(input) {
     const raw = String(input || "").trim();
-    if (!raw) throw new Error("请粘贴分享码或令牌");
+    if (!raw) {
+      const err = new Error("请粘贴分享码或令牌");
+      err.code = "EMPTY_TOKEN";
+      throw err;
+    }
     let token = raw;
     const found = lookupBook(raw);
     if (found && found.token) token = found.token;

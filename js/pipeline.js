@@ -100,6 +100,11 @@
     { key: "trtChemical", label: "检疫处理药剂 / Quarantine Treatment Chemical", required: false },
     { key: "trtPlace", label: "检疫处理地点 / Place of Treatment", required: false },
     { key: "trtDate", label: "检疫处理日期 / Quarantine Treatment Date", required: false },
+    { key: "trtFacility", label: "检疫处理单位 / Treatment Facility", required: false },
+    { key: "wpmDecl", label: "木质包装声明 / Wood Packaging Declaration", required: false },
+    { key: "wpmMark", label: "木质包装标识 / ISPM-15 Mark", required: false },
+    { key: "wpmIssuer", label: "木质包装声明人 / WPM Declarant", required: false },
+    { key: "wpmDate", label: "木质包装声明日期 / WPM Date", required: false },
   ];
 
   const ALIASES = {
@@ -204,6 +209,11 @@
     trtChemical: ["quarantine treatment chemical", "phytosanitary treatment chemical", "检疫处理药剂", "检疫药剂"],
     trtPlace: ["quarantine treatment place", "place of quarantine treatment", "phytosanitary treatment place", "检疫处理地点"],
     trtDate: ["quarantine treatment date", "phytosanitary treatment date", "检疫处理日期"],
+    trtFacility: ["quarantine treatment facility", "quarantine treatment company", "phytosanitary treatment facility", "检疫处理单位", "检疫处理公司"],
+    wpmDecl: ["ispm-15 declaration", "wood packaging declaration", "wpm declaration", "木质包装声明", "木质包装声明内容"],
+    wpmMark: ["ispm-15 mark", "ippc mark", "wood packaging mark", "木质包装标识", "ippc标识"],
+    wpmIssuer: ["wood packaging declarant", "wpm issuer", "木质包装声明人"],
+    wpmDate: ["wood packaging date", "ispm-15 date", "木质包装声明日期"],
     unitPrice: ["unit price", "unitprice", "price", "单价", "unprice"],
     amount: ["amount", "amt", "value", "total amount", "金额", "总价", "货值"],
   };
@@ -771,7 +781,7 @@
       if (m) fields.fumMethod = m[1].trim();
     }
     if (!fields.fumigator) {
-      const m = t.match(/(?:fumigation\s*company|treatment\s*company|fumigator|熏蒸单位|熏蒸公司)\s*[:：]\s*([^\n]{2,80})/i);
+      const m = t.match(/(?:fumigation\s*company|(?<!quarantine\s)(?<!phytosanitary\s)treatment\s*company|fumigator|熏蒸单位|熏蒸公司)\s*[:：]\s*([^\n]{2,80})/i);
       if (m) fields.fumigator = m[1].trim();
     }
     if (!fields.fumDate) {
@@ -901,6 +911,26 @@
     if (!fields.trtDate) {
       const m = t.match(/(?:quarantine\s*treatment\s*date|phytosanitary\s*treatment\s*date|检疫处理日期)\s*[:：]\s*([^\n]{2,40})/i);
       if (m) fields.trtDate = m[1].trim();
+    }
+    if (!fields.trtFacility) {
+      const m = t.match(/(?:quarantine\s*treatment\s*(?:facility|company)|phytosanitary\s*treatment\s*facility|检疫处理单位|检疫处理公司)\s*[:：]\s*([^\n]{2,80})/i);
+      if (m) fields.trtFacility = m[1].trim();
+    }
+    if (!fields.wpmDecl) {
+      const m = t.match(/(?:ispm[\s-]*15\s*declaration|wood\s*packaging\s*declaration|wpm\s*declaration|木质包装声明内容|木质包装声明)\s*[:：]\s*([^\n]{2,160})/i);
+      if (m) fields.wpmDecl = m[1].trim();
+    }
+    if (!fields.wpmMark) {
+      const m = t.match(/(?:ispm[\s-]*15\s*mark|ippc\s*mark|wood\s*packaging\s*mark|木质包装标识|ippc标识)\s*[:：]\s*([^\n]{2,40})/i);
+      if (m) fields.wpmMark = m[1].trim();
+    }
+    if (!fields.wpmIssuer) {
+      const m = t.match(/(?:wood\s*packaging\s*declarant|wpm\s*issuer|木质包装声明人)\s*[:：]\s*([^\n]{2,80})/i);
+      if (m) fields.wpmIssuer = m[1].trim();
+    }
+    if (!fields.wpmDate) {
+      const m = t.match(/(?:wood\s*packaging\s*date|ispm[\s-]*15\s*date|木质包装声明日期)\s*[:：]\s*([^\n]{2,40})/i);
+      if (m) fields.wpmDate = m[1].trim();
     }
     harvestAllContainers(t, fields);
   }
@@ -1093,7 +1123,7 @@
       .filter(Boolean);
     const out = [];
     const seen = {};
-    const headerish = /^(no\.?|marks|#|item|description|goods|hs|hts|qty|pkgs|packages|gw|weight|cbm|volume|品名|税号|件数|毛重|净重|体积|装箱单|packing|唛头|嘜头|单价|金额|currency|invoice|原产地|产地证|origin|imo|un no|packing group|危险品|包装等级|税率|折扣|证书号|签证机关|tax|vat|discount|保险|险别|保额|icc|insurer|保费|费率|premium|电放|正本|waybill|sea waybill|delivery order|提货单|被保险人|赔付地|assured|claims payable|debit|费用确认|海运费|杂费|有效期|码头|terminal|滞期|滞箱|demurrage|detention|进口报关|监管方式|贸易方式|设备交接|eir|车队|箱况|进场|出场|箱型|柜型|闪点|危险品申报|dgd|技术名称|装货单|shipping order|截关|补料|装货码头|shipping instruction|码头收据|dock receipt|vgm cutoff|收货员|车牌|报关委托|power of attorney|委托事项|报关行|海关编号|熏蒸|fumigation|处理方式|植物检疫|phytosanitary|植检|药剂|附加声明|电放申请|telex application|舱单预配|cargo manifest|申请人电话|manifest place|卫生证|health certificate|sanitary certificate|放行单|customs release|关区|申报人代码|实验室编号|核注清单|bonded inventory|账册号|核销编号|检疫处理|quarantine treatment|舱单申报人)/i;
+    const headerish = /^(no\.?|marks|#|item|description|goods|hs|hts|qty|pkgs|packages|gw|weight|cbm|volume|品名|税号|件数|毛重|净重|体积|装箱单|packing|唛头|嘜头|单价|金额|currency|invoice|原产地|产地证|origin|imo|un no|packing group|危险品|包装等级|税率|折扣|证书号|签证机关|tax|vat|discount|保险|险别|保额|icc|insurer|保费|费率|premium|电放|正本|waybill|sea waybill|delivery order|提货单|被保险人|赔付地|assured|claims payable|debit|费用确认|海运费|杂费|有效期|码头|terminal|滞期|滞箱|demurrage|detention|进口报关|监管方式|贸易方式|设备交接|eir|车队|箱况|进场|出场|箱型|柜型|闪点|危险品申报|dgd|技术名称|装货单|shipping order|截关|补料|装货码头|shipping instruction|码头收据|dock receipt|vgm cutoff|收货员|车牌|报关委托|power of attorney|委托事项|报关行|海关编号|熏蒸|fumigation|处理方式|植物检疫|phytosanitary|植检|药剂|附加声明|电放申请|telex application|舱单预配|cargo manifest|申请人电话|manifest place|卫生证|health certificate|sanitary certificate|放行单|customs release|关区|申报人代码|实验室编号|核注清单|bonded inventory|账册号|核销编号|检疫处理|quarantine treatment|舱单申报人|木质包装|ispm-15|ippc mark|检疫处理单位)/i;
     rows.forEach((line) => {
       const colon = line.split(/[:：]/);
       if (colon.length >= 2) {
