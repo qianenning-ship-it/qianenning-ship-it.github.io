@@ -95,6 +95,11 @@
     { key: "nclSite", label: "申报地海关 / Declaration Customs", required: false },
     { key: "nclFlag", label: "进出口标志 / IE Flag", required: false },
     { key: "nclRemark", label: "核注备注 / NCL Remarks", required: false },
+    { key: "mfDeclarant", label: "舱单申报人代码 / Manifest Declarant", required: false },
+    { key: "trtMethod", label: "检疫处理方法 / Quarantine Treatment Method", required: false },
+    { key: "trtChemical", label: "检疫处理药剂 / Quarantine Treatment Chemical", required: false },
+    { key: "trtPlace", label: "检疫处理地点 / Place of Treatment", required: false },
+    { key: "trtDate", label: "检疫处理日期 / Quarantine Treatment Date", required: false },
   ];
 
   const ALIASES = {
@@ -194,6 +199,11 @@
     nclSite: ["ncl site", "declaration customs", "申报地海关", "核注申报地"],
     nclFlag: ["ie flag", "import export flag", "进出口标志", "ncl flag"],
     nclRemark: ["ncl remarks", "ncl remark", "bonded inventory remarks", "核注备注", "核注说明"],
+    mfDeclarant: ["manifest declarant", "manifest declarant code", "mf declarant", "舱单申报人代码", "预配申报人代码"],
+    trtMethod: ["quarantine treatment method", "phytosanitary treatment method", "检疫处理方法", "检疫处理方式"],
+    trtChemical: ["quarantine treatment chemical", "phytosanitary treatment chemical", "检疫处理药剂", "检疫药剂"],
+    trtPlace: ["quarantine treatment place", "place of quarantine treatment", "phytosanitary treatment place", "检疫处理地点"],
+    trtDate: ["quarantine treatment date", "phytosanitary treatment date", "检疫处理日期"],
     unitPrice: ["unit price", "unitprice", "price", "单价", "unprice"],
     amount: ["amount", "amt", "value", "total amount", "金额", "总价", "货值"],
   };
@@ -757,7 +767,7 @@
       if (m) fields.fumCertNo = m[1].trim();
     }
     if (!fields.fumMethod) {
-      const m = t.match(/(?:fumigation\s*method|treatment\s*method|熏蒸方法|处理方式)\s*[:：]\s*([^\n]{2,40})/i);
+      const m = t.match(/(?:fumigation\s*method|(?<!quarantine\s)(?<!phytosanitary\s)treatment\s*method|熏蒸方法|(?<!检疫)处理方式)\s*[:：]\s*([^\n]{2,40})/i);
       if (m) fields.fumMethod = m[1].trim();
     }
     if (!fields.fumigator) {
@@ -765,7 +775,7 @@
       if (m) fields.fumigator = m[1].trim();
     }
     if (!fields.fumDate) {
-      const m = t.match(/(?:fumigation\s*date|treatment\s*date|date\s*of\s*fumigation|熏蒸日期|处理日期)\s*[:：]\s*([^\n]{2,40})/i);
+      const m = t.match(/(?:fumigation\s*date|(?<!quarantine\s)(?<!phytosanitary\s)treatment\s*date|date\s*of\s*fumigation|熏蒸日期|(?<!检疫)处理日期)\s*[:：]\s*([^\n]{2,40})/i);
       if (m) fields.fumDate = m[1].trim();
     }
     if (!fields.fumChemical) {
@@ -841,7 +851,7 @@
       if (m) fields.relCustoms = m[1].trim();
     }
     if (!fields.relDeclarant) {
-      const m = t.match(/(?:declarant\s*(?:code|no)|申报人代码|报关申报人代码)\s*[:：]\s*([^\n]{2,40})/i);
+      const m = t.match(/(?:(?<!manifest\s)declarant\s*(?:code|no)|报关申报人代码|(?<!舱单)(?<!预配)申报人代码)\s*[:：]\s*([^\n]{2,40})/i);
       if (m) fields.relDeclarant = m[1].trim();
     }
     if (!fields.relDate) {
@@ -871,6 +881,26 @@
     if (!fields.nclRemark) {
       const m = t.match(/(?:ncl\s*remarks?|bonded\s*inventory\s*remarks|核注备注|核注说明)\s*[:：]\s*([^\n]{2,160})/i);
       if (m) fields.nclRemark = m[1].trim();
+    }
+    if (!fields.mfDeclarant) {
+      const m = t.match(/(?:manifest\s*declarant(?:\s*code)?|mf\s*declarant|舱单申报人代码|预配申报人代码)\s*[:：]\s*([^\n]{2,40})/i);
+      if (m) fields.mfDeclarant = m[1].trim();
+    }
+    if (!fields.trtMethod) {
+      const m = t.match(/(?:quarantine\s*treatment\s*method|phytosanitary\s*treatment\s*method|检疫处理方法|检疫处理方式)\s*[:：]\s*([^\n]{2,40})/i);
+      if (m) fields.trtMethod = m[1].trim();
+    }
+    if (!fields.trtChemical) {
+      const m = t.match(/(?:quarantine\s*treatment\s*chemical|phytosanitary\s*treatment\s*chemical|检疫处理药剂|检疫药剂)\s*[:：]\s*([^\n]{2,40})/i);
+      if (m) fields.trtChemical = m[1].trim();
+    }
+    if (!fields.trtPlace) {
+      const m = t.match(/(?:quarantine\s*treatment\s*place|place\s*of\s*quarantine\s*treatment|phytosanitary\s*treatment\s*place|检疫处理地点)\s*[:：]\s*([^\n]{2,80})/i);
+      if (m) fields.trtPlace = m[1].trim();
+    }
+    if (!fields.trtDate) {
+      const m = t.match(/(?:quarantine\s*treatment\s*date|phytosanitary\s*treatment\s*date|检疫处理日期)\s*[:：]\s*([^\n]{2,40})/i);
+      if (m) fields.trtDate = m[1].trim();
     }
     harvestAllContainers(t, fields);
   }
@@ -1063,7 +1093,7 @@
       .filter(Boolean);
     const out = [];
     const seen = {};
-    const headerish = /^(no\.?|marks|#|item|description|goods|hs|hts|qty|pkgs|packages|gw|weight|cbm|volume|品名|税号|件数|毛重|净重|体积|装箱单|packing|唛头|嘜头|单价|金额|currency|invoice|原产地|产地证|origin|imo|un no|packing group|危险品|包装等级|税率|折扣|证书号|签证机关|tax|vat|discount|保险|险别|保额|icc|insurer|保费|费率|premium|电放|正本|waybill|sea waybill|delivery order|提货单|被保险人|赔付地|assured|claims payable|debit|费用确认|海运费|杂费|有效期|码头|terminal|滞期|滞箱|demurrage|detention|进口报关|监管方式|贸易方式|设备交接|eir|车队|箱况|进场|出场|箱型|柜型|闪点|危险品申报|dgd|技术名称|装货单|shipping order|截关|补料|装货码头|shipping instruction|码头收据|dock receipt|vgm cutoff|收货员|车牌|报关委托|power of attorney|委托事项|报关行|海关编号|熏蒸|fumigation|处理方式|植物检疫|phytosanitary|植检|药剂|附加声明|电放申请|telex application|舱单预配|cargo manifest|申请人电话|manifest place|卫生证|health certificate|sanitary certificate|放行单|customs release|关区|申报人代码|实验室编号|核注清单|bonded inventory|账册号|核销编号)/i;
+    const headerish = /^(no\.?|marks|#|item|description|goods|hs|hts|qty|pkgs|packages|gw|weight|cbm|volume|品名|税号|件数|毛重|净重|体积|装箱单|packing|唛头|嘜头|单价|金额|currency|invoice|原产地|产地证|origin|imo|un no|packing group|危险品|包装等级|税率|折扣|证书号|签证机关|tax|vat|discount|保险|险别|保额|icc|insurer|保费|费率|premium|电放|正本|waybill|sea waybill|delivery order|提货单|被保险人|赔付地|assured|claims payable|debit|费用确认|海运费|杂费|有效期|码头|terminal|滞期|滞箱|demurrage|detention|进口报关|监管方式|贸易方式|设备交接|eir|车队|箱况|进场|出场|箱型|柜型|闪点|危险品申报|dgd|技术名称|装货单|shipping order|截关|补料|装货码头|shipping instruction|码头收据|dock receipt|vgm cutoff|收货员|车牌|报关委托|power of attorney|委托事项|报关行|海关编号|熏蒸|fumigation|处理方式|植物检疫|phytosanitary|植检|药剂|附加声明|电放申请|telex application|舱单预配|cargo manifest|申请人电话|manifest place|卫生证|health certificate|sanitary certificate|放行单|customs release|关区|申报人代码|实验室编号|核注清单|bonded inventory|账册号|核销编号|检疫处理|quarantine treatment|舱单申报人)/i;
     rows.forEach((line) => {
       const colon = line.split(/[:：]/);
       if (colon.length >= 2) {

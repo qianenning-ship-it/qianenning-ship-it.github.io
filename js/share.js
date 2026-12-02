@@ -254,12 +254,33 @@
     return n;
   }
 
+  function lookupBook(raw) {
+    const book = readBook();
+    if (book[raw]) return bookEntry(book[raw]);
+    const up = String(raw || "").toUpperCase();
+    if (book[up]) return bookEntry(book[up]);
+    const keys = Object.keys(book);
+    for (let i = 0; i < keys.length; i++) {
+      if (String(keys[i]).toUpperCase() === up) return bookEntry(book[keys[i]]);
+    }
+    return null;
+  }
+
+  function looksShortCode(raw) {
+    return /^[A-Z0-9]{2}-[A-Z0-9]{6}$/i.test(String(raw || "").trim());
+  }
+
   function extractToken(input) {
     const raw = String(input || "").trim();
     if (!raw) throw new Error("请粘贴分享码或令牌");
-    const book = readBook();
     let token = raw;
-    if (book[raw]) token = bookEntry(book[raw]).token;
+    const found = lookupBook(raw);
+    if (found && found.token) token = found.token;
+    else if (looksShortCode(raw) && raw.indexOf("SD1.") !== 0 && raw.indexOf("SD2.") !== 0) {
+      const err = new Error("短码未登记");
+      err.code = "UNKNOWN_SHORT_CODE";
+      throw err;
+    }
     const hash = raw.match(/#sd=([A-Za-z0-9._\-]+)/);
     if (hash) token = hash[1];
     if (token.indexOf("sd=") === 0) token = token.slice(3);
