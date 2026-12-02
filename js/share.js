@@ -114,13 +114,33 @@
     localStorage.setItem(BOOK, JSON.stringify(book));
   }
 
+  function bookEntry(v) {
+    if (v && typeof v === "object" && !Array.isArray(v)) {
+      return { token: String(v.token || ""), ticketNo: String(v.ticketNo || v.t || "") };
+    }
+    return { token: String(v || ""), ticketNo: "" };
+  }
+
+  function peekTicketFromToken(token) {
+    const t = String(token || "");
+    if (t.indexOf("SD1.") !== 0) return "";
+    try {
+      const c = JSON.parse(b64uDecode(t.slice(4)));
+      return String(c.t || c.ticketNo || (c.s && c.s.ticketNo) || "");
+    } catch (e) {
+      return "";
+    }
+  }
+
   function listBook() {
     const book = readBook();
     return Object.keys(book).sort().map((code) => {
-      const token = String(book[code] || "");
+      const e = bookEntry(book[code]);
+      const ticketNo = e.ticketNo || peekTicketFromToken(e.token);
       return {
         code,
-        encrypted: token.indexOf("SD2.") === 0,
+        encrypted: e.token.indexOf("SD2.") === 0,
+        ticketNo,
       };
     });
   }
@@ -142,7 +162,10 @@
 
   function exportBook() {
     const book = readBook();
-    const entries = Object.keys(book).map((code) => ({ code, token: book[code] }));
+    const entries = Object.keys(book).map((code) => {
+      const e = bookEntry(book[code]);
+      return { code, token: e.token, ticketNo: e.ticketNo || peekTicketFromToken(e.token) };
+    });
     return {
       kind: "smartdoc-sharebook",
       version: 1,
@@ -157,18 +180,21 @@
     if (!obj) throw new Error("不是智单通分享簿");
     if (obj.kind === "smartdoc-sharebook") {
       (obj.entries || []).forEach((e) => {
-        if (e && e.code && e.token) incoming[String(e.code)] = String(e.token);
+        if (e && e.code && e.token) {
+          incoming[String(e.code)] = { token: String(e.token), ticketNo: String(e.ticketNo || e.t || "") };
+        }
       });
       if (obj.book && typeof obj.book === "object") {
         Object.keys(obj.book).forEach((k) => {
-          if (obj.book[k]) incoming[k] = String(obj.book[k]);
+          if (obj.book[k]) incoming[k] = bookEntry(obj.book[k]);
         });
       }
     } else if (typeof obj === "object" && !Array.isArray(obj)) {
       Object.keys(obj).forEach((k) => {
         const v = obj[k];
-        if (typeof v === "string" && (v.indexOf("SD1.") === 0 || v.indexOf("SD2.") === 0 || /^[A-Z0-9]{2}-[A-Z0-9]{6}$/i.test(k))) {
-          incoming[k] = v;
+        const e = bookEntry(v);
+        if (e.token && (e.token.indexOf("SD1.") === 0 || e.token.indexOf("SD2.") === 0 || /^[A-Z0-9]{2}-[A-Z0-9]{6}$/i.test(k))) {
+          incoming[k] = e;
         }
       });
     }
@@ -185,7 +211,7 @@
     if (!raw) throw new Error("请粘贴分享码或令牌");
     const book = readBook();
     let token = raw;
-    if (book[raw]) token = book[raw];
+    if (book[raw]) token = bookEntry(book[raw]).token;
     const hash = raw.match(/#sd=([A-Za-z0-9._\-]+)/);
     if (hash) token = hash[1];
     if (token.indexOf("sd=") === 0) token = token.slice(3);
@@ -226,7 +252,7 @@
   function storeToken(pack, token) {
     const code = shortCode(pack.ticketNo);
     const book = readBook();
-    book[code] = token;
+    book[code] = { token, ticketNo: String((pack && pack.ticketNo) || "") };
     writeBook(book);
     return code;
   }

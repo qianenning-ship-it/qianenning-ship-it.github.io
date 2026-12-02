@@ -81,6 +81,9 @@ table.cargo tfoot td{font-weight:700;background:#f8fafc}
     turkon: { size: "A4", margin: "12mm 14mm 16mm 14mm" },
     seago: { size: "A4", margin: "13mm 15mm 14mm 13mm" },
     marfret: { size: "A4", margin: "14mm 13mm 15mm 15mm" },
+    seaboard: { size: "A4", margin: "12mm 15mm 16mm 13mm" },
+    alligator: { size: "A4", margin: "13mm 14mm 15mm 14mm" },
+    safetrans: { size: "A4", margin: "14mm 16mm 14mm 12mm" },
   };
 
   function cssFor(carrierId) {
@@ -312,6 +315,22 @@ table.cargo tfoot td{font-weight:700;background:#f8fafc}
       issuer: String((s && s.phyIssuer) || "").trim(),
       place: String((s && s.phyPlace) || "").trim(),
       inspectedAt: String((s && s.phyDate) || "").trim(),
+      addDecl: String((s && s.phyAddDecl) || "").trim(),
+    };
+  }
+
+  function traOf(s, opts) {
+    const carrierId = (opts && opts.carrier) || (s && s.blCarrier) || "generic";
+    const c = CARRIERS[carrierId] || CARRIERS.generic;
+    const blNo = (c.scac || "SHSE") + String((s && s.ticketNo) || "").replace(/^SH/, "");
+    return {
+      traNo: "TRA" + String((s && s.ticketNo) || "").replace(/^SH/, ""),
+      blNo,
+      carrierName: c.name,
+      applicant: String((s && s.shipper) || "").trim(),
+      office: String((s && s.traOffice) || "").trim(),
+      reason: String((s && s.traReason) || "").trim(),
+      requestedAt: String((s && s.traRequestedAt) || "").trim(),
     };
   }
 
@@ -487,6 +506,9 @@ table.cargo tfoot td{font-weight:700;background:#f8fafc}
     turkon: { id: "turkon", name: "TURKON", scac: "TRKU", mark: "TK", color: "#c8102e", title: "TURKON LINE BILL OF LADING", legal: "Turkon Container Transportation & Shipping Bill of Lading (draft). Particulars furnished by the merchant. This copy is generated from a SmartDoc archive for checking only." },
     seago: { id: "seago", name: "SEAGO LINE", scac: "SEJU", mark: "SG", color: "#003366", title: "SEAGO LINE BILL OF LADING", legal: "Seago Line / Maersk Seago Bill of Lading (draft). Contract of carriage subject to Seago Line bill of lading terms. For document check and pre-alert only." },
     marfret: { id: "marfret", name: "MARFRET", scac: "MFTU", mark: "MF", color: "#003399", title: "MARFRET BILL OF LADING", legal: "Marfret Compagnie Maritime Bill of Lading (draft). Particulars furnished by the shipper. Not valid for negotiation until signed by the carrier." },
+    seaboard: { id: "seaboard", name: "SEABOARD MARINE", scac: "SBMU", mark: "SB", color: "#0033a0", title: "SEABOARD MARINE BILL OF LADING", legal: "Seaboard Marine Ltd. Bill of Lading (draft). Particulars furnished by the merchant. This copy is generated from a SmartDoc archive for checking only." },
+    alligator: { id: "alligator", name: "ALLIGATOR", scac: "ASLU", mark: "AG", color: "#1b5e20", title: "ALLIGATOR SHIPPING BILL OF LADING", legal: "Alligator Shipping Container Line LLC Bill of Lading (draft). Contract of carriage subject to Alligator bill of lading terms. For document check and pre-alert only. ASLU is the BIC owner code; some trackers also list ASLU as Asyad Line SCAC." },
+    safetrans: { id: "safetrans", name: "SAFETRANS", scac: "SFTU", mark: "ST", color: "#0d47a1", title: "SAFETRANS LINE BILL OF LADING", legal: "Safetrans Line Bill of Lading (draft). Particulars furnished by the shipper. Not valid for negotiation until signed by the carrier." },
   };
 
   const OWNER_CARRIER = {
@@ -546,6 +568,9 @@ table.cargo tfoot td{font-weight:700;background:#f8fafc}
     TRKU: "turkon",
     SEJU: "seago",
     MFTU: "marfret",
+    SBMU: "seaboard",
+    ASLU: "alligator",
+    SFTU: "safetrans",
   };
 
   function ownerCode(containerNo) {
@@ -1003,10 +1028,29 @@ table.cargo tfoot td{font-weight:700;background:#f8fafc}
         ${cell("POL → POD", (s.pol || "") + " → " + (s.pod || ""))}${cell("Container / Seal", cnText(s))}
         ${cell("Issuing NPPO", d.issuer || "—")}${cell("Place of inspection", d.place || "—")}
         ${cell("Inspection date", d.inspectedAt || "—")}${cell("Ticket / Booking", s.ticketNo)}
+        ${cell("Additional declaration", d.addDecl || "—")}${cell("HS / Goods", (s.hsCode || "") + " / " + (s.description || ""))}
       </div>
       ${cargoTableHtml(s, "export")}
-      <p class="clause">This phytosanitary certificate is a SmartDoc homologous draft. Certificate no., issuing NPPO, place of inspection and inspection date are shown only when written (${d.certNo ? "cert as written" : "cert blank"}; ${d.issuer ? "issuer as written" : "issuer blank"}; ${d.place ? "place as written" : "place blank"}; ${d.inspectedAt ? "date as written" : "date blank"}). Empty certificate no. is not invented from fumigation or COO no. Empty issuer is not invented from fumigator or COO issuer. Empty place is not invented from POL. Empty date is not invented from fumigation date or ETD. Not a signed IPPC original. 本植物检疫证由智单通按货物档案同源生成，非正式签章件，证书号、签证机关、检验地点与日期未填不编造，不以熏蒸证号、产地证号、熏蒸单位、起运港、熏蒸日期或 ETD 充当。</p>
+      <p class="clause">This phytosanitary certificate is a SmartDoc homologous draft. Certificate no., issuing NPPO, place of inspection, inspection date and additional declaration are shown only when written (${d.certNo ? "cert as written" : "cert blank"}; ${d.issuer ? "issuer as written" : "issuer blank"}; ${d.place ? "place as written" : "place blank"}; ${d.inspectedAt ? "date as written" : "date blank"}; ${d.addDecl ? "declaration as written" : "declaration blank"}). Empty certificate no. is not invented from fumigation or COO no. Empty issuer is not invented from fumigator or COO issuer. Empty place is not invented from POL. Empty date is not invented from fumigation date or ETD. Empty additional declaration is not invented from cargo description or SI remarks. Not a signed IPPC original. 本植物检疫证由智单通按货物档案同源生成，非正式签章件，证书号、签证机关、检验地点、日期与附加声明未填不编造，不以熏蒸证号、产地证号、熏蒸单位、起运港、熏蒸日期、ETD、货描或补料备注充当。</p>
       <div class="sign"><div><div class="line">NPPO / 植检机关</div></div><div><div class="line">Inspector</div></div><div><div class="line">Date / Place</div></div></div>
+    </div>`;
+  }
+
+  function buildTra(s, opts) {
+    const d = traOf(s, opts);
+    return `<div class="sheet">
+      ${head("APPLICATION FOR TELEX RELEASE / 电放申请", "Homologous telex application · 向船司申请电放 · 非正式签章件", s.ticketNo)}
+      <div class="grid2">
+        ${cell("Application No.", d.traNo)}${cell("B/L No.", d.blNo)}
+        ${cell("To / Carrier", d.carrierName)}${cell("Carrier office", d.office || "—")}
+        ${cell("Applicant / Shipper", d.applicant || "—")}${cell("Release to / Consignee", s.consignee)}
+        ${cell("POL → POD", (s.pol || "") + " → " + (s.pod || ""))}${cell("Container / Seal", cnText(s))}
+        ${cell("Reason", d.reason || "—")}${cell("Application date", d.requestedAt || "—")}
+        ${cell("Ticket / Booking", s.ticketNo)}${cell("Vessel / Voyage", (s.vessel || "") + " / " + (s.voyage || ""))}
+      </div>
+      ${cargoTableHtml(s, "bl")}
+      <p class="clause">This telex-release application is a SmartDoc homologous draft addressed to the carrier. It is distinct from the letter of indemnity (TLX). Applicant is the shipper as written. Carrier office, application reason and application date are shown only when written (${d.office ? "office as written" : "office blank"}; ${d.reason ? "reason as written" : "reason blank"}; ${d.requestedAt ? "date as written" : "date blank"}). Empty reason is not invented from the TLX telex reason. Empty office is not invented from POL. Empty date is not invented from ETD. Not a signed application or indemnity. 本电放申请由智单通按货物档案同源生成，与电放保函分开，非正式签章件；办理处、申请原因与申请日期未填不编造，不以保函原因、起运港或 ETD 充当。</p>
+      <div class="sign"><div><div class="line">Applicant / Shipper</div></div><div><div class="line">${e(d.carrierName)} / Agent</div></div><div><div class="line">Date / Place</div></div></div>
     </div>`;
   }
 
@@ -1094,6 +1138,7 @@ table.cargo tfoot td{font-weight:700;background:#f8fafc}
     if (type === "poa") return buildPoa(s);
     if (type === "fum") return buildFum(s);
     if (type === "phy") return buildPhy(s);
+    if (type === "tra") return buildTra(s, opts);
     if (type === "imp") {
       const regime = String(s.supervisionMode || "").trim();
       const deal = String(s.incoterms || "").trim();
@@ -1157,7 +1202,7 @@ table.cargo tfoot td{font-weight:700;background:#f8fafc}
     return `<div class="sheet"><p class="clause">未知单证类型 ${e(type)}</p></div>`;
   }
 
-  const TITLES = { bl: "B/L", ams: "AMS", export: "EXPORT", isf: "ISF", pl: "PACKING", vgm: "VGM", an: "ARRIVAL", bk: "BOOKING", ci: "INVOICE", co: "COO", ip: "POLICY", tlx: "TELEX", swb: "WAYBILL", do: "D/O", dn: "DEBIT", imp: "IMPORT", eir: "EIR", dgd: "DGD", so: "S/O", si: "SI", dr: "D/R", poa: "POA", fum: "FUM", phy: "PHYTO" };
+  const TITLES = { bl: "B/L", ams: "AMS", export: "EXPORT", isf: "ISF", pl: "PACKING", vgm: "VGM", an: "ARRIVAL", bk: "BOOKING", ci: "INVOICE", co: "COO", ip: "POLICY", tlx: "TELEX", swb: "WAYBILL", do: "D/O", dn: "DEBIT", imp: "IMPORT", eir: "EIR", dgd: "DGD", so: "S/O", si: "SI", dr: "D/R", poa: "POA", fum: "FUM", phy: "PHYTO", tra: "TRA" };
 
   function stampHtml(opts, s) {
     opts = opts || {};
@@ -1194,7 +1239,7 @@ table.cargo tfoot td{font-weight:700;background:#f8fafc}
   }
 
   function checkReport(shipment, rows, selected, summary) {
-    const labels = { bl: "B/L", ams: "AMS", export: "报关单", isf: "ISF", pl: "装箱单", vgm: "VGM", an: "到货通知", bk: "订舱确认", ci: "商业发票", co: "产地证", ip: "保险单", tlx: "电放保函", swb: "海运单", do: "提货单", dn: "费用确认", imp: "进口报关", eir: "设备交接", dgd: "危险品申报", so: "装货单", si: "补料", dr: "码头收据", poa: "报关委托", fum: "熏蒸证", phy: "植物检疫证" };
+    const labels = { bl: "B/L", ams: "AMS", export: "报关单", isf: "ISF", pl: "装箱单", vgm: "VGM", an: "到货通知", bk: "订舱确认", ci: "商业发票", co: "产地证", ip: "保险单", tlx: "电放保函", swb: "海运单", do: "提货单", dn: "费用确认", imp: "进口报关", eir: "设备交接", dgd: "危险品申报", so: "装货单", si: "补料", dr: "码头收据", poa: "报关委托", fum: "熏蒸证", phy: "植物检疫证", tra: "电放申请" };
     const body = (rows || [])
       .map((row) => {
         const cells = selected.map((d) => `<td>${e(row[d] || "")}</td>`).join("");
@@ -1210,5 +1255,5 @@ table.cargo tfoot td{font-weight:700;background:#f8fafc}
       </div></body></html>`;
   }
 
-  w.SmartDocs = { build, wrap, print, checkReport, CSS, cssFor, CARRIERS, PRINT_PAGE, carrierName, vgmOf, vgmList, etaOf, TITLES, stampHtml, ownerCode, carrierFromOwner, OWNER_CARRIER, marksOf, containersOf, cnText, invoiceOf, originCountryOf, originCriterionOf, dgOf, anEml, coCertOf, coIssuerOf, insuranceOf, tlxOf, doOf, debitOf, eirOf, dgdOf, soOf, siOf, drOf, poaOf, fumOf, phyOf };
+  w.SmartDocs = { build, wrap, print, checkReport, CSS, cssFor, CARRIERS, PRINT_PAGE, carrierName, vgmOf, vgmList, etaOf, TITLES, stampHtml, ownerCode, carrierFromOwner, OWNER_CARRIER, marksOf, containersOf, cnText, invoiceOf, originCountryOf, originCriterionOf, dgOf, anEml, coCertOf, coIssuerOf, insuranceOf, tlxOf, doOf, debitOf, eirOf, dgdOf, soOf, siOf, drOf, poaOf, fumOf, phyOf, traOf };
 })(window);

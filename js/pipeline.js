@@ -73,6 +73,10 @@
     { key: "phyIssuer", label: "植检机关 / NPPO", required: false },
     { key: "phyPlace", label: "检验地点 / Place of Inspection", required: false },
     { key: "phyDate", label: "植检日期 / Inspection Date", required: false },
+    { key: "phyAddDecl", label: "植检附加声明 / Additional Declaration", required: false },
+    { key: "traReason", label: "电放申请原因 / Telex Application Reason", required: false },
+    { key: "traOffice", label: "电放办理处 / Carrier Office", required: false },
+    { key: "traRequestedAt", label: "电放申请日期 / Application Date", required: false },
   ];
 
   const ALIASES = {
@@ -150,6 +154,10 @@
     phyIssuer: ["nppo", "plant quarantine authority", "phytosanitary authority", "植物检疫机关", "植检机关", "出入境检验检疫"],
     phyPlace: ["place of inspection", "inspection place", "检验地点", "植检地点"],
     phyDate: ["phytosanitary date", "plant inspection date", "植检日期", "植物检疫日期"],
+    phyAddDecl: ["additional declaration", "additional decls", "附加声明", "补充声明"],
+    traReason: ["telex application reason", "tra reason", "电放申请原因", "申请电放原因"],
+    traOffice: ["carrier office", "telex office", "电放办理处", "船司办事处"],
+    traRequestedAt: ["telex application date", "tra date", "电放申请日期", "申请电放日期"],
     unitPrice: ["unit price", "unitprice", "price", "单价", "unprice"],
     amount: ["amount", "amt", "value", "total amount", "金额", "总价", "货值"],
   };
@@ -738,6 +746,22 @@
       const m = t.match(/(?:phytosanitary\s*date|plant\s*inspection\s*date|植检日期|植物检疫日期)\s*[:：]\s*([^\n]{2,40})/i);
       if (m) fields.phyDate = m[1].trim();
     }
+    if (!fields.phyAddDecl) {
+      const m = t.match(/(?:additional\s*decl(?:aration|s)?|附加声明|补充声明)\s*[:：]\s*([^\n]{2,160})/i);
+      if (m) fields.phyAddDecl = m[1].trim();
+    }
+    if (!fields.traReason) {
+      const m = t.match(/(?:telex\s*application\s*reason|tra\s*reason|电放申请原因|申请电放原因)\s*[:：]\s*([^\n]{2,80})/i);
+      if (m) fields.traReason = m[1].trim();
+    }
+    if (!fields.traOffice) {
+      const m = t.match(/(?:carrier\s*office|telex\s*office|电放办理处|船司办事处)\s*[:：]\s*([^\n]{2,80})/i);
+      if (m) fields.traOffice = m[1].trim();
+    }
+    if (!fields.traRequestedAt) {
+      const m = t.match(/(?:telex\s*application\s*date|tra\s*date|电放申请日期|申请电放日期)\s*[:：]\s*([^\n]{2,40})/i);
+      if (m) fields.traRequestedAt = m[1].trim();
+    }
     harvestAllContainers(t, fields);
   }
 
@@ -929,7 +953,7 @@
       .filter(Boolean);
     const out = [];
     const seen = {};
-    const headerish = /^(no\.?|marks|#|item|description|goods|hs|hts|qty|pkgs|packages|gw|weight|cbm|volume|品名|税号|件数|毛重|体积|装箱单|packing|唛头|嘜头|单价|金额|currency|invoice|原产地|产地证|origin|imo|un no|packing group|危险品|包装等级|税率|折扣|证书号|签证机关|tax|vat|discount|保险|险别|保额|icc|insurer|保费|费率|premium|电放|正本|waybill|sea waybill|delivery order|提货单|被保险人|赔付地|assured|claims payable|debit|费用确认|海运费|杂费|有效期|码头|terminal|滞期|滞箱|demurrage|detention|进口报关|监管方式|贸易方式|设备交接|eir|车队|箱况|进场|出场|箱型|柜型|闪点|危险品申报|dgd|技术名称|装货单|shipping order|截关|补料|装货码头|shipping instruction|码头收据|dock receipt|vgm cutoff|收货员|车牌|报关委托|power of attorney|委托事项|报关行|海关编号|熏蒸|fumigation|处理方式|植物检疫|phytosanitary|植检|药剂)/i;
+    const headerish = /^(no\.?|marks|#|item|description|goods|hs|hts|qty|pkgs|packages|gw|weight|cbm|volume|品名|税号|件数|毛重|体积|装箱单|packing|唛头|嘜头|单价|金额|currency|invoice|原产地|产地证|origin|imo|un no|packing group|危险品|包装等级|税率|折扣|证书号|签证机关|tax|vat|discount|保险|险别|保额|icc|insurer|保费|费率|premium|电放|正本|waybill|sea waybill|delivery order|提货单|被保险人|赔付地|assured|claims payable|debit|费用确认|海运费|杂费|有效期|码头|terminal|滞期|滞箱|demurrage|detention|进口报关|监管方式|贸易方式|设备交接|eir|车队|箱况|进场|出场|箱型|柜型|闪点|危险品申报|dgd|技术名称|装货单|shipping order|截关|补料|装货码头|shipping instruction|码头收据|dock receipt|vgm cutoff|收货员|车牌|报关委托|power of attorney|委托事项|报关行|海关编号|熏蒸|fumigation|处理方式|植物检疫|phytosanitary|植检|药剂|附加声明|电放申请|telex application)/i;
     rows.forEach((line) => {
       const colon = line.split(/[:：]/);
       if (colon.length >= 2) {

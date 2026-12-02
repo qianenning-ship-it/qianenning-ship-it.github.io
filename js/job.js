@@ -24,8 +24,9 @@
     poa: "报关委托",
     fum: "熏蒸证",
     phy: "植物检疫证",
+    tra: "电放申请",
   };
-  const DOC_IDS = ["bl", "ams", "export", "isf", "pl", "vgm", "an", "bk", "ci", "co", "ip", "tlx", "swb", "do", "dn", "imp", "eir", "dgd", "so", "si", "dr", "poa", "fum", "phy"];
+  const DOC_IDS = ["bl", "ams", "export", "isf", "pl", "vgm", "an", "bk", "ci", "co", "ip", "tlx", "swb", "do", "dn", "imp", "eir", "dgd", "so", "si", "dr", "poa", "fum", "phy", "tra"];
 
   function pushEvent(list, text) {
     const next = Array.isArray(list) ? list.slice() : [];
