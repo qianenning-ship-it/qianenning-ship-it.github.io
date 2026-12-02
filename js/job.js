@@ -19,8 +19,9 @@
     eir: "设备交接",
     dgd: "危险品申报",
     so: "装货单 S/O",
+    si: "补料 SI",
   };
-  const DOC_IDS = ["bl", "ams", "export", "isf", "pl", "vgm", "an", "bk", "ci", "co", "ip", "tlx", "swb", "do", "dn", "imp", "eir", "dgd", "so"];
+  const DOC_IDS = ["bl", "ams", "export", "isf", "pl", "vgm", "an", "bk", "ci", "co", "ip", "tlx", "swb", "do", "dn", "imp", "eir", "dgd", "so", "si"];
 
   function pushEvent(list, text) {
     const next = Array.isArray(list) ? list.slice() : [];
