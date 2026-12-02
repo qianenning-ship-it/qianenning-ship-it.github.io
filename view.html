@@ -45,7 +45,7 @@ table.cargo th{background:#f7faff;font-size:12px;}
     <h2>打开只读链接</h2>
     <p style="font-size:14px;color:#7a8699;">把协作链接贴到地址栏，或在此粘贴令牌 / 短码。</p>
     <textarea id="pasteToken" class="paste" placeholder="粘贴 SD1.... / SD2.... 令牌或带 #sd= 的链接"></textarea>
-    <input type="password" id="pastePass" class="paste" style="min-height:42px;" placeholder="若为 SD2 加密令牌，填写分享口令">
+    <input type="password" id="pastePass" class="paste" style="min-height:42px;" placeholder="若为 SD2 加密令牌，填写分享口令" oninput="onSharebookPass()">
     <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
       <button class="btn btn-blue" style="height:40px;padding:0 18px;" type="button" onclick="loadPasted()">打开</button>
       <button class="btn btn-blue" style="height:40px;padding:0 18px;" type="button" onclick="pickSharebookFile()">📥 导入本机分享簿 JSON</button>
@@ -118,7 +118,7 @@ function renderPack(pack) {
       <h2>转给工作台（无需服务器）</h2>
       <p style="font-size:13px;color:#7a8699;">下载 JSON 后在工作台「发单与收件」导入。点「已核对并回传」会生成 ACK 包，制单员拖进本机收件箱即可，无需登录、无需 8090。</p>
       <input id="ackName" class="paste" style="min-height:42px;" placeholder="你的姓名或公司（回传时写入）" value="">
-      <input id="sd2Pass" type="password" class="paste" style="min-height:42px;" placeholder="导出 SD2 令牌时填写口令（必填，未填不导出）" value="">
+      <input id="sd2Pass" type="password" class="paste" style="min-height:42px;" placeholder="导出 SD2 令牌时填写口令（必填，未填不导出）" value="" oninput="onSharebookPass()">
       <div style="display:flex;gap:8px;flex-wrap:wrap;">
         <button class="btn btn-blue" type="button" onclick="downloadPackJson()">⬇️ 下载本票 JSON</button>
         <button class="btn btn-blue" type="button" onclick="downloadAckJson()">✅ 已核对并回传 ACK</button>
@@ -162,12 +162,12 @@ function setViewCarrier(id) {
 }
 
 function docPreviewCardHtml(pack) {
-  const ids = (window.SmartJob && SmartJob.DOC_IDS) || ['bl', 'ams', 'export', 'isf', 'pl', 'vgm', 'an', 'bk', 'ci', 'co', 'ip', 'tlx', 'swb', 'do', 'dn', 'imp', 'eir', 'dgd', 'so', 'si', 'dr', 'poa', 'fum', 'phy', 'tra'];
+  const ids = (window.SmartJob && SmartJob.DOC_IDS) || ['bl', 'ams', 'export', 'isf', 'pl', 'vgm', 'an', 'bk', 'ci', 'co', 'ip', 'tlx', 'swb', 'do', 'dn', 'imp', 'eir', 'dgd', 'so', 'si', 'dr', 'poa', 'fum', 'phy', 'tra', 'mf'];
   const labels = (window.SmartJob && SmartJob.DOC_LABELS) || {};
   const tabs = ids.map((id, i) => `<button type="button" class="${i === 0 ? 'on' : ''}" data-doc="${id}" onclick="showDocPreview('${id}')">${escapeHtml(labels[id] || id)}</button>`).join('');
   return `<div class="card">
       <h2>单证预览（同源草稿）</h2>
-      <p style="font-size:13px;color:#7a8699;">按当前档案即时排版二十五套单证，无需先下载 HTML。打印 / PDF / ZIP / .eml 在本机完成，不经过服务器。切换套版只影响预览，下载 JSON / ACK / ZIP / SD2 / 短码 / 分享簿 仍用原档案套版。</p>
+      <p style="font-size:13px;color:#7a8699;">按当前档案即时排版二十六套单证，无需先下载 HTML。打印 / PDF / ZIP / .eml 在本机完成，不经过服务器。切换套版只影响预览，下载 JSON / ACK / ZIP / SD2 / 短码 / 分享簿 仍用原档案套版。</p>
       <div class="doc-tabs">${tabs}</div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;margin:0 0 10px;align-items:center;">
         ${viewCarrierSelectHtml(pack)}
@@ -233,7 +233,7 @@ async function downloadPreviewPdfZip() {
   const s = pack.shipment || {};
   const generated = pack.generated || {};
   let types = Object.keys(generated);
-  if (!types.length) types = (window.SmartJob && SmartJob.DOC_IDS) ? SmartJob.DOC_IDS.slice() : ['bl', 'ams', 'export', 'isf', 'pl', 'vgm', 'an', 'bk', 'ci', 'co', 'ip', 'tlx', 'swb', 'do', 'dn', 'imp', 'eir', 'dgd', 'so', 'si', 'dr', 'poa', 'fum', 'phy', 'tra'];
+  if (!types.length) types = (window.SmartJob && SmartJob.DOC_IDS) ? SmartJob.DOC_IDS.slice() : ['bl', 'ams', 'export', 'isf', 'pl', 'vgm', 'an', 'bk', 'ci', 'co', 'ip', 'tlx', 'swb', 'do', 'dn', 'imp', 'eir', 'dgd', 'so', 'si', 'dr', 'poa', 'fum', 'phy', 'tra', 'mf'];
   const opts = previewOpts(pack);
   const shipFor = (t) => (generated[t] && generated[t].fields) ? Object.assign({}, s, generated[t].fields) : s;
   try {
@@ -468,6 +468,10 @@ function onSharebookQuery(el) {
   fillSharebookList();
 }
 
+function onSharebookPass() {
+  fillSharebookList();
+}
+
 function highlightShareCode(code, q) {
   const raw = String(code || '');
   if (!q) return escapeHtml(raw);
@@ -478,7 +482,11 @@ function highlightShareCode(code, q) {
   return escapeHtml(raw.slice(0, i)) + '<mark style="background:#fff3bf;color:#1d2129;padding:0 1px;border-radius:2px;">' + escapeHtml(raw.slice(i, i + needle.length)) + '</mark>' + escapeHtml(raw.slice(i + needle.length));
 }
 
-function fillSharebookList() {
+async function fillSharebookList() {
+  const pass = ((document.getElementById('pastePass') || {}).value || (document.getElementById('sd2Pass') || {}).value || window._viewPass || '').trim();
+  if (pass && window.SmartShare && SmartShare.enrichBookTickets) {
+    try { await SmartShare.enrichBookTickets(pass); } catch (err) { /* skip */ }
+  }
   const q = String(window._sharebookQ || '').trim().toUpperCase();
   let items = (window.SmartShare && SmartShare.listBook) ? SmartShare.listBook() : [];
   if (q) {
