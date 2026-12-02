@@ -22,8 +22,9 @@
     si: "补料 SI",
     dr: "码头收据 D/R",
     poa: "报关委托",
+    fum: "熏蒸证",
   };
-  const DOC_IDS = ["bl", "ams", "export", "isf", "pl", "vgm", "an", "bk", "ci", "co", "ip", "tlx", "swb", "do", "dn", "imp", "eir", "dgd", "so", "si", "dr", "poa"];
+  const DOC_IDS = ["bl", "ams", "export", "isf", "pl", "vgm", "an", "bk", "ci", "co", "ip", "tlx", "swb", "do", "dn", "imp", "eir", "dgd", "so", "si", "dr", "poa", "fum"];
 
   function pushEvent(list, text) {
     const next = Array.isArray(list) ? list.slice() : [];

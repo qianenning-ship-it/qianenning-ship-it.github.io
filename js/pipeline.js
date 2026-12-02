@@ -63,6 +63,11 @@
     { key: "poaBroker", label: "报关行 / Customs Broker", required: false },
     { key: "poaScope", label: "委托事项 / Entrustment", required: false },
     { key: "poaValidThru", label: "委托有效期 / POA Valid Through", required: false },
+    { key: "poaCustomsNo", label: "海关编号 / Customs Registration", required: false },
+    { key: "fumCertNo", label: "熏蒸证书号 / Fumigation Cert No.", required: false },
+    { key: "fumMethod", label: "熏蒸方法 / Treatment", required: false },
+    { key: "fumigator", label: "熏蒸单位 / Fumigator", required: false },
+    { key: "fumDate", label: "熏蒸日期 / Treatment Date", required: false },
   ];
 
   const ALIASES = {
@@ -130,6 +135,11 @@
     poaBroker: ["customs broker", "customs agent", "申报单位", "报关行", "被委托单位", "报关企业"],
     poaScope: ["poa scope", "entrustment", "agency scope", "委托事项", "代理事项"],
     poaValidThru: ["poa validity", "poa valid through", "poa expiry", "委托有效期", "报关委托有效期"],
+    poaCustomsNo: ["customs registration", "customs registration no", "broker customs code", "海关注册编码", "海关编号", "经营单位编码"],
+    fumCertNo: ["fumigation cert", "fumigation certificate no", "phytosanitary no", "熏蒸证书号", "熏蒸证号"],
+    fumMethod: ["fumigation method", "treatment method", "fumigant", "熏蒸方法", "处理方式"],
+    fumigator: ["fumigator", "fumigation company", "treatment company", "熏蒸单位", "熏蒸公司"],
+    fumDate: ["fumigation date", "treatment date", "date of fumigation", "熏蒸日期", "处理日期"],
     unitPrice: ["unit price", "unitprice", "price", "单价", "unprice"],
     amount: ["amount", "amt", "value", "total amount", "金额", "总价", "货值"],
   };
@@ -678,6 +688,26 @@
       const m = t.match(/(?:poa\s*valid(?:ity| through)|poa\s*expiry|报关委托有效期|委托有效期)\s*[:：]\s*([^\n]{2,40})/i);
       if (m) fields.poaValidThru = m[1].trim();
     }
+    if (!fields.poaCustomsNo) {
+      const m = t.match(/(?:customs\s*registration(?:\s*no)?|broker\s*customs\s*code|海关注册编码|经营单位编码|海关编号)\s*[:：]\s*([^\n]{2,20})/i);
+      if (m) fields.poaCustomsNo = m[1].trim();
+    }
+    if (!fields.fumCertNo) {
+      const m = t.match(/(?:fumigation\s*(?:cert(?:ificate)?(?:\s*no)?|certificate no)|phytosanitary\s*no|熏蒸证书号|熏蒸证号)\s*[:：]\s*([^\n]{2,40})/i);
+      if (m) fields.fumCertNo = m[1].trim();
+    }
+    if (!fields.fumMethod) {
+      const m = t.match(/(?:fumigation\s*method|treatment\s*method|fumigant|熏蒸方法|处理方式)\s*[:：]\s*([^\n]{2,40})/i);
+      if (m) fields.fumMethod = m[1].trim();
+    }
+    if (!fields.fumigator) {
+      const m = t.match(/(?:fumigation\s*company|treatment\s*company|fumigator|熏蒸单位|熏蒸公司)\s*[:：]\s*([^\n]{2,80})/i);
+      if (m) fields.fumigator = m[1].trim();
+    }
+    if (!fields.fumDate) {
+      const m = t.match(/(?:fumigation\s*date|treatment\s*date|date\s*of\s*fumigation|熏蒸日期|处理日期)\s*[:：]\s*([^\n]{2,40})/i);
+      if (m) fields.fumDate = m[1].trim();
+    }
     harvestAllContainers(t, fields);
   }
 
@@ -869,7 +899,7 @@
       .filter(Boolean);
     const out = [];
     const seen = {};
-    const headerish = /^(no\.?|marks|#|item|description|goods|hs|hts|qty|pkgs|packages|gw|weight|cbm|volume|品名|税号|件数|毛重|体积|装箱单|packing|唛头|嘜头|单价|金额|currency|invoice|原产地|产地证|origin|imo|un no|packing group|危险品|包装等级|税率|折扣|证书号|签证机关|tax|vat|discount|保险|险别|保额|icc|insurer|保费|费率|premium|电放|正本|waybill|sea waybill|delivery order|提货单|被保险人|赔付地|assured|claims payable|debit|费用确认|海运费|杂费|有效期|码头|terminal|滞期|滞箱|demurrage|detention|进口报关|监管方式|贸易方式|设备交接|eir|车队|箱况|进场|出场|箱型|柜型|闪点|危险品申报|dgd|技术名称|装货单|shipping order|截关|补料|装货码头|shipping instruction|码头收据|dock receipt|vgm cutoff|收货员|车牌|报关委托|power of attorney|委托事项|报关行)/i;
+    const headerish = /^(no\.?|marks|#|item|description|goods|hs|hts|qty|pkgs|packages|gw|weight|cbm|volume|品名|税号|件数|毛重|体积|装箱单|packing|唛头|嘜头|单价|金额|currency|invoice|原产地|产地证|origin|imo|un no|packing group|危险品|包装等级|税率|折扣|证书号|签证机关|tax|vat|discount|保险|险别|保额|icc|insurer|保费|费率|premium|电放|正本|waybill|sea waybill|delivery order|提货单|被保险人|赔付地|assured|claims payable|debit|费用确认|海运费|杂费|有效期|码头|terminal|滞期|滞箱|demurrage|detention|进口报关|监管方式|贸易方式|设备交接|eir|车队|箱况|进场|出场|箱型|柜型|闪点|危险品申报|dgd|技术名称|装货单|shipping order|截关|补料|装货码头|shipping instruction|码头收据|dock receipt|vgm cutoff|收货员|车牌|报关委托|power of attorney|委托事项|报关行|海关编号|熏蒸|fumigation|处理方式)/i;
     rows.forEach((line) => {
       const colon = line.split(/[:：]/);
       if (colon.length >= 2) {
