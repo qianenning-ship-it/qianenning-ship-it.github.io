@@ -68,6 +68,11 @@
     { key: "fumMethod", label: "熏蒸方法 / Treatment", required: false },
     { key: "fumigator", label: "熏蒸单位 / Fumigator", required: false },
     { key: "fumDate", label: "熏蒸日期 / Treatment Date", required: false },
+    { key: "fumChemical", label: "熏蒸药剂 / Fumigant", required: false },
+    { key: "phyCertNo", label: "植检证书号 / Phytosanitary Cert No.", required: false },
+    { key: "phyIssuer", label: "植检机关 / NPPO", required: false },
+    { key: "phyPlace", label: "检验地点 / Place of Inspection", required: false },
+    { key: "phyDate", label: "植检日期 / Inspection Date", required: false },
   ];
 
   const ALIASES = {
@@ -136,10 +141,15 @@
     poaScope: ["poa scope", "entrustment", "agency scope", "委托事项", "代理事项"],
     poaValidThru: ["poa validity", "poa valid through", "poa expiry", "委托有效期", "报关委托有效期"],
     poaCustomsNo: ["customs registration", "customs registration no", "broker customs code", "海关注册编码", "海关编号", "经营单位编码"],
-    fumCertNo: ["fumigation cert", "fumigation certificate no", "phytosanitary no", "熏蒸证书号", "熏蒸证号"],
-    fumMethod: ["fumigation method", "treatment method", "fumigant", "熏蒸方法", "处理方式"],
+    fumCertNo: ["fumigation cert", "fumigation certificate no", "熏蒸证书号", "熏蒸证号"],
+    fumMethod: ["fumigation method", "treatment method", "熏蒸方法", "处理方式"],
     fumigator: ["fumigator", "fumigation company", "treatment company", "熏蒸单位", "熏蒸公司"],
     fumDate: ["fumigation date", "treatment date", "date of fumigation", "熏蒸日期", "处理日期"],
+    fumChemical: ["fumigant", "fumigant name", "chemical name", "药剂名称", "熏蒸药剂"],
+    phyCertNo: ["phytosanitary cert", "phytosanitary certificate no", "phytosanitary no", "plant health cert", "植物检疫证书号", "植检证号", "植检证书号"],
+    phyIssuer: ["nppo", "plant quarantine authority", "phytosanitary authority", "植物检疫机关", "植检机关", "出入境检验检疫"],
+    phyPlace: ["place of inspection", "inspection place", "检验地点", "植检地点"],
+    phyDate: ["phytosanitary date", "plant inspection date", "植检日期", "植物检疫日期"],
     unitPrice: ["unit price", "unitprice", "price", "单价", "unprice"],
     amount: ["amount", "amt", "value", "total amount", "金额", "总价", "货值"],
   };
@@ -693,11 +703,11 @@
       if (m) fields.poaCustomsNo = m[1].trim();
     }
     if (!fields.fumCertNo) {
-      const m = t.match(/(?:fumigation\s*(?:cert(?:ificate)?(?:\s*no)?|certificate no)|phytosanitary\s*no|熏蒸证书号|熏蒸证号)\s*[:：]\s*([^\n]{2,40})/i);
+      const m = t.match(/(?:fumigation\s*(?:cert(?:ificate)?(?:\s*no)?|certificate no)|熏蒸证书号|熏蒸证号)\s*[:：]\s*([^\n]{2,40})/i);
       if (m) fields.fumCertNo = m[1].trim();
     }
     if (!fields.fumMethod) {
-      const m = t.match(/(?:fumigation\s*method|treatment\s*method|fumigant|熏蒸方法|处理方式)\s*[:：]\s*([^\n]{2,40})/i);
+      const m = t.match(/(?:fumigation\s*method|treatment\s*method|熏蒸方法|处理方式)\s*[:：]\s*([^\n]{2,40})/i);
       if (m) fields.fumMethod = m[1].trim();
     }
     if (!fields.fumigator) {
@@ -707,6 +717,26 @@
     if (!fields.fumDate) {
       const m = t.match(/(?:fumigation\s*date|treatment\s*date|date\s*of\s*fumigation|熏蒸日期|处理日期)\s*[:：]\s*([^\n]{2,40})/i);
       if (m) fields.fumDate = m[1].trim();
+    }
+    if (!fields.fumChemical) {
+      const m = t.match(/(?:fumigant(?:\s*name)?|chemical\s*name|药剂名称|熏蒸药剂)\s*[:：]\s*([^\n]{2,40})/i);
+      if (m) fields.fumChemical = m[1].trim();
+    }
+    if (!fields.phyCertNo) {
+      const m = t.match(/(?:phytosanitary\s*(?:cert(?:ificate)?(?:\s*no)?|no)|plant\s*health\s*(?:cert(?:ificate)?(?:\s*no)?)|植物检疫证书号|植检证书号|植检证号)\s*[:：]\s*([^\n]{2,40})/i);
+      if (m) fields.phyCertNo = m[1].trim();
+    }
+    if (!fields.phyIssuer) {
+      const m = t.match(/(?:nppo|plant\s*quarantine(?:\s*authority)?|phytosanitary\s*(?:issuer|authority)|植物检疫机关|植检机关|出入境检验检疫)\s*[:：]\s*([^\n]{2,80})/i);
+      if (m) fields.phyIssuer = m[1].trim();
+    }
+    if (!fields.phyPlace) {
+      const m = t.match(/(?:place\s*of\s*inspection|inspection\s*place|检验地点|植检地点)\s*[:：]\s*([^\n]{2,80})/i);
+      if (m) fields.phyPlace = m[1].trim();
+    }
+    if (!fields.phyDate) {
+      const m = t.match(/(?:phytosanitary\s*date|plant\s*inspection\s*date|植检日期|植物检疫日期)\s*[:：]\s*([^\n]{2,40})/i);
+      if (m) fields.phyDate = m[1].trim();
     }
     harvestAllContainers(t, fields);
   }
@@ -899,7 +929,7 @@
       .filter(Boolean);
     const out = [];
     const seen = {};
-    const headerish = /^(no\.?|marks|#|item|description|goods|hs|hts|qty|pkgs|packages|gw|weight|cbm|volume|品名|税号|件数|毛重|体积|装箱单|packing|唛头|嘜头|单价|金额|currency|invoice|原产地|产地证|origin|imo|un no|packing group|危险品|包装等级|税率|折扣|证书号|签证机关|tax|vat|discount|保险|险别|保额|icc|insurer|保费|费率|premium|电放|正本|waybill|sea waybill|delivery order|提货单|被保险人|赔付地|assured|claims payable|debit|费用确认|海运费|杂费|有效期|码头|terminal|滞期|滞箱|demurrage|detention|进口报关|监管方式|贸易方式|设备交接|eir|车队|箱况|进场|出场|箱型|柜型|闪点|危险品申报|dgd|技术名称|装货单|shipping order|截关|补料|装货码头|shipping instruction|码头收据|dock receipt|vgm cutoff|收货员|车牌|报关委托|power of attorney|委托事项|报关行|海关编号|熏蒸|fumigation|处理方式)/i;
+    const headerish = /^(no\.?|marks|#|item|description|goods|hs|hts|qty|pkgs|packages|gw|weight|cbm|volume|品名|税号|件数|毛重|体积|装箱单|packing|唛头|嘜头|单价|金额|currency|invoice|原产地|产地证|origin|imo|un no|packing group|危险品|包装等级|税率|折扣|证书号|签证机关|tax|vat|discount|保险|险别|保额|icc|insurer|保费|费率|premium|电放|正本|waybill|sea waybill|delivery order|提货单|被保险人|赔付地|assured|claims payable|debit|费用确认|海运费|杂费|有效期|码头|terminal|滞期|滞箱|demurrage|detention|进口报关|监管方式|贸易方式|设备交接|eir|车队|箱况|进场|出场|箱型|柜型|闪点|危险品申报|dgd|技术名称|装货单|shipping order|截关|补料|装货码头|shipping instruction|码头收据|dock receipt|vgm cutoff|收货员|车牌|报关委托|power of attorney|委托事项|报关行|海关编号|熏蒸|fumigation|处理方式|植物检疫|phytosanitary|植检|药剂)/i;
     rows.forEach((line) => {
       const colon = line.split(/[:：]/);
       if (colon.length >= 2) {

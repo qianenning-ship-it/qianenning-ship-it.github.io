@@ -78,6 +78,9 @@ table.cargo tfoot td{font-weight:700;background:#f8fafc}
     safmarine: { size: "A4", margin: "12mm 13mm 16mm 15mm" },
     ponl: { size: "A4", margin: "13mm 16mm 14mm 12mm" },
     mcc: { size: "A4", margin: "14mm 15mm 15mm 13mm" },
+    turkon: { size: "A4", margin: "12mm 14mm 16mm 14mm" },
+    seago: { size: "A4", margin: "13mm 15mm 14mm 13mm" },
+    marfret: { size: "A4", margin: "14mm 13mm 15mm 15mm" },
   };
 
   function cssFor(carrierId) {
@@ -298,6 +301,17 @@ table.cargo tfoot td{font-weight:700;background:#f8fafc}
       method: String((s && s.fumMethod) || "").trim(),
       fumigator: String((s && s.fumigator) || "").trim(),
       treatedAt: String((s && s.fumDate) || "").trim(),
+      chemical: String((s && s.fumChemical) || "").trim(),
+    };
+  }
+
+  function phyOf(s) {
+    return {
+      phyNo: "PHY" + String((s && s.ticketNo) || "").replace(/^SH/, ""),
+      certNo: String((s && s.phyCertNo) || "").trim(),
+      issuer: String((s && s.phyIssuer) || "").trim(),
+      place: String((s && s.phyPlace) || "").trim(),
+      inspectedAt: String((s && s.phyDate) || "").trim(),
     };
   }
 
@@ -470,6 +484,9 @@ table.cargo tfoot td{font-weight:700;background:#f8fafc}
     safmarine: { id: "safmarine", name: "SAFMARINE", scac: "SAFU", mark: "SF", color: "#0033a0", title: "SAFMARINE BILL OF LADING", legal: "Safmarine / Maersk Safmarine Bill of Lading (draft). Particulars furnished by the merchant. This copy is generated from a SmartDoc archive for checking only." },
     ponl: { id: "ponl", name: "P&O NEDLLOYD", scac: "PONU", mark: "PO", color: "#0b3d91", title: "P&O NEDLLOYD BILL OF LADING", legal: "P&O Nedlloyd Bill of Lading (draft). Contract of carriage subject to P&O Nedlloyd bill of lading terms. For document check and pre-alert only." },
     mcc: { id: "mcc", name: "MCC TRANSPORT", scac: "MCCU", mark: "MC", color: "#42b4e6", title: "MCC TRANSPORT BILL OF LADING", legal: "MCC Transport Singapore / Maersk MCC Bill of Lading (draft). Particulars furnished by the shipper. Not valid for negotiation until signed by the carrier." },
+    turkon: { id: "turkon", name: "TURKON", scac: "TRKU", mark: "TK", color: "#c8102e", title: "TURKON LINE BILL OF LADING", legal: "Turkon Container Transportation & Shipping Bill of Lading (draft). Particulars furnished by the merchant. This copy is generated from a SmartDoc archive for checking only." },
+    seago: { id: "seago", name: "SEAGO LINE", scac: "SEJU", mark: "SG", color: "#003366", title: "SEAGO LINE BILL OF LADING", legal: "Seago Line / Maersk Seago Bill of Lading (draft). Contract of carriage subject to Seago Line bill of lading terms. For document check and pre-alert only." },
+    marfret: { id: "marfret", name: "MARFRET", scac: "MFTU", mark: "MF", color: "#003399", title: "MARFRET BILL OF LADING", legal: "Marfret Compagnie Maritime Bill of Lading (draft). Particulars furnished by the shipper. Not valid for negotiation until signed by the carrier." },
   };
 
   const OWNER_CARRIER = {
@@ -526,6 +543,9 @@ table.cargo tfoot td{font-weight:700;background:#f8fafc}
     SAFU: "safmarine",
     PONU: "ponl",
     MCCU: "mcc",
+    TRKU: "turkon",
+    SEJU: "seago",
+    MFTU: "marfret",
   };
 
   function ownerCode(containerNo) {
@@ -964,11 +984,29 @@ table.cargo tfoot td{font-weight:700;background:#f8fafc}
         ${cell("Shipper / Exporter", s.shipper)}${cell("Consignee", s.consignee)}
         ${cell("POL → POD", (s.pol || "") + " → " + (s.pod || ""))}${cell("Container / Seal", cnText(s))}
         ${cell("Treatment method", d.method || "—")}${cell("Treatment date", d.treatedAt || "—")}
-        ${cell("Fumigator", d.fumigator || "—")}${cell("Ticket / Booking", s.ticketNo)}
+        ${cell("Fumigator", d.fumigator || "—")}${cell("Fumigant / chemical", d.chemical || "—")}
+        ${cell("Ticket / Booking", s.ticketNo)}${cell("HS / Goods", (s.hsCode || "") + " / " + (s.description || ""))}
       </div>
       ${cargoTableHtml(s, "export")}
-      <p class="clause">This fumigation certificate is a SmartDoc homologous draft. Certificate no., treatment method, fumigator and treatment date are shown only when written (${d.certNo ? "cert as written" : "cert blank"}; ${d.method ? "method as written" : "method blank"}; ${d.fumigator ? "fumigator as written" : "fumigator blank"}; ${d.treatedAt ? "date as written" : "date blank"}). Empty certificate no. is not invented from COO no. Empty method is not invented as methyl bromide. Empty fumigator is not invented from shipper. Empty date is not invented from ETD. Not a signed phytosanitary original. 本熏蒸证由智单通按货物档案同源生成，非正式签章件，证书号、熏蒸方法、熏蒸单位与日期未填不编造，不以产地证号、溴甲烷、发货人或 ETD 充当。</p>
+      <p class="clause">This fumigation certificate is a SmartDoc homologous draft. Certificate no., treatment method, fumigator, treatment date and fumigant are shown only when written (${d.certNo ? "cert as written" : "cert blank"}; ${d.method ? "method as written" : "method blank"}; ${d.fumigator ? "fumigator as written" : "fumigator blank"}; ${d.treatedAt ? "date as written" : "date blank"}; ${d.chemical ? "chemical as written" : "chemical blank"}). Empty certificate no. is not invented from COO no. Empty method is not invented as methyl bromide. Empty fumigant is not invented as methyl bromide. Empty fumigator is not invented from shipper. Empty date is not invented from ETD. Not a signed phytosanitary original. 本熏蒸证由智单通按货物档案同源生成，非正式签章件，证书号、熏蒸方法、熏蒸单位、日期与药剂未填不编造，不以产地证号、溴甲烷、发货人或 ETD 充当。</p>
       <div class="sign"><div><div class="line">Fumigator</div></div><div><div class="line">Shipper</div></div><div><div class="line">Date / Place</div></div></div>
+    </div>`;
+  }
+
+  function buildPhy(s) {
+    const d = phyOf(s);
+    return `<div class="sheet">
+      ${head("PHYTOSANITARY CERTIFICATE / 植物检疫证书", "Homologous phytosanitary draft · 植检草稿 · 非正式签章件", s.ticketNo)}
+      <div class="grid2">
+        ${cell("Phyto Ref.", d.phyNo)}${cell("Certificate No.", d.certNo || "—")}
+        ${cell("Shipper / Exporter", s.shipper)}${cell("Consignee", s.consignee)}
+        ${cell("POL → POD", (s.pol || "") + " → " + (s.pod || ""))}${cell("Container / Seal", cnText(s))}
+        ${cell("Issuing NPPO", d.issuer || "—")}${cell("Place of inspection", d.place || "—")}
+        ${cell("Inspection date", d.inspectedAt || "—")}${cell("Ticket / Booking", s.ticketNo)}
+      </div>
+      ${cargoTableHtml(s, "export")}
+      <p class="clause">This phytosanitary certificate is a SmartDoc homologous draft. Certificate no., issuing NPPO, place of inspection and inspection date are shown only when written (${d.certNo ? "cert as written" : "cert blank"}; ${d.issuer ? "issuer as written" : "issuer blank"}; ${d.place ? "place as written" : "place blank"}; ${d.inspectedAt ? "date as written" : "date blank"}). Empty certificate no. is not invented from fumigation or COO no. Empty issuer is not invented from fumigator or COO issuer. Empty place is not invented from POL. Empty date is not invented from fumigation date or ETD. Not a signed IPPC original. 本植物检疫证由智单通按货物档案同源生成，非正式签章件，证书号、签证机关、检验地点与日期未填不编造，不以熏蒸证号、产地证号、熏蒸单位、起运港、熏蒸日期或 ETD 充当。</p>
+      <div class="sign"><div><div class="line">NPPO / 植检机关</div></div><div><div class="line">Inspector</div></div><div><div class="line">Date / Place</div></div></div>
     </div>`;
   }
 
@@ -1055,6 +1093,7 @@ table.cargo tfoot td{font-weight:700;background:#f8fafc}
     if (type === "dr") return buildDr(s, carrier);
     if (type === "poa") return buildPoa(s);
     if (type === "fum") return buildFum(s);
+    if (type === "phy") return buildPhy(s);
     if (type === "imp") {
       const regime = String(s.supervisionMode || "").trim();
       const deal = String(s.incoterms || "").trim();
@@ -1118,7 +1157,7 @@ table.cargo tfoot td{font-weight:700;background:#f8fafc}
     return `<div class="sheet"><p class="clause">未知单证类型 ${e(type)}</p></div>`;
   }
 
-  const TITLES = { bl: "B/L", ams: "AMS", export: "EXPORT", isf: "ISF", pl: "PACKING", vgm: "VGM", an: "ARRIVAL", bk: "BOOKING", ci: "INVOICE", co: "COO", ip: "POLICY", tlx: "TELEX", swb: "WAYBILL", do: "D/O", dn: "DEBIT", imp: "IMPORT", eir: "EIR", dgd: "DGD", so: "S/O", si: "SI", dr: "D/R", poa: "POA", fum: "FUM" };
+  const TITLES = { bl: "B/L", ams: "AMS", export: "EXPORT", isf: "ISF", pl: "PACKING", vgm: "VGM", an: "ARRIVAL", bk: "BOOKING", ci: "INVOICE", co: "COO", ip: "POLICY", tlx: "TELEX", swb: "WAYBILL", do: "D/O", dn: "DEBIT", imp: "IMPORT", eir: "EIR", dgd: "DGD", so: "S/O", si: "SI", dr: "D/R", poa: "POA", fum: "FUM", phy: "PHYTO" };
 
   function stampHtml(opts, s) {
     opts = opts || {};
@@ -1155,7 +1194,7 @@ table.cargo tfoot td{font-weight:700;background:#f8fafc}
   }
 
   function checkReport(shipment, rows, selected, summary) {
-    const labels = { bl: "B/L", ams: "AMS", export: "报关单", isf: "ISF", pl: "装箱单", vgm: "VGM", an: "到货通知", bk: "订舱确认", ci: "商业发票", co: "产地证", ip: "保险单", tlx: "电放保函", swb: "海运单", do: "提货单", dn: "费用确认", imp: "进口报关", eir: "设备交接", dgd: "危险品申报", so: "装货单", si: "补料", dr: "码头收据", poa: "报关委托", fum: "熏蒸证" };
+    const labels = { bl: "B/L", ams: "AMS", export: "报关单", isf: "ISF", pl: "装箱单", vgm: "VGM", an: "到货通知", bk: "订舱确认", ci: "商业发票", co: "产地证", ip: "保险单", tlx: "电放保函", swb: "海运单", do: "提货单", dn: "费用确认", imp: "进口报关", eir: "设备交接", dgd: "危险品申报", so: "装货单", si: "补料", dr: "码头收据", poa: "报关委托", fum: "熏蒸证", phy: "植物检疫证" };
     const body = (rows || [])
       .map((row) => {
         const cells = selected.map((d) => `<td>${e(row[d] || "")}</td>`).join("");
@@ -1171,5 +1210,5 @@ table.cargo tfoot td{font-weight:700;background:#f8fafc}
       </div></body></html>`;
   }
 
-  w.SmartDocs = { build, wrap, print, checkReport, CSS, cssFor, CARRIERS, PRINT_PAGE, carrierName, vgmOf, vgmList, etaOf, TITLES, stampHtml, ownerCode, carrierFromOwner, OWNER_CARRIER, marksOf, containersOf, cnText, invoiceOf, originCountryOf, originCriterionOf, dgOf, anEml, coCertOf, coIssuerOf, insuranceOf, tlxOf, doOf, debitOf, eirOf, dgdOf, soOf, siOf, drOf, poaOf, fumOf };
+  w.SmartDocs = { build, wrap, print, checkReport, CSS, cssFor, CARRIERS, PRINT_PAGE, carrierName, vgmOf, vgmList, etaOf, TITLES, stampHtml, ownerCode, carrierFromOwner, OWNER_CARRIER, marksOf, containersOf, cnText, invoiceOf, originCountryOf, originCriterionOf, dgOf, anEml, coCertOf, coIssuerOf, insuranceOf, tlxOf, doOf, debitOf, eirOf, dgdOf, soOf, siOf, drOf, poaOf, fumOf, phyOf };
 })(window);
