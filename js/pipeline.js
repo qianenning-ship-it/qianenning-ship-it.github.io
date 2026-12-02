@@ -56,6 +56,9 @@
     { key: "soSiCutoff", label: "补料截关 / SI Cutoff", required: false },
     { key: "soPier", label: "装货码头 / Loading Pier", required: false },
     { key: "siRemarks", label: "补料备注 / SI Remarks", required: false },
+    { key: "siVgmCutoff", label: "VGM 截关 / VGM Cutoff", required: false },
+    { key: "drReceivedAt", label: "收货时间 / Dock Received", required: false },
+    { key: "drClerk", label: "收货员 / Dock Clerk", required: false },
   ];
 
   const ALIASES = {
@@ -116,6 +119,9 @@
     soSiCutoff: ["si cutoff", "si cut-off", "si cut off", "shipping instruction cutoff", "补料截关", "补料截止"],
     soPier: ["loading pier", "loading berth", "loading terminal", "load pier", "装货码头", "装货泊位", "装货堆场"],
     siRemarks: ["si remarks", "si remark", "shipping instruction remarks", "补料备注", "补料说明"],
+    siVgmCutoff: ["vgm cutoff", "vgm cut-off", "vgm cut off", "vgm closing", "VGM截关", "VGM截止", "vgm截关"],
+    drReceivedAt: ["dock received", "received at dock", "cargo received", "收货时间", "码头收货", "收货日期"],
+    drClerk: ["dock clerk", "receiving clerk", "tare clerk", "收货员", "理货员", "码头收货员"],
     unitPrice: ["unit price", "unitprice", "price", "单价", "unprice"],
     amount: ["amount", "amt", "value", "total amount", "金额", "总价", "货值"],
   };
@@ -636,6 +642,18 @@
       const m = t.match(/(?:si\s*remarks?|shipping\s*instruction\s*remarks|补料备注|补料说明)\s*[:：]\s*([^\n]{2,120})/i);
       if (m) fields.siRemarks = m[1].trim();
     }
+    if (!fields.siVgmCutoff) {
+      const m = t.match(/(?:vgm\s*cut[-\s]?off|vgm\s*closing|VGM截关|VGM截止|vgm截关)\s*[:：]\s*([^\n]{2,40})/i);
+      if (m) fields.siVgmCutoff = m[1].trim();
+    }
+    if (!fields.drReceivedAt) {
+      const m = t.match(/(?:dock\s*received|received\s*at\s*dock|cargo\s*received|收货时间|码头收货|收货日期)\s*[:：]\s*([^\n]{2,40})/i);
+      if (m) fields.drReceivedAt = m[1].trim();
+    }
+    if (!fields.drClerk) {
+      const m = t.match(/(?:dock\s*clerk|receiving\s*clerk|tare\s*clerk|码头收货员|收货员|理货员)\s*[:：]\s*([^\n]{2,40})/i);
+      if (m) fields.drClerk = m[1].trim();
+    }
     harvestAllContainers(t, fields);
   }
 
@@ -827,7 +845,7 @@
       .filter(Boolean);
     const out = [];
     const seen = {};
-    const headerish = /^(no\.?|marks|#|item|description|goods|hs|hts|qty|pkgs|packages|gw|weight|cbm|volume|品名|税号|件数|毛重|体积|装箱单|packing|唛头|嘜头|单价|金额|currency|invoice|原产地|产地证|origin|imo|un no|packing group|危险品|包装等级|税率|折扣|证书号|签证机关|tax|vat|discount|保险|险别|保额|icc|insurer|保费|费率|premium|电放|正本|waybill|sea waybill|delivery order|提货单|被保险人|赔付地|assured|claims payable|debit|费用确认|海运费|杂费|有效期|码头|terminal|滞期|滞箱|demurrage|detention|进口报关|监管方式|贸易方式|设备交接|eir|车队|箱况|进场|出场|箱型|柜型|闪点|危险品申报|dgd|技术名称|装货单|shipping order|截关|补料|装货码头|shipping instruction)/i;
+    const headerish = /^(no\.?|marks|#|item|description|goods|hs|hts|qty|pkgs|packages|gw|weight|cbm|volume|品名|税号|件数|毛重|体积|装箱单|packing|唛头|嘜头|单价|金额|currency|invoice|原产地|产地证|origin|imo|un no|packing group|危险品|包装等级|税率|折扣|证书号|签证机关|tax|vat|discount|保险|险别|保额|icc|insurer|保费|费率|premium|电放|正本|waybill|sea waybill|delivery order|提货单|被保险人|赔付地|assured|claims payable|debit|费用确认|海运费|杂费|有效期|码头|terminal|滞期|滞箱|demurrage|detention|进口报关|监管方式|贸易方式|设备交接|eir|车队|箱况|进场|出场|箱型|柜型|闪点|危险品申报|dgd|技术名称|装货单|shipping order|截关|补料|装货码头|shipping instruction|码头收据|dock receipt|vgm cutoff|收货员)/i;
     rows.forEach((line) => {
       const colon = line.split(/[:：]/);
       if (colon.length >= 2) {

@@ -125,6 +125,16 @@
     });
   }
 
+  function removeCode(code) {
+    const key = String(code || "").trim();
+    if (!key) return false;
+    const book = readBook();
+    if (!Object.prototype.hasOwnProperty.call(book, key)) return false;
+    delete book[key];
+    writeBook(book);
+    return true;
+  }
+
   function exportBook() {
     const book = readBook();
     const entries = Object.keys(book).map((code) => ({ code, token: book[code] }));
@@ -279,5 +289,5 @@
     return decodeSync(input);
   }
 
-  w.SmartShare = { encode, decode, decodeSync, compact, expand, peek, isEncrypted, shortCode, shareUrl, storeToken, readBook, listBook, exportBook, importBook };
+  w.SmartShare = { encode, decode, decodeSync, compact, expand, peek, isEncrypted, shortCode, shareUrl, storeToken, readBook, listBook, removeCode, exportBook, importBook };
 })(window);
