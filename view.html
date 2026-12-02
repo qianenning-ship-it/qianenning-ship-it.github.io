@@ -158,12 +158,12 @@ function setViewCarrier(id) {
 }
 
 function docPreviewCardHtml(pack) {
-  const ids = (window.SmartJob && SmartJob.DOC_IDS) || ['bl', 'ams', 'export', 'isf', 'pl', 'vgm', 'an', 'bk', 'ci', 'co', 'ip', 'tlx', 'swb', 'do', 'dn', 'imp', 'eir', 'dgd', 'so', 'si'];
+  const ids = (window.SmartJob && SmartJob.DOC_IDS) || ['bl', 'ams', 'export', 'isf', 'pl', 'vgm', 'an', 'bk', 'ci', 'co', 'ip', 'tlx', 'swb', 'do', 'dn', 'imp', 'eir', 'dgd', 'so', 'si', 'dr'];
   const labels = (window.SmartJob && SmartJob.DOC_LABELS) || {};
   const tabs = ids.map((id, i) => `<button type="button" class="${i === 0 ? 'on' : ''}" data-doc="${id}" onclick="showDocPreview('${id}')">${escapeHtml(labels[id] || id)}</button>`).join('');
   return `<div class="card">
       <h2>单证预览（同源草稿）</h2>
-      <p style="font-size:13px;color:#7a8699;">按当前档案即时排版二十套单证，无需先下载 HTML。打印 / PDF / ZIP / .eml 在本机完成，不经过服务器。切换套版只影响预览，下载 JSON / ACK / ZIP / SD2 / 短码 / 分享簿 仍用原档案套版。</p>
+      <p style="font-size:13px;color:#7a8699;">按当前档案即时排版二十一套单证，无需先下载 HTML。打印 / PDF / ZIP / .eml 在本机完成，不经过服务器。切换套版只影响预览，下载 JSON / ACK / ZIP / SD2 / 短码 / 分享簿 仍用原档案套版。</p>
       <div class="doc-tabs">${tabs}</div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;margin:0 0 10px;align-items:center;">
         ${viewCarrierSelectHtml(pack)}
@@ -229,7 +229,7 @@ async function downloadPreviewPdfZip() {
   const s = pack.shipment || {};
   const generated = pack.generated || {};
   let types = Object.keys(generated);
-  if (!types.length) types = (window.SmartJob && SmartJob.DOC_IDS) ? SmartJob.DOC_IDS.slice() : ['bl', 'ams', 'export', 'isf', 'pl', 'vgm', 'an', 'bk', 'ci', 'co', 'ip', 'tlx', 'swb', 'do', 'dn', 'imp', 'eir', 'dgd', 'so', 'si'];
+  if (!types.length) types = (window.SmartJob && SmartJob.DOC_IDS) ? SmartJob.DOC_IDS.slice() : ['bl', 'ams', 'export', 'isf', 'pl', 'vgm', 'an', 'bk', 'ci', 'co', 'ip', 'tlx', 'swb', 'do', 'dn', 'imp', 'eir', 'dgd', 'so', 'si', 'dr'];
   const opts = previewOpts(pack);
   const shipFor = (t) => (generated[t] && generated[t].fields) ? Object.assign({}, s, generated[t].fields) : s;
   try {
@@ -463,6 +463,7 @@ function fillSharebookList() {
     ? items.map((it) => `<span style="display:inline-flex;align-items:center;gap:4px;margin:0 8px 8px 0;">
         <button type="button" class="chip" style="margin:0;" onclick="openSharebookCode(${JSON.stringify(it.code)})">${escapeHtml(it.code)}${it.encrypted ? ' 🔐' : ''}</button>
         <button type="button" class="chip" style="margin:0;" onclick="copySharebookCode(${JSON.stringify(it.code)}, event)">复制</button>
+        <button type="button" class="chip" style="margin:0;" onclick="removeSharebookCode(${JSON.stringify(it.code)}, event)">删除</button>
       </span>`).join('')
     : '<span style="font-size:13px;color:#7a8699;">本机分享簿暂无短码。导入 JSON 或写入当前票后会出现在这里。</span>';
   ['emptySharebookList', 'packSharebookList'].forEach((id) => {
@@ -501,6 +502,17 @@ async function copySharebookCode(code, ev) {
   } catch (err) {
     alert('复制失败：' + (err.message || err));
   }
+}
+
+function removeSharebookCode(code, ev) {
+  if (ev && ev.stopPropagation) ev.stopPropagation();
+  const key = String(code || '').trim();
+  if (!key) return;
+  if (!confirm('从本机分享簿删除短码 ' + key + '？令牌仍可粘贴打开，只是本机列表不再显示。')) return;
+  const ok = window.SmartShare && SmartShare.removeCode && SmartShare.removeCode(key);
+  fillSharebookList();
+  const hint = document.getElementById('sharebookHint') || document.getElementById('emptyErr');
+  if (hint) hint.textContent = ok ? ('已删除短码 ' + key) : ('分享簿中没有 ' + key);
 }
 
 (function init() {
