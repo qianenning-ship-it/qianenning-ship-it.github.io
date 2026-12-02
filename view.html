@@ -49,6 +49,7 @@ table.cargo th{background:#f7faff;font-size:12px;}
     <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
       <button class="btn btn-blue" style="height:40px;padding:0 18px;" type="button" onclick="loadPasted()">打开</button>
       <button class="btn btn-blue" style="height:40px;padding:0 18px;" type="button" onclick="pickSharebookFile()">📥 导入本机分享簿 JSON</button>
+      <button class="btn btn-blue" style="height:40px;padding:0 18px;" type="button" onclick="clearSharebook()">🧹 清空本机分享簿</button>
     </div>
     <p style="font-size:13px;color:#7a8699;margin:12px 0 6px;">本机分享簿短码（一点打开，仅本浏览器）</p>
     <div id="emptySharebookList"></div>
@@ -125,6 +126,7 @@ function renderPack(pack) {
         <button class="btn btn-blue" type="button" onclick="saveToSharebook()">📒 写入本机分享簿</button>
         <button class="btn btn-blue" type="button" onclick="exportSharebookJson()">📤 导出本机分享簿 JSON</button>
         <button class="btn btn-blue" type="button" onclick="pickSharebookFile()">📥 导入本机分享簿 JSON</button>
+        <button class="btn btn-blue" type="button" onclick="clearSharebook()">🧹 清空本机分享簿</button>
       </div>
       <p id="sharebookHint" style="font-size:12px;color:#7a8699;margin-top:8px;"></p>
       <p style="font-size:13px;color:#7a8699;margin:12px 0 6px;">本机分享簿短码（一点打开）</p>
@@ -158,12 +160,12 @@ function setViewCarrier(id) {
 }
 
 function docPreviewCardHtml(pack) {
-  const ids = (window.SmartJob && SmartJob.DOC_IDS) || ['bl', 'ams', 'export', 'isf', 'pl', 'vgm', 'an', 'bk', 'ci', 'co', 'ip', 'tlx', 'swb', 'do', 'dn', 'imp', 'eir', 'dgd', 'so', 'si', 'dr'];
+  const ids = (window.SmartJob && SmartJob.DOC_IDS) || ['bl', 'ams', 'export', 'isf', 'pl', 'vgm', 'an', 'bk', 'ci', 'co', 'ip', 'tlx', 'swb', 'do', 'dn', 'imp', 'eir', 'dgd', 'so', 'si', 'dr', 'poa'];
   const labels = (window.SmartJob && SmartJob.DOC_LABELS) || {};
   const tabs = ids.map((id, i) => `<button type="button" class="${i === 0 ? 'on' : ''}" data-doc="${id}" onclick="showDocPreview('${id}')">${escapeHtml(labels[id] || id)}</button>`).join('');
   return `<div class="card">
       <h2>单证预览（同源草稿）</h2>
-      <p style="font-size:13px;color:#7a8699;">按当前档案即时排版二十一套单证，无需先下载 HTML。打印 / PDF / ZIP / .eml 在本机完成，不经过服务器。切换套版只影响预览，下载 JSON / ACK / ZIP / SD2 / 短码 / 分享簿 仍用原档案套版。</p>
+      <p style="font-size:13px;color:#7a8699;">按当前档案即时排版二十二套单证，无需先下载 HTML。打印 / PDF / ZIP / .eml 在本机完成，不经过服务器。切换套版只影响预览，下载 JSON / ACK / ZIP / SD2 / 短码 / 分享簿 仍用原档案套版。</p>
       <div class="doc-tabs">${tabs}</div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;margin:0 0 10px;align-items:center;">
         ${viewCarrierSelectHtml(pack)}
@@ -229,7 +231,7 @@ async function downloadPreviewPdfZip() {
   const s = pack.shipment || {};
   const generated = pack.generated || {};
   let types = Object.keys(generated);
-  if (!types.length) types = (window.SmartJob && SmartJob.DOC_IDS) ? SmartJob.DOC_IDS.slice() : ['bl', 'ams', 'export', 'isf', 'pl', 'vgm', 'an', 'bk', 'ci', 'co', 'ip', 'tlx', 'swb', 'do', 'dn', 'imp', 'eir', 'dgd', 'so', 'si', 'dr'];
+  if (!types.length) types = (window.SmartJob && SmartJob.DOC_IDS) ? SmartJob.DOC_IDS.slice() : ['bl', 'ams', 'export', 'isf', 'pl', 'vgm', 'an', 'bk', 'ci', 'co', 'ip', 'tlx', 'swb', 'do', 'dn', 'imp', 'eir', 'dgd', 'so', 'si', 'dr', 'poa'];
   const opts = previewOpts(pack);
   const shipFor = (t) => (generated[t] && generated[t].fields) ? Object.assign({}, s, generated[t].fields) : s;
   try {
@@ -502,6 +504,20 @@ async function copySharebookCode(code, ev) {
   } catch (err) {
     alert('复制失败：' + (err.message || err));
   }
+}
+
+function clearSharebook() {
+  const n = (window.SmartShare && SmartShare.listBook) ? SmartShare.listBook().length : 0;
+  if (!n) {
+    const hint = document.getElementById('sharebookHint') || document.getElementById('emptyErr');
+    if (hint) hint.textContent = '本机分享簿已是空的';
+    return;
+  }
+  if (!confirm('清空本机分享簿全部 ' + n + ' 条短码？令牌仍可粘贴打开。')) return;
+  if (window.SmartShare && SmartShare.clearBook) SmartShare.clearBook();
+  fillSharebookList();
+  const hint = document.getElementById('sharebookHint') || document.getElementById('emptyErr');
+  if (hint) hint.textContent = '已清空本机分享簿';
 }
 
 function removeSharebookCode(code, ev) {
