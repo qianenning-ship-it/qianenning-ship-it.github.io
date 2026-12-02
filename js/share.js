@@ -135,6 +135,11 @@
     return true;
   }
 
+  function clearBook() {
+    writeBook({});
+    return true;
+  }
+
   function exportBook() {
     const book = readBook();
     const entries = Object.keys(book).map((code) => ({ code, token: book[code] }));
@@ -289,5 +294,5 @@
     return decodeSync(input);
   }
 
-  w.SmartShare = { encode, decode, decodeSync, compact, expand, peek, isEncrypted, shortCode, shareUrl, storeToken, readBook, listBook, removeCode, exportBook, importBook };
+  w.SmartShare = { encode, decode, decodeSync, compact, expand, peek, isEncrypted, shortCode, shareUrl, storeToken, readBook, listBook, removeCode, clearBook, exportBook, importBook };
 })(window);

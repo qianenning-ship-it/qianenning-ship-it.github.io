@@ -59,6 +59,10 @@
     { key: "siVgmCutoff", label: "VGM 截关 / VGM Cutoff", required: false },
     { key: "drReceivedAt", label: "收货时间 / Dock Received", required: false },
     { key: "drClerk", label: "收货员 / Dock Clerk", required: false },
+    { key: "drPlate", label: "车牌 / Truck Plate", required: false },
+    { key: "poaBroker", label: "报关行 / Customs Broker", required: false },
+    { key: "poaScope", label: "委托事项 / Entrustment", required: false },
+    { key: "poaValidThru", label: "委托有效期 / POA Valid Through", required: false },
   ];
 
   const ALIASES = {
@@ -122,6 +126,10 @@
     siVgmCutoff: ["vgm cutoff", "vgm cut-off", "vgm cut off", "vgm closing", "VGM截关", "VGM截止", "vgm截关"],
     drReceivedAt: ["dock received", "received at dock", "cargo received", "收货时间", "码头收货", "收货日期"],
     drClerk: ["dock clerk", "receiving clerk", "tare clerk", "收货员", "理货员", "码头收货员"],
+    drPlate: ["truck plate", "licence plate", "license plate", "vehicle plate", "plate no", "车牌号", "货车车牌", "车牌"],
+    poaBroker: ["customs broker", "customs agent", "申报单位", "报关行", "被委托单位", "报关企业"],
+    poaScope: ["poa scope", "entrustment", "agency scope", "委托事项", "代理事项"],
+    poaValidThru: ["poa validity", "poa valid through", "poa expiry", "委托有效期", "报关委托有效期"],
     unitPrice: ["unit price", "unitprice", "price", "单价", "unprice"],
     amount: ["amount", "amt", "value", "total amount", "金额", "总价", "货值"],
   };
@@ -654,6 +662,22 @@
       const m = t.match(/(?:dock\s*clerk|receiving\s*clerk|tare\s*clerk|码头收货员|收货员|理货员)\s*[:：]\s*([^\n]{2,40})/i);
       if (m) fields.drClerk = m[1].trim();
     }
+    if (!fields.drPlate) {
+      const m = t.match(/(?:truck\s*plate|licen[cs]e\s*plate|vehicle\s*plate|plate\s*no|货车车牌|车牌号|车牌)\s*[:：]\s*([^\n]{2,20})/i);
+      if (m) fields.drPlate = m[1].trim();
+    }
+    if (!fields.poaBroker) {
+      const m = t.match(/(?:customs\s*broker|customs\s*agent|被委托单位|报关企业|报关行|申报单位)\s*[:：]\s*([^\n]{2,80})/i);
+      if (m) fields.poaBroker = m[1].trim();
+    }
+    if (!fields.poaScope) {
+      const m = t.match(/(?:poa\s*scope|agency\s*scope|entrustment|委托事项|代理事项)\s*[:：]\s*([^\n]{2,80})/i);
+      if (m) fields.poaScope = m[1].trim();
+    }
+    if (!fields.poaValidThru) {
+      const m = t.match(/(?:poa\s*valid(?:ity| through)|poa\s*expiry|报关委托有效期|委托有效期)\s*[:：]\s*([^\n]{2,40})/i);
+      if (m) fields.poaValidThru = m[1].trim();
+    }
     harvestAllContainers(t, fields);
   }
 
@@ -845,7 +869,7 @@
       .filter(Boolean);
     const out = [];
     const seen = {};
-    const headerish = /^(no\.?|marks|#|item|description|goods|hs|hts|qty|pkgs|packages|gw|weight|cbm|volume|品名|税号|件数|毛重|体积|装箱单|packing|唛头|嘜头|单价|金额|currency|invoice|原产地|产地证|origin|imo|un no|packing group|危险品|包装等级|税率|折扣|证书号|签证机关|tax|vat|discount|保险|险别|保额|icc|insurer|保费|费率|premium|电放|正本|waybill|sea waybill|delivery order|提货单|被保险人|赔付地|assured|claims payable|debit|费用确认|海运费|杂费|有效期|码头|terminal|滞期|滞箱|demurrage|detention|进口报关|监管方式|贸易方式|设备交接|eir|车队|箱况|进场|出场|箱型|柜型|闪点|危险品申报|dgd|技术名称|装货单|shipping order|截关|补料|装货码头|shipping instruction|码头收据|dock receipt|vgm cutoff|收货员)/i;
+    const headerish = /^(no\.?|marks|#|item|description|goods|hs|hts|qty|pkgs|packages|gw|weight|cbm|volume|品名|税号|件数|毛重|体积|装箱单|packing|唛头|嘜头|单价|金额|currency|invoice|原产地|产地证|origin|imo|un no|packing group|危险品|包装等级|税率|折扣|证书号|签证机关|tax|vat|discount|保险|险别|保额|icc|insurer|保费|费率|premium|电放|正本|waybill|sea waybill|delivery order|提货单|被保险人|赔付地|assured|claims payable|debit|费用确认|海运费|杂费|有效期|码头|terminal|滞期|滞箱|demurrage|detention|进口报关|监管方式|贸易方式|设备交接|eir|车队|箱况|进场|出场|箱型|柜型|闪点|危险品申报|dgd|技术名称|装货单|shipping order|截关|补料|装货码头|shipping instruction|码头收据|dock receipt|vgm cutoff|收货员|车牌|报关委托|power of attorney|委托事项|报关行)/i;
     rows.forEach((line) => {
       const colon = line.split(/[:：]/);
       if (colon.length >= 2) {

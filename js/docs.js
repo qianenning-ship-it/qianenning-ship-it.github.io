@@ -72,6 +72,9 @@ table.cargo tfoot td{font-weight:700;background:#f8fafc}
     emirates: { size: "A4", margin: "13mm 12mm 16mm 15mm" },
     wec: { size: "A4", margin: "12mm 15mm 14mm 16mm" },
     niledutch: { size: "A4", margin: "14mm 13mm 15mm 14mm" },
+    sealand: { size: "A4", margin: "12mm 16mm 15mm 13mm" },
+    uasc: { size: "A4", margin: "13mm 14mm 16mm 12mm" },
+    cship: { size: "A4", margin: "14mm 12mm 15mm 16mm" },
   };
 
   function cssFor(carrierId) {
@@ -270,6 +273,17 @@ table.cargo tfoot td{font-weight:700;background:#f8fafc}
       receivedAt: String((s && s.drReceivedAt) || "").trim(),
       clerk: String((s && s.drClerk) || "").trim(),
       pier: String((s && s.soPier) || "").trim(),
+      plate: String((s && s.drPlate) || "").trim(),
+    };
+  }
+
+  function poaOf(s) {
+    return {
+      poaNo: "POA" + String((s && s.ticketNo) || "").replace(/^SH/, ""),
+      principal: String((s && s.shipper) || "").trim(),
+      broker: String((s && s.poaBroker) || "").trim(),
+      scope: String((s && s.poaScope) || "").trim(),
+      validThru: String((s && s.poaValidThru) || "").trim(),
     };
   }
 
@@ -436,6 +450,9 @@ table.cargo tfoot td{font-weight:700;background:#f8fafc}
     emirates: { id: "emirates", name: "EMIRATES", scac: "ESLU", mark: "E", color: "#8b1538", title: "EMIRATES SHIPPING LINE B/L", legal: "Emirates Shipping Line Bill of Lading (draft). Particulars furnished by the merchant. This copy is generated from a SmartDoc archive for checking only." },
     wec: { id: "wec", name: "WEC LINES", scac: "WECU", mark: "W", color: "#0055a5", title: "WEC LINES BILL OF LADING", legal: "WEC Lines Bill of Lading (draft). Contract of carriage subject to WEC bill of lading terms. For document check and pre-alert only." },
     niledutch: { id: "niledutch", name: "NILE DUTCH", scac: "NIDU", mark: "ND", color: "#e87722", title: "NILE DUTCH AFRICA LINE B/L", legal: "Nile Dutch Africa Line Bill of Lading (draft). Particulars furnished by the shipper. Not valid for negotiation until signed by the carrier." },
+    sealand: { id: "sealand", name: "SEALAND", scac: "SEAU", mark: "S", color: "#ae1c28", title: "SEALAND BILL OF LADING", legal: "Maersk Sealand / Sealand Bill of Lading (draft). Particulars furnished by the merchant. This copy is generated from a SmartDoc archive for checking only." },
+    uasc: { id: "uasc", name: "UASC", scac: "UASU", mark: "UA", color: "#6b2d8b", title: "UASC BILL OF LADING", legal: "United Arab Shipping Company Bill of Lading (draft). Contract of carriage subject to UASC bill of lading terms. For document check and pre-alert only." },
+    cship: { id: "cship", name: "CHINA SHIPPING", scac: "CCLU", mark: "中", color: "#e4002b", title: "CHINA SHIPPING CONTAINER LINES B/L", legal: "China Shipping Container Lines / 中海集运 Bill of Lading (draft). Particulars furnished by the shipper. Not valid for negotiation until signed by the carrier." },
   };
 
   const OWNER_CARRIER = {
@@ -485,6 +502,10 @@ table.cargo tfoot td{font-weight:700;background:#f8fafc}
     ESLU: "emirates",
     WECU: "wec",
     NIDU: "niledutch",
+    SEAU: "sealand",
+    UASU: "uasc",
+    UACU: "uasc",
+    CCLU: "cship",
   };
 
   function ownerCode(containerNo) {
@@ -887,11 +908,30 @@ table.cargo tfoot td{font-weight:700;background:#f8fafc}
         ${cell("POL → POD", (s.pol || "") + " → " + (s.pod || ""))}${cell("Container / Seal", cnText(s))}
         ${cell("Marks & Nos.", marksOf(s))}${cell("Loading pier / CY", d.pier || "—")}
         ${cell("Cargo received", d.receivedAt || "—")}${cell("Receiving clerk", d.clerk || "—")}
-        ${cell("Tare", v.tareLabel)}${cell("ETD", s.etd || "—")}
+        ${cell("Truck plate", d.plate || "—")}${cell("Tare", v.tareLabel)}
+        ${cell("ETD", s.etd || "—")}${cell("Ticket", s.ticketNo)}
       </div>
       ${cargoTableHtml(s, "bl")}
-      <p class="clause">This dock receipt is a SmartDoc homologous draft for cargo received at the load port. Received time, clerk and loading pier are shown only when written (${d.receivedAt ? "received as written" : "received blank"}; ${d.clerk ? "clerk as written" : "clerk blank"}; ${d.pier ? "pier as written" : "pier blank"}). Empty received time is not invented from ETD. Empty pier is not invented from POL. Not a signed original dock receipt. 本码头收据由智单通按货物档案同源生成，非正式签章件，收货时间、收货员与装货码头未填不编造，不以 ETD 或起运港充当。</p>
+      <p class="clause">This dock receipt is a SmartDoc homologous draft for cargo received at the load port. Received time, clerk, loading pier and truck plate are shown only when written (${d.receivedAt ? "received as written" : "received blank"}; ${d.clerk ? "clerk as written" : "clerk blank"}; ${d.pier ? "pier as written" : "pier blank"}; ${d.plate ? "plate as written" : "plate blank"}). Empty received time is not invented from ETD. Empty pier is not invented from POL. Empty plate is not invented from trucker. Not a signed original dock receipt. 本码头收据由智单通按货物档案同源生成，非正式签章件，收货时间、收货员、装货码头与车牌未填不编造，不以 ETD、起运港或车队充当。</p>
       <div class="sign"><div><div class="line">Shipper</div></div><div><div class="line">${e(c.name)} / CY</div></div><div><div class="line">${e(d.clerk || d.receivedAt || "Clerk / Date")}</div></div></div>
+    </div>`;
+  }
+
+  function buildPoa(s) {
+    const d = poaOf(s);
+    return `<div class="sheet">
+      ${head("CUSTOMS POWER OF ATTORNEY / 报关委托书", "Homologous POA · 代理报关草稿 · 非正式签章件", s.ticketNo)}
+      <div class="grid2">
+        ${cell("POA No.", d.poaNo)}${cell("Ticket / Booking", s.ticketNo)}
+        ${cell("Principal / 委托单位", d.principal || "—")}${cell("Broker / 被委托单位", d.broker || "—")}
+        ${cell("Entrustment / 委托事项", d.scope || "—")}${cell("Valid through", d.validThru || "—")}
+        ${cell("Shipper", s.shipper)}${cell("Consignee", s.consignee)}
+        ${cell("POL → POD", (s.pol || "") + " → " + (s.pod || ""))}${cell("Container / Seal", cnText(s))}
+        ${cell("HS / Goods", (s.hsCode || "") + " / " + (s.description || ""))}${cell("Pkgs / G.W.", (s.packages || "") + " / " + (s.grossWeight || ""))}
+      </div>
+      ${cargoTableHtml(s, "export")}
+      <p class="clause">This customs power of attorney is a SmartDoc homologous draft. Principal is the shipper as written. Broker, entrustment and validity are shown only when written (${d.broker ? "broker as written" : "broker blank"}; ${d.scope ? "scope as written" : "scope blank"}; ${d.validThru ? "validity as written" : "validity blank"}). Empty broker is not invented from notify party or consignee. Empty scope is not invented as 代理报关. Empty validity is not invented from D/O valid through. Not a signed original POA. 本报关委托由智单通按货物档案同源生成，非正式签章件，报关行、委托事项与有效期未填不编造，不以通知方、收货人或提货有效期充当。</p>
+      <div class="sign"><div><div class="line">委托单位</div></div><div><div class="line">被委托单位</div></div><div><div class="line">日期</div></div></div>
     </div>`;
   }
 
@@ -976,6 +1016,7 @@ table.cargo tfoot td{font-weight:700;background:#f8fafc}
     if (type === "so") return buildSo(s, carrier);
     if (type === "si") return buildSi(s, carrier);
     if (type === "dr") return buildDr(s, carrier);
+    if (type === "poa") return buildPoa(s);
     if (type === "imp") {
       const regime = String(s.supervisionMode || "").trim();
       const deal = String(s.incoterms || "").trim();
@@ -1039,7 +1080,7 @@ table.cargo tfoot td{font-weight:700;background:#f8fafc}
     return `<div class="sheet"><p class="clause">未知单证类型 ${e(type)}</p></div>`;
   }
 
-  const TITLES = { bl: "B/L", ams: "AMS", export: "EXPORT", isf: "ISF", pl: "PACKING", vgm: "VGM", an: "ARRIVAL", bk: "BOOKING", ci: "INVOICE", co: "COO", ip: "POLICY", tlx: "TELEX", swb: "WAYBILL", do: "D/O", dn: "DEBIT", imp: "IMPORT", eir: "EIR", dgd: "DGD", so: "S/O", si: "SI", dr: "D/R" };
+  const TITLES = { bl: "B/L", ams: "AMS", export: "EXPORT", isf: "ISF", pl: "PACKING", vgm: "VGM", an: "ARRIVAL", bk: "BOOKING", ci: "INVOICE", co: "COO", ip: "POLICY", tlx: "TELEX", swb: "WAYBILL", do: "D/O", dn: "DEBIT", imp: "IMPORT", eir: "EIR", dgd: "DGD", so: "S/O", si: "SI", dr: "D/R", poa: "POA" };
 
   function stampHtml(opts, s) {
     opts = opts || {};
@@ -1076,7 +1117,7 @@ table.cargo tfoot td{font-weight:700;background:#f8fafc}
   }
 
   function checkReport(shipment, rows, selected, summary) {
-    const labels = { bl: "B/L", ams: "AMS", export: "报关单", isf: "ISF", pl: "装箱单", vgm: "VGM", an: "到货通知", bk: "订舱确认", ci: "商业发票", co: "产地证", ip: "保险单", tlx: "电放保函", swb: "海运单", do: "提货单", dn: "费用确认", imp: "进口报关", eir: "设备交接", dgd: "危险品申报", so: "装货单", si: "补料", dr: "码头收据" };
+    const labels = { bl: "B/L", ams: "AMS", export: "报关单", isf: "ISF", pl: "装箱单", vgm: "VGM", an: "到货通知", bk: "订舱确认", ci: "商业发票", co: "产地证", ip: "保险单", tlx: "电放保函", swb: "海运单", do: "提货单", dn: "费用确认", imp: "进口报关", eir: "设备交接", dgd: "危险品申报", so: "装货单", si: "补料", dr: "码头收据", poa: "报关委托" };
     const body = (rows || [])
       .map((row) => {
         const cells = selected.map((d) => `<td>${e(row[d] || "")}</td>`).join("");
@@ -1092,5 +1133,5 @@ table.cargo tfoot td{font-weight:700;background:#f8fafc}
       </div></body></html>`;
   }
 
-  w.SmartDocs = { build, wrap, print, checkReport, CSS, cssFor, CARRIERS, PRINT_PAGE, carrierName, vgmOf, vgmList, etaOf, TITLES, stampHtml, ownerCode, carrierFromOwner, OWNER_CARRIER, marksOf, containersOf, cnText, invoiceOf, originCountryOf, originCriterionOf, dgOf, anEml, coCertOf, coIssuerOf, insuranceOf, tlxOf, doOf, debitOf, eirOf, dgdOf, soOf, siOf, drOf };
+  w.SmartDocs = { build, wrap, print, checkReport, CSS, cssFor, CARRIERS, PRINT_PAGE, carrierName, vgmOf, vgmList, etaOf, TITLES, stampHtml, ownerCode, carrierFromOwner, OWNER_CARRIER, marksOf, containersOf, cnText, invoiceOf, originCountryOf, originCriterionOf, dgOf, anEml, coCertOf, coIssuerOf, insuranceOf, tlxOf, doOf, debitOf, eirOf, dgdOf, soOf, siOf, drOf, poaOf };
 })(window);
