@@ -85,6 +85,11 @@
     { key: "hcIssuer", label: "卫生证签证机关 / Health Certificate Issuer", required: false },
     { key: "hcPlace", label: "卫生证签发地 / Place of Issue", required: false },
     { key: "hcDate", label: "卫生证日期 / Health Certificate Date", required: false },
+    { key: "hcLabNo", label: "卫生证实验室编号 / Laboratory No.", required: false },
+    { key: "relCustoms", label: "关区 / Customs District", required: false },
+    { key: "relDeclarant", label: "申报人代码 / Declarant Code", required: false },
+    { key: "relDate", label: "放行日期 / Release Date", required: false },
+    { key: "relRemark", label: "放行备注 / Release Remarks", required: false },
   ];
 
   const ALIASES = {
@@ -174,6 +179,11 @@
     hcIssuer: ["health certificate issuer", "sanitary issuer", "卫生证签证机关", "卫生证签发机关"],
     hcPlace: ["health certificate place", "place of sanitary issue", "卫生证签发地", "卫生证地点"],
     hcDate: ["health certificate date", "sanitary date", "卫生证日期", "卫生证签发日期"],
+    hcLabNo: ["laboratory no", "lab no", "laboratory number", "lab number", "实验室编号", "卫生证实验室编号", "实验室号"],
+    relCustoms: ["customs district", "customs area", "guanqu", "关区", "海关关区"],
+    relDeclarant: ["declarant code", "declarant no", "申报人代码", "报关申报人代码"],
+    relDate: ["release date", "customs release date", "放行日期", "海关放行日期"],
+    relRemark: ["release remarks", "release remark", "放行备注", "放行说明"],
     unitPrice: ["unit price", "unitprice", "price", "单价", "unprice"],
     amount: ["amount", "amt", "value", "total amount", "金额", "总价", "货值"],
   };
@@ -812,6 +822,26 @@
       const m = t.match(/(?:health\s*certificate\s*date|sanitary\s*date|卫生证日期|卫生证签发日期)\s*[:：]\s*([^\n]{2,40})/i);
       if (m) fields.hcDate = m[1].trim();
     }
+    if (!fields.hcLabNo) {
+      const m = t.match(/(?:lab(?:oratory)?\s*(?:no|number)|实验室编号|卫生证实验室编号|实验室号)\s*[:：]\s*([^\n]{2,40})/i);
+      if (m) fields.hcLabNo = m[1].trim();
+    }
+    if (!fields.relCustoms) {
+      const m = t.match(/(?:customs\s*(?:district|area)|guanqu|海关关区|关区)\s*[:：]\s*([^\n]{2,40})/i);
+      if (m) fields.relCustoms = m[1].trim();
+    }
+    if (!fields.relDeclarant) {
+      const m = t.match(/(?:declarant\s*(?:code|no)|申报人代码|报关申报人代码)\s*[:：]\s*([^\n]{2,40})/i);
+      if (m) fields.relDeclarant = m[1].trim();
+    }
+    if (!fields.relDate) {
+      const m = t.match(/(?:customs\s*release\s*date|release\s*date|海关放行日期|放行日期)\s*[:：]\s*([^\n]{2,40})/i);
+      if (m) fields.relDate = m[1].trim();
+    }
+    if (!fields.relRemark) {
+      const m = t.match(/(?:release\s*remarks?|放行备注|放行说明)\s*[:：]\s*([^\n]{2,160})/i);
+      if (m) fields.relRemark = m[1].trim();
+    }
     harvestAllContainers(t, fields);
   }
 
@@ -1003,7 +1033,7 @@
       .filter(Boolean);
     const out = [];
     const seen = {};
-    const headerish = /^(no\.?|marks|#|item|description|goods|hs|hts|qty|pkgs|packages|gw|weight|cbm|volume|品名|税号|件数|毛重|净重|体积|装箱单|packing|唛头|嘜头|单价|金额|currency|invoice|原产地|产地证|origin|imo|un no|packing group|危险品|包装等级|税率|折扣|证书号|签证机关|tax|vat|discount|保险|险别|保额|icc|insurer|保费|费率|premium|电放|正本|waybill|sea waybill|delivery order|提货单|被保险人|赔付地|assured|claims payable|debit|费用确认|海运费|杂费|有效期|码头|terminal|滞期|滞箱|demurrage|detention|进口报关|监管方式|贸易方式|设备交接|eir|车队|箱况|进场|出场|箱型|柜型|闪点|危险品申报|dgd|技术名称|装货单|shipping order|截关|补料|装货码头|shipping instruction|码头收据|dock receipt|vgm cutoff|收货员|车牌|报关委托|power of attorney|委托事项|报关行|海关编号|熏蒸|fumigation|处理方式|植物检疫|phytosanitary|植检|药剂|附加声明|电放申请|telex application|舱单预配|cargo manifest|申请人电话|manifest place|卫生证|health certificate|sanitary certificate)/i;
+    const headerish = /^(no\.?|marks|#|item|description|goods|hs|hts|qty|pkgs|packages|gw|weight|cbm|volume|品名|税号|件数|毛重|净重|体积|装箱单|packing|唛头|嘜头|单价|金额|currency|invoice|原产地|产地证|origin|imo|un no|packing group|危险品|包装等级|税率|折扣|证书号|签证机关|tax|vat|discount|保险|险别|保额|icc|insurer|保费|费率|premium|电放|正本|waybill|sea waybill|delivery order|提货单|被保险人|赔付地|assured|claims payable|debit|费用确认|海运费|杂费|有效期|码头|terminal|滞期|滞箱|demurrage|detention|进口报关|监管方式|贸易方式|设备交接|eir|车队|箱况|进场|出场|箱型|柜型|闪点|危险品申报|dgd|技术名称|装货单|shipping order|截关|补料|装货码头|shipping instruction|码头收据|dock receipt|vgm cutoff|收货员|车牌|报关委托|power of attorney|委托事项|报关行|海关编号|熏蒸|fumigation|处理方式|植物检疫|phytosanitary|植检|药剂|附加声明|电放申请|telex application|舱单预配|cargo manifest|申请人电话|manifest place|卫生证|health certificate|sanitary certificate|放行单|customs release|关区|申报人代码|实验室编号)/i;
     rows.forEach((line) => {
       const colon = line.split(/[:：]/);
       if (colon.length >= 2) {

@@ -132,18 +132,37 @@
     }
   }
 
+  function inspectSd2(token) {
+    const t = String(token || "");
+    if (t.indexOf("SD2.") !== 0) return { ok: false, reason: "not-sd2" };
+    let raw;
+    try {
+      raw = b64uDecodeBytes(t.slice(4));
+    } catch (err) {
+      return { ok: false, reason: "damaged" };
+    }
+    if (!raw || raw.length < 44) return { ok: false, reason: "damaged" };
+    return { ok: true, raw };
+  }
+
   async function enrichBookTickets(password) {
     const pw = String(password || "").trim();
-    if (!pw) return { decoded: 0, failed: 0 };
+    if (!pw) return { decoded: 0, failed: 0, damaged: 0, wrongPass: 0 };
     const book = readBook();
     let n = 0;
-    let failed = 0;
+    let damaged = 0;
+    let wrongPass = 0;
     const keys = Object.keys(book);
     for (let i = 0; i < keys.length; i++) {
       const code = keys[i];
       const e = bookEntry(book[code]);
       if (e.ticketNo) continue;
       if (e.token.indexOf("SD2.") !== 0) continue;
+      const insp = inspectSd2(e.token);
+      if (!insp.ok) {
+        damaged += 1;
+        continue;
+      }
       try {
         const pack = await decode(e.token, pw);
         const t = String((pack && pack.ticketNo) || "");
@@ -151,14 +170,14 @@
           book[code] = { token: e.token, ticketNo: t };
           n += 1;
         } else {
-          failed += 1;
+          damaged += 1;
         }
       } catch (err) {
-        failed += 1;
+        wrongPass += 1;
       }
     }
     if (n) writeBook(book);
-    return { decoded: n, failed };
+    return { decoded: n, failed: damaged + wrongPass, damaged, wrongPass };
   }
 
   function listBook() {
@@ -349,5 +368,5 @@
     return decodeSync(input);
   }
 
-  w.SmartShare = { encode, decode, decodeSync, compact, expand, peek, isEncrypted, shortCode, shareUrl, storeToken, readBook, listBook, removeCode, clearBook, exportBook, importBook, enrichBookTickets };
+  w.SmartShare = { encode, decode, decodeSync, compact, expand, peek, isEncrypted, shortCode, shareUrl, storeToken, readBook, listBook, removeCode, clearBook, exportBook, importBook, enrichBookTickets, inspectSd2 };
 })(window);
