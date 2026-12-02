@@ -158,12 +158,12 @@ function setViewCarrier(id) {
 }
 
 function docPreviewCardHtml(pack) {
-  const ids = (window.SmartJob && SmartJob.DOC_IDS) || ['bl', 'ams', 'export', 'isf', 'pl', 'vgm', 'an', 'bk', 'ci', 'co', 'ip', 'tlx', 'swb', 'do', 'dn', 'imp', 'eir', 'dgd', 'so'];
+  const ids = (window.SmartJob && SmartJob.DOC_IDS) || ['bl', 'ams', 'export', 'isf', 'pl', 'vgm', 'an', 'bk', 'ci', 'co', 'ip', 'tlx', 'swb', 'do', 'dn', 'imp', 'eir', 'dgd', 'so', 'si'];
   const labels = (window.SmartJob && SmartJob.DOC_LABELS) || {};
   const tabs = ids.map((id, i) => `<button type="button" class="${i === 0 ? 'on' : ''}" data-doc="${id}" onclick="showDocPreview('${id}')">${escapeHtml(labels[id] || id)}</button>`).join('');
   return `<div class="card">
       <h2>单证预览（同源草稿）</h2>
-      <p style="font-size:13px;color:#7a8699;">按当前档案即时排版十九套单证，无需先下载 HTML。打印 / PDF / ZIP / .eml 在本机完成，不经过服务器。切换套版只影响预览，下载 JSON / ACK / ZIP / SD2 / 短码 / 分享簿 仍用原档案套版。</p>
+      <p style="font-size:13px;color:#7a8699;">按当前档案即时排版二十套单证，无需先下载 HTML。打印 / PDF / ZIP / .eml 在本机完成，不经过服务器。切换套版只影响预览，下载 JSON / ACK / ZIP / SD2 / 短码 / 分享簿 仍用原档案套版。</p>
       <div class="doc-tabs">${tabs}</div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;margin:0 0 10px;align-items:center;">
         ${viewCarrierSelectHtml(pack)}
@@ -229,7 +229,7 @@ async function downloadPreviewPdfZip() {
   const s = pack.shipment || {};
   const generated = pack.generated || {};
   let types = Object.keys(generated);
-  if (!types.length) types = (window.SmartJob && SmartJob.DOC_IDS) ? SmartJob.DOC_IDS.slice() : ['bl', 'ams', 'export', 'isf', 'pl', 'vgm', 'an', 'bk', 'ci', 'co', 'ip', 'tlx', 'swb', 'do', 'dn', 'imp', 'eir', 'dgd', 'so'];
+  if (!types.length) types = (window.SmartJob && SmartJob.DOC_IDS) ? SmartJob.DOC_IDS.slice() : ['bl', 'ams', 'export', 'isf', 'pl', 'vgm', 'an', 'bk', 'ci', 'co', 'ip', 'tlx', 'swb', 'do', 'dn', 'imp', 'eir', 'dgd', 'so', 'si'];
   const opts = previewOpts(pack);
   const shipFor = (t) => (generated[t] && generated[t].fields) ? Object.assign({}, s, generated[t].fields) : s;
   try {
@@ -460,7 +460,10 @@ function loadPasted() {
 function fillSharebookList() {
   const items = (window.SmartShare && SmartShare.listBook) ? SmartShare.listBook() : [];
   const html = items.length
-    ? items.map((it) => `<button type="button" class="chip" onclick="openSharebookCode(${JSON.stringify(it.code)})">${escapeHtml(it.code)}${it.encrypted ? ' 🔐' : ''}</button>`).join('')
+    ? items.map((it) => `<span style="display:inline-flex;align-items:center;gap:4px;margin:0 8px 8px 0;">
+        <button type="button" class="chip" style="margin:0;" onclick="openSharebookCode(${JSON.stringify(it.code)})">${escapeHtml(it.code)}${it.encrypted ? ' 🔐' : ''}</button>
+        <button type="button" class="chip" style="margin:0;" onclick="copySharebookCode(${JSON.stringify(it.code)}, event)">复制</button>
+      </span>`).join('')
     : '<span style="font-size:13px;color:#7a8699;">本机分享簿暂无短码。导入 JSON 或写入当前票后会出现在这里。</span>';
   ['emptySharebookList', 'packSharebookList'].forEach((id) => {
     const el = document.getElementById(id);
@@ -473,6 +476,31 @@ function openSharebookCode(code) {
   if (paste) paste.value = code;
   const pass = ((document.getElementById('pastePass') || {}).value || (document.getElementById('sd2Pass') || {}).value || window._viewPass || '').trim();
   openFrom(code, pass);
+}
+
+async function copySharebookCode(code, ev) {
+  if (ev && ev.stopPropagation) ev.stopPropagation();
+  const text = String(code || '');
+  if (!text) return;
+  try {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      await navigator.clipboard.writeText(text);
+    } else {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.setAttribute('readonly', '');
+      ta.style.position = 'fixed';
+      ta.style.left = '-9999px';
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      document.body.removeChild(ta);
+    }
+    const hint = document.getElementById('sharebookHint') || document.getElementById('emptyErr');
+    if (hint) hint.textContent = '已复制短码 ' + text;
+  } catch (err) {
+    alert('复制失败：' + (err.message || err));
+  }
 }
 
 (function init() {
