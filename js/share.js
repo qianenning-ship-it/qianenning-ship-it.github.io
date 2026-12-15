@@ -180,6 +180,21 @@
     return { decoded: n, failed: damaged + wrongPass, damaged, wrongPass };
   }
 
+  function tokenDamaged(token) {
+    const t = String(token || "").trim();
+    if (!t) return true;
+    if (t.indexOf("SD1.") === 0) {
+      try {
+        JSON.parse(b64uDecode(t.slice(4)));
+        return false;
+      } catch (err) {
+        return true;
+      }
+    }
+    if (t.indexOf("SD2.") === 0) return !inspectSd2(t).ok;
+    return true;
+  }
+
   function listBook() {
     const book = readBook();
     return Object.keys(book).sort().map((code) => {
@@ -188,6 +203,7 @@
       return {
         code,
         encrypted: e.token.indexOf("SD2.") === 0,
+        damaged: tokenDamaged(e.token),
         ticketNo,
       };
     });

@@ -431,6 +431,7 @@ table.cargo tfoot td{font-weight:700;background:#f8fafc}
       place: String((s && s.iqcPlace) || "").trim(),
       issuedAt: String((s && s.iqcDate) || "").trim(),
       labNo: String((s && s.iqcLabNo) || "").trim(),
+      purpose: String((s && s.iqcPurpose) || "").trim(),
     };
   }
 
@@ -453,6 +454,7 @@ table.cargo tfoot td{font-weight:700;background:#f8fafc}
       packedAt: String((s && s.cpcPackedAt) || "").trim(),
       place: String((s && s.cpcPlace) || "").trim(),
       declaration: String((s && s.cpcDecl) || "").trim(),
+      phone: String((s && s.cpcPhone) || "").trim(),
     };
   }
 
@@ -654,7 +656,7 @@ table.cargo tfoot td{font-weight:700;background:#f8fafc}
   const OWNER_CARRIER = {
     COSU: "cosco", CBHU: "cosco", CSNU: "cosco", CSLU: "cosco", CSGU: "cosco",
     MSCU: "msc", MEDU: "msc", MSDU: "msc", MSMU: "msc", MSNU: "msc", GTIU: "msc", MSBU: "msc", MSPU: "msc", MSYU: "msc", MSGU: "msc", MSVU: "msc", MADU: "msc", MSZU: "msc",
-    MAEU: "maersk", MSKU: "maersk", MRKU: "maersk", MWHU: "maersk",
+    MAEU: "maersk", MSKU: "maersk", MRKU: "maersk", MWHU: "maersk", MSWU: "maersk", MRSU: "maersk",
     OOCU: "oocl", OOLU: "oocl",
     CMAU: "cma", CGMU: "cma", ECMU: "cma",
     HLCU: "hapag", HLBU: "hapag", HLXU: "hapag", FANU: "hapag",
@@ -1361,10 +1363,10 @@ table.cargo tfoot td{font-weight:700;background:#f8fafc}
         ${cell("Issuing authority", d.issuer || "—")}${cell("Place of inspection", d.place || "—")}
         ${cell("Inspection date", d.issuedAt || "—")}${cell("Laboratory No.", d.labNo || "—")}
         ${cell("Ticket / Booking", s.ticketNo)}${cell("HS / Goods", (s.hsCode || "") + " / " + (s.description || ""))}
-        ${cell("Packages / Weight", (s.packages || "") + " / " + (s.grossWeight || ""))}${cell("Vessel / Voyage", ((s.vessel || "") + " / " + (s.voyage || "")).trim() || "—")}
+        ${cell("Packages / Weight", (s.packages || "") + " / " + (s.grossWeight || ""))}${cell("Intended use", d.purpose || "—")}
       </div>
       ${cargoTableHtml(s, "export")}
-      <p class="clause">This entry inspection and quarantine certificate is a SmartDoc homologous draft. It is distinct from the phytosanitary certificate, health certificate and quarantine treatment certificate. Certificate no., issuing authority, place, date and laboratory no. are shown only when written (${d.certNo ? "cert as written" : "cert blank"}; ${d.issuer ? "issuer as written" : "issuer blank"}; ${d.place ? "place as written" : "place blank"}; ${d.issuedAt ? "date as written" : "date blank"}; ${d.labNo ? "lab as written" : "lab blank"}). Empty certificate no. is not invented from phytosanitary, health, fumigation or COO no. Empty issuer is not invented from NPPO, sanitary authority or fumigator. Empty place is not invented from phytosanitary place, health place or POL. Empty date is not invented from phytosanitary date, health date, fumigation date or ETD. Empty laboratory no. is not invented from health lab no. or this certificate no. Not a signed CIQ original. 本入境货物检验检疫证明由智单通按货物档案同源生成，与植检证、卫生证、检疫处理单分开，非正式签章件；证号、签证机关、地点、日期与实验室编号未填不编造，不以植检证号、卫生证号、熏蒸证号、产地证号、卫生证实验室编号、本证号、植检机关、卫生机关、熏蒸单位、起运港或 ETD 充当。</p>
+      <p class="clause">This entry inspection and quarantine certificate is a SmartDoc homologous draft. It is distinct from the phytosanitary certificate, health certificate and quarantine treatment certificate. Certificate no., issuing authority, place, date, laboratory no. and intended use are shown only when written (${d.certNo ? "cert as written" : "cert blank"}; ${d.issuer ? "issuer as written" : "issuer blank"}; ${d.place ? "place as written" : "place blank"}; ${d.issuedAt ? "date as written" : "date blank"}; ${d.labNo ? "lab as written" : "lab blank"}; ${d.purpose ? "purpose as written" : "purpose blank"}). Empty certificate no. is not invented from phytosanitary, health, fumigation or COO no. Empty issuer is not invented from NPPO, sanitary authority or fumigator. Empty place is not invented from phytosanitary place, health place or POL. Empty date is not invented from phytosanitary date, health date, fumigation date or ETD. Empty laboratory no. is not invented from health lab no. or this certificate no. Empty intended use is not invented from cargo description. Not a signed CIQ original. 本入境货物检验检疫证明由智单通按货物档案同源生成，与植检证、卫生证、检疫处理单分开，非正式签章件；证号、签证机关、地点、日期、实验室编号与货物用途未填不编造，不以植检证号、卫生证号、熏蒸证号、产地证号、卫生证实验室编号、本证号、植检机关、卫生机关、熏蒸单位、起运港、ETD 或货描充当。</p>
       <div class="sign"><div><div class="line">CIQ / 检验检疫</div></div><div><div class="line">Inspector</div></div><div><div class="line">Date / Place</div></div></div>
     </div>`;
   }
@@ -1397,12 +1399,12 @@ table.cargo tfoot td{font-weight:700;background:#f8fafc}
         ${cell("Shipper", s.shipper)}${cell("Consignee", s.consignee)}
         ${cell("POL → POD", (s.pol || "") + " → " + (s.pod || ""))}${cell("Container / Seal", cnText(s))}
         ${cell("Packed date", d.packedAt || "—")}${cell("Packing place", d.place || "—")}
-        ${cell("IMO / UN", ((s.imoClass || "") + " / " + (s.unNumber || "")).trim() || "—")}${cell("Ticket / Booking", s.ticketNo)}
-        ${cell("Declaration", d.declaration || "—")}${cell("HS / Goods", (s.hsCode || "") + " / " + (s.description || ""))}
+        ${cell("IMO / UN", ((s.imoClass || "") + " / " + (s.unNumber || "")).trim() || "—")}${cell("Packer phone", d.phone || "—")}
+        ${cell("Declaration", d.declaration || "—")}${cell("Ticket / Booking", s.ticketNo)}
       </div>
       ${cargoTableHtml(s, "export")}
       ${dg.clause ? `<p class="clause" style="font-weight:700;color:#9a3412">${e(dg.clause)}</p>` : ""}
-      <p class="clause">This container packing certificate is a SmartDoc homologous draft. It is distinct from the packing list and the dangerous goods declaration. Packer, packed date, packing place and packing declaration are shown only when written (${d.packer ? "packer as written" : "packer blank"}; ${d.packedAt ? "date as written" : "date blank"}; ${d.place ? "place as written" : "place blank"}; ${d.declaration ? "declaration as written" : "declaration blank"}). Empty packer is not invented from shipper. Empty packed date is not invented from ETD or fumigation date. Empty packing place is not invented from POL. Empty packing declaration is not invented from DGD technical name or cargo description. Not a signed IMDG packing certificate. 本危险品装箱证明由智单通按货物档案同源生成，与装箱单、危险品申报分开，非正式签章件；装箱人、装箱日期、装箱地点与装箱声明未填不编造，不以发货人、ETD、熏蒸日期、起运港、DGD 技术名称或货描充当。</p>
+      <p class="clause">This container packing certificate is a SmartDoc homologous draft. It is distinct from the packing list and the dangerous goods declaration. Packer, packed date, packing place, packing declaration and packer phone are shown only when written (${d.packer ? "packer as written" : "packer blank"}; ${d.packedAt ? "date as written" : "date blank"}; ${d.place ? "place as written" : "place blank"}; ${d.declaration ? "declaration as written" : "declaration blank"}; ${d.phone ? "phone as written" : "phone blank"}). Empty packer is not invented from shipper. Empty packed date is not invented from ETD or fumigation date. Empty packing place is not invented from POL. Empty packing declaration is not invented from DGD technical name or cargo description. Empty packer phone is not invented from emergency contact. Not a signed IMDG packing certificate. 本危险品装箱证明由智单通按货物档案同源生成，与装箱单、危险品申报分开，非正式签章件；装箱人、装箱日期、装箱地点、装箱声明与装箱人电话未填不编造，不以发货人、ETD、熏蒸日期、起运港、DGD 技术名称、货描或应急电话充当。</p>
       <div class="sign"><div><div class="line">Packer / 装箱人</div></div><div><div class="line">Shipper</div></div><div><div class="line">Date / Place</div></div></div>
     </div>`;
   }
