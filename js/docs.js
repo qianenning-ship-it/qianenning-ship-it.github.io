@@ -412,6 +412,7 @@ table.cargo tfoot td{font-weight:700;background:#f8fafc}
       dest: String((s && s.trnDest) || "").trim(),
       remark: String((s && s.trnRemark) || "").trim(),
       vehicle: String((s && s.trnVehicle) || "").trim(),
+      carrier: String((s && s.trnCarrier) || "").trim(),
     };
   }
 
@@ -444,6 +445,7 @@ table.cargo tfoot td{font-weight:700;background:#f8fafc}
       validThru: String((s && s.iqpValidThru) || "").trim(),
       regNo: String((s && s.iqpRegNo) || "").trim(),
       officer: String((s && s.iqpOfficer) || "").trim(),
+      phone: String((s && s.iqpPhone) || "").trim(),
     };
   }
 
@@ -656,7 +658,7 @@ table.cargo tfoot td{font-weight:700;background:#f8fafc}
   const OWNER_CARRIER = {
     COSU: "cosco", CBHU: "cosco", CSNU: "cosco", CSLU: "cosco", CSGU: "cosco",
     MSCU: "msc", MEDU: "msc", MSDU: "msc", MSMU: "msc", MSNU: "msc", GTIU: "msc", MSBU: "msc", MSPU: "msc", MSYU: "msc", MSGU: "msc", MSVU: "msc", MADU: "msc", MSZU: "msc",
-    MAEU: "maersk", MSKU: "maersk", MRKU: "maersk", MWHU: "maersk", MSWU: "maersk", MRSU: "maersk",
+    MAEU: "maersk", MSKU: "maersk", MRKU: "maersk", MWHU: "maersk", MSWU: "maersk", MRSU: "maersk", MSFU: "maersk", MSAU: "maersk",
     OOCU: "oocl", OOLU: "oocl",
     CMAU: "cma", CGMU: "cma", ECMU: "cma",
     HLCU: "hapag", HLBU: "hapag", HLXU: "hapag", FANU: "hapag",
@@ -1324,11 +1326,11 @@ table.cargo tfoot td{font-weight:700;background:#f8fafc}
         ${cell("POL → POD", (s.pol || "") + " → " + (s.pod || ""))}${cell("Container / Seal", cnText(s))}
         ${cell("Transit port", d.port || "—")}${cell("Entry customs", d.entry || "—")}
         ${cell("Destination customs", d.dest || "—")}${cell("Conveyance", d.vehicle || "—")}
-        ${cell("Ticket / Booking", s.ticketNo)}${cell("HS / Goods", (s.hsCode || "") + " / " + (s.description || ""))}
-        ${cell("Remarks", d.remark || "—")}${cell("Packages / Weight", (s.packages || "") + " / " + (s.grossWeight || ""))}
+        ${cell("Transit carrier", d.carrier || "—")}${cell("Ticket / Booking", s.ticketNo)}
+        ${cell("HS / Goods", (s.hsCode || "") + " / " + (s.description || ""))}${cell("Remarks", d.remark || "—")}
       </div>
       ${cargoTableHtml(s, "export")}
-      <p class="clause">This customs transit declaration is a SmartDoc homologous draft. It is distinct from the import declaration and the bonded processing inventory. Customs seal no., transit port, entry customs, destination customs, remarks and conveyance are shown only when written (${d.sealNo ? "seal as written" : "seal blank"}; ${d.port ? "port as written" : "port blank"}; ${d.entry ? "entry as written" : "entry blank"}; ${d.dest ? "dest as written" : "dest blank"}; ${d.remark ? "remarks as written" : "remarks blank"}; ${d.vehicle ? "conveyance as written" : "conveyance blank"}). Empty customs seal no. is not invented from container seal, container no. or ticket. Empty transit port is not invented from POL, POD, release district or NCL declaration customs. Empty entry customs is not invented from POD or release district. Empty destination customs is not invented from POL or NCL site. Empty remarks are not invented from SI remarks, cargo description or ETD. Empty conveyance is not invented from vessel name. Not a signed customs transit original. 本转关单由智单通按货物档案同源生成，与进口报关、核注清单分开，非正式关封；关封号、转关口岸、进境地海关、指运地海关、备注与运输工具名称未填不编造，不以铅封、柜号、票号、起运港、目的港、放行关区、核注申报地、补料备注、货描、ETD 或船名充当。</p>
+      <p class="clause">This customs transit declaration is a SmartDoc homologous draft. It is distinct from the import declaration and the bonded processing inventory. Customs seal no., transit port, entry customs, destination customs, remarks, conveyance and transit carrier are shown only when written (${d.sealNo ? "seal as written" : "seal blank"}; ${d.port ? "port as written" : "port blank"}; ${d.entry ? "entry as written" : "entry blank"}; ${d.dest ? "dest as written" : "dest blank"}; ${d.remark ? "remarks as written" : "remarks blank"}; ${d.vehicle ? "conveyance as written" : "conveyance blank"}; ${d.carrier ? "carrier as written" : "carrier blank"}). Empty customs seal no. is not invented from container seal, container no. or ticket. Empty transit port is not invented from POL, POD, release district or NCL declaration customs. Empty entry customs is not invented from POD or release district. Empty destination customs is not invented from POL or NCL site. Empty remarks are not invented from SI remarks, cargo description or ETD. Empty conveyance is not invented from vessel name. Empty transit carrier is not invented from B/L carrier template name. Not a signed customs transit original. 本转关单由智单通按货物档案同源生成，与进口报关、核注清单分开，非正式关封；关封号、转关口岸、进境地海关、指运地海关、备注、运输工具名称与承运人名称未填不编造，不以铅封、柜号、票号、起运港、目的港、放行关区、核注申报地、补料备注、货描、ETD、船名或提单套版名充当。</p>
       <div class="sign"><div><div class="line">Customs / 海关</div></div><div><div class="line">Declarant / 申报人</div></div><div><div class="line">Date / Place</div></div></div>
     </div>`;
   }
@@ -1379,12 +1381,12 @@ table.cargo tfoot td{font-weight:700;background:#f8fafc}
         ${cell("IQP Ref.", d.iqpNo)}${cell("IQ registration no.", d.regNo || "—")}
         ${cell("Principal / 委托人", d.principal || "—")}${cell("IQ agent / 报检单位", d.broker || "—")}
         ${cell("Scope / 报检事项", d.scope || "—")}${cell("Valid thru", d.validThru || "—")}
-        ${cell("IQ officer / 报检员", d.officer || "—")}${cell("Packages / Weight", (s.packages || "") + " / " + (s.grossWeight || ""))}
+        ${cell("IQ officer / 报检员", d.officer || "—")}${cell("IQ contact phone", d.phone || "—")}
         ${cell("POL → POD", (s.pol || "") + " → " + (s.pod || ""))}${cell("Container / Seal", cnText(s))}
         ${cell("Ticket / Booking", s.ticketNo)}${cell("HS / Goods", (s.hsCode || "") + " / " + (s.description || ""))}
       </div>
       ${cargoTableHtml(s, "export")}
-      <p class="clause">This inspection and quarantine agency agreement is a SmartDoc homologous draft. It is distinct from the customs power of attorney. IQ agent, scope, validity, registration no. and officer are shown only when written (${d.broker ? "agent as written" : "agent blank"}; ${d.scope ? "scope as written" : "scope blank"}; ${d.validThru ? "valid as written" : "valid blank"}; ${d.regNo ? "reg as written" : "reg blank"}; ${d.officer ? "officer as written" : "officer blank"}). Empty IQ agent is not invented from customs broker. Empty scope is not invented from POA scope. Empty validity is not invented from POA validity. Empty registration no. is not invented from customs registration no. Empty officer is not invented from dock clerk or customs broker name. Not a signed CIQ agency original. 本委托报检协议由智单通按货物档案同源生成，与报关委托分开，非正式签章件；报检单位、报检事项、有效期、备案号与报检员未填不编造，不以报关行、报关委托事项、报关委托有效期、海关注册编码、码头收货员或报关员充当。</p>
+      <p class="clause">This inspection and quarantine agency agreement is a SmartDoc homologous draft. It is distinct from the customs power of attorney. IQ agent, scope, validity, registration no., officer and contact phone are shown only when written (${d.broker ? "agent as written" : "agent blank"}; ${d.scope ? "scope as written" : "scope blank"}; ${d.validThru ? "valid as written" : "valid blank"}; ${d.regNo ? "reg as written" : "reg blank"}; ${d.officer ? "officer as written" : "officer blank"}; ${d.phone ? "phone as written" : "phone blank"}). Empty IQ agent is not invented from customs broker. Empty scope is not invented from POA scope. Empty validity is not invented from POA validity. Empty registration no. is not invented from customs registration no. Empty officer is not invented from dock clerk or customs broker name. Empty contact phone is not invented from packer phone or emergency contact. Not a signed CIQ agency original. 本委托报检协议由智单通按货物档案同源生成，与报关委托分开，非正式签章件；报检单位、报检事项、有效期、备案号、报检员与报检电话未填不编造，不以报关行、报关委托事项、报关委托有效期、海关注册编码、码头收货员、报关员、装箱人电话或应急电话充当。</p>
       <div class="sign"><div><div class="line">Principal / 委托人</div></div><div><div class="line">IQ agent / 报检单位</div></div><div><div class="line">Date / Place</div></div></div>
     </div>`;
   }
