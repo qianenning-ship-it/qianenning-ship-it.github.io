@@ -526,7 +526,7 @@ async function fillSharebookList() {
           ? highlightShareCode(it.code, q) + ' · ' + highlightShareCode(it.ticketNo, q)
           : highlightShareCode(it.code, q);
         return `<span style="display:inline-flex;align-items:center;gap:4px;margin:0 8px 8px 0;">
-        <button type="button" class="chip" style="margin:0;" onclick="openSharebookCode(${JSON.stringify(it.code)})">${label}${it.encrypted ? ' 🔐' : ''}</button>
+        <button type="button" class="chip" style="margin:0;" onclick="openSharebookCode(${JSON.stringify(it.code)})">${label}${it.damaged ? ' 损坏' : (it.encrypted ? ' 🔐' : '')}</button>
         <button type="button" class="chip" style="margin:0;" onclick="copySharebookCode(${JSON.stringify(it.code)}, event)">复制</button>
         <button type="button" class="chip" style="margin:0;" onclick="removeSharebookCode(${JSON.stringify(it.code)}, event)">删除</button>
       </span>`;
