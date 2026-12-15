@@ -31,8 +31,9 @@
     ncl: "核注清单",
     trt: "检疫处理单",
     wpm: "木质包装声明",
+    trn: "转关单",
   };
-  const DOC_IDS = ["bl", "ams", "export", "isf", "pl", "vgm", "an", "bk", "ci", "co", "ip", "tlx", "swb", "do", "dn", "imp", "eir", "dgd", "so", "si", "dr", "poa", "fum", "phy", "tra", "mf", "hc", "rel", "ncl", "trt", "wpm"];
+  const DOC_IDS = ["bl", "ams", "export", "isf", "pl", "vgm", "an", "bk", "ci", "co", "ip", "tlx", "swb", "do", "dn", "imp", "eir", "dgd", "so", "si", "dr", "poa", "fum", "phy", "tra", "mf", "hc", "rel", "ncl", "trt", "wpm", "trn"];
 
   function pushEvent(list, text) {
     const next = Array.isArray(list) ? list.slice() : [];
