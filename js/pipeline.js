@@ -132,6 +132,8 @@
     { key: "iqcPurpose", label: "货物用途 / Cargo Purpose", required: false },
     { key: "iqpPhone", label: "报检联系电话 / IQ Contact Phone", required: false },
     { key: "trnCarrier", label: "转关承运人 / Transit Carrier", required: false },
+    { key: "feCriterion", label: "Form E 原产地标准 / Form E Origin Criterion", required: false },
+    { key: "hcPurpose", label: "卫生证用途 / Health Certificate Purpose", required: false },
   ];
 
   const ALIASES = {
@@ -159,6 +161,7 @@
     incoterms: ["incoterms", "incoterm", "trade terms", "price term", "贸易条款", "成交方式", "价格条款"],
     originCountry: ["country of origin", "origin country", "origin", "coo", "原产国", "原产地", "产地", "原产国别"],
     originCriterion: ["origin criterion", "origin criteria", "原产地标准", "原产地规则"],
+    feCriterion: ["form e criterion", "form e origin criterion", "asean criterion", "asean origin criterion", "Form E 原产地标准", "东盟产地证标准", "东盟原产地标准"],
     imoClass: ["imo class", "imo", "hazard class", "class no", "危险品类别", "危类", "危品类别"],
     unNumber: ["un number", "un no", "unno", "un code", "联合国编号", "危品编号"],
     packingGroup: ["packing group", "pg", "pack group", "包装等级", "包装类别"],
@@ -222,6 +225,7 @@
     hcPlace: ["health certificate place", "place of sanitary issue", "卫生证签发地", "卫生证地点"],
     hcDate: ["health certificate date", "sanitary date", "卫生证日期", "卫生证签发日期"],
     hcLabNo: ["laboratory no", "lab no", "laboratory number", "lab number", "实验室编号", "卫生证实验室编号", "实验室号"],
+    hcPurpose: ["health certificate purpose", "health intended use", "sanitary purpose", "卫生证用途", "卫生用途"],
     relCustoms: ["customs district", "customs area", "guanqu", "关区", "海关关区"],
     relDeclarant: ["declarant code", "declarant no", "申报人代码", "报关申报人代码"],
     relDate: ["release date", "customs release date", "放行日期", "海关放行日期"],
@@ -651,7 +655,7 @@
       if (m && !/^(no\.?|#|item|hs|marks)$/i.test(m[1].trim())) fields.originCountry = m[1].trim();
     }
     if (!fields.originCriterion) {
-      const m = t.match(/(?:origin criterion|原产地标准|原产地规则)\s*[:：]\s*(WO|WP|PSR|完全获得|实质性改变)/i);
+      const m = t.match(/(?:(?<!form\s*e\s)(?<!asean\s)origin criterion|(?<!Form E )(?<!东盟产地证)(?<!东盟)原产地标准|(?<!Form E )(?<!东盟产地证)原产地规则)\s*[:：]\s*(WO|WP|PSR|完全获得|实质性改变)/i);
       if (m) fields.originCriterion = /完全/.test(m[1]) ? "WO" : /实质/.test(m[1]) ? "WP" : m[1].toUpperCase();
     }
     if (!fields.imoClass) {
@@ -910,6 +914,10 @@
       const m = t.match(/(?:lab(?:oratory)?\s*(?:no|number)|实验室编号|卫生证实验室编号|实验室号)\s*[:：]\s*([^\n]{2,40})/i);
       if (m) fields.hcLabNo = m[1].trim();
     }
+    if (!fields.hcPurpose) {
+      const m = t.match(/(?:health\s*(?:certificate\s*)?(?:purpose|intended\s*use)|sanitary\s*(?:purpose|intended\s*use)|卫生证用途|卫生用途)\s*[:：]\s*([^\n]{2,80})/i);
+      if (m) fields.hcPurpose = m[1].trim();
+    }
     if (!fields.relCustoms) {
       const m = t.match(/(?:customs\s*(?:district|area)|guanqu|海关关区|关区)\s*[:：]\s*([^\n]{2,40})/i);
       if (m) fields.relCustoms = m[1].trim();
@@ -1022,6 +1030,10 @@
       const m = t.match(/(?:form\s*e\s*(?:issuing\s*authority|issuer|chamber)|form\s*e签证机关|东盟产地证签证机关)\s*[:：]\s*([^\n]{2,80})/i);
       if (m) fields.feIssuer = m[1].trim();
     }
+    if (!fields.feCriterion) {
+      const m = t.match(/(?:form\s*e\s*(?:origin\s*)?criterion|asean\s*(?:origin\s*)?criterion|Form E 原产地标准|东盟产地证标准|东盟原产地标准)\s*[:：]\s*(WO|WP|PSR|P|CTH|RVC|完全获得|实质性改变)/i);
+      if (m) fields.feCriterion = /完全/.test(m[1]) ? "WO" : /实质/.test(m[1]) ? "WP" : m[1].toUpperCase();
+    }
     if (!fields.iqcCertNo) {
       const m = t.match(/(?:entry\s*iq\s*certificate\s*no|entry\s*inspection\s*certificate\s*no|入境货物检验检疫证明号|入境检验检疫证号|入境通关单号)\s*[:：]\s*([^\n]{2,40})/i);
       if (m) fields.iqcCertNo = m[1].trim();
@@ -1083,7 +1095,7 @@
       if (m) fields.cpcPhone = m[1].trim();
     }
     if (!fields.iqcPurpose) {
-      const m = t.match(/(?:cargo\s*purpose|intended\s*use|entry\s*cargo\s*purpose|入境货物用途|货物用途)\s*[:：]\s*([^\n]{2,80})/i);
+      const m = t.match(/(?:cargo\s*purpose|(?<!health\s*certificate\s)(?<!sanitary\s)intended\s*use|entry\s*cargo\s*purpose|入境货物用途|(?<!卫生证)货物用途)\s*[:：]\s*([^\n]{2,80})/i);
       if (m) fields.iqcPurpose = m[1].trim();
     }
     if (!fields.iqpPhone) {
@@ -1285,7 +1297,7 @@
       .filter(Boolean);
     const out = [];
     const seen = {};
-    const headerish = /^(no\.?|marks|#|item|description|goods|hs|hts|qty|pkgs|packages|gw|weight|cbm|volume|品名|税号|件数|毛重|净重|体积|装箱单|packing|唛头|嘜头|单价|金额|currency|invoice|原产地|产地证|origin|imo|un no|packing group|危险品|包装等级|税率|折扣|证书号|签证机关|tax|vat|discount|保险|险别|保额|icc|insurer|保费|费率|premium|电放|正本|waybill|sea waybill|delivery order|提货单|被保险人|赔付地|assured|claims payable|debit|费用确认|海运费|杂费|有效期|码头|terminal|滞期|滞箱|demurrage|detention|进口报关|监管方式|贸易方式|设备交接|eir|车队|箱况|进场|出场|箱型|柜型|闪点|危险品申报|dgd|技术名称|装货单|shipping order|截关|补料|装货码头|shipping instruction|码头收据|dock receipt|vgm cutoff|收货员|车牌|报关委托|power of attorney|委托事项|报关行|海关编号|熏蒸|fumigation|处理方式|植物检疫|phytosanitary|植检|药剂|附加声明|电放申请|telex application|舱单预配|cargo manifest|申请人电话|manifest place|卫生证|health certificate|sanitary certificate|放行单|customs release|关区|申报人代码|实验室编号|核注清单|bonded inventory|账册号|核销编号|检疫处理|quarantine treatment|舱单申报人|木质包装|ispm-15|ippc mark|检疫处理单位|转关|关封|transit declaration|指运地|进境地海关|转关运输工具|form e|东盟产地证|入境货物检验检疫|入境检验检疫|entry inspection|委托报检|报检委托|报检备案|报检员|危险品装箱|container packing certificate|装箱人电话|货物用途|报检电话|报检联系电话|转关承运人)/i;
+    const headerish = /^(no\.?|marks|#|item|description|goods|hs|hts|qty|pkgs|packages|gw|weight|cbm|volume|品名|税号|件数|毛重|净重|体积|装箱单|packing|唛头|嘜头|单价|金额|currency|invoice|原产地|产地证|origin|imo|un no|packing group|危险品|包装等级|税率|折扣|证书号|签证机关|tax|vat|discount|保险|险别|保额|icc|insurer|保费|费率|premium|电放|正本|waybill|sea waybill|delivery order|提货单|被保险人|赔付地|assured|claims payable|debit|费用确认|海运费|杂费|有效期|码头|terminal|滞期|滞箱|demurrage|detention|进口报关|监管方式|贸易方式|设备交接|eir|车队|箱况|进场|出场|箱型|柜型|闪点|危险品申报|dgd|技术名称|装货单|shipping order|截关|补料|装货码头|shipping instruction|码头收据|dock receipt|vgm cutoff|收货员|车牌|报关委托|power of attorney|委托事项|报关行|海关编号|熏蒸|fumigation|处理方式|植物检疫|phytosanitary|植检|药剂|附加声明|电放申请|telex application|舱单预配|cargo manifest|申请人电话|manifest place|卫生证|health certificate|sanitary certificate|放行单|customs release|关区|申报人代码|实验室编号|核注清单|bonded inventory|账册号|核销编号|检疫处理|quarantine treatment|舱单申报人|木质包装|ispm-15|ippc mark|检疫处理单位|转关|关封|transit declaration|指运地|进境地海关|转关运输工具|form e|东盟产地证|入境货物检验检疫|入境检验检疫|entry inspection|委托报检|报检委托|报检备案|报检员|危险品装箱|container packing certificate|装箱人电话|货物用途|报检电话|报检联系电话|转关承运人|Form E 原产地标准|东盟产地证标准|卫生证用途)/i;
     rows.forEach((line) => {
       const colon = line.split(/[:：]/);
       if (colon.length >= 2) {

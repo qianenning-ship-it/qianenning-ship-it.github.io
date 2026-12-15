@@ -228,7 +228,12 @@
     const book = readBook();
     const entries = Object.keys(book).map((code) => {
       const e = bookEntry(book[code]);
-      return { code, token: e.token, ticketNo: e.ticketNo || peekTicketFromToken(e.token) };
+      return {
+        code,
+        token: e.token,
+        ticketNo: e.ticketNo || peekTicketFromToken(e.token),
+        damaged: tokenDamaged(e.token),
+      };
     });
     return {
       kind: "smartdoc-sharebook",

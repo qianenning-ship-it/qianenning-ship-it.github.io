@@ -357,6 +357,7 @@ table.cargo tfoot td{font-weight:700;background:#f8fafc}
       place: String((s && s.hcPlace) || "").trim(),
       issuedAt: String((s && s.hcDate) || "").trim(),
       labNo: String((s && s.hcLabNo) || "").trim(),
+      purpose: String((s && s.hcPurpose) || "").trim(),
     };
   }
 
@@ -421,6 +422,7 @@ table.cargo tfoot td{font-weight:700;background:#f8fafc}
       feNo: "FE" + String((s && s.ticketNo) || "").replace(/^SH/, ""),
       certNo: String((s && s.feCertNo) || "").trim(),
       issuer: String((s && s.feIssuer) || "").trim(),
+      criterion: String((s && s.feCriterion) || "").trim(),
     };
   }
 
@@ -658,7 +660,7 @@ table.cargo tfoot td{font-weight:700;background:#f8fafc}
   const OWNER_CARRIER = {
     COSU: "cosco", CBHU: "cosco", CSNU: "cosco", CSLU: "cosco", CSGU: "cosco",
     MSCU: "msc", MEDU: "msc", MSDU: "msc", MSMU: "msc", MSNU: "msc", GTIU: "msc", MSBU: "msc", MSPU: "msc", MSYU: "msc", MSGU: "msc", MSVU: "msc", MADU: "msc", MSZU: "msc",
-    MAEU: "maersk", MSKU: "maersk", MRKU: "maersk", MWHU: "maersk", MSWU: "maersk", MRSU: "maersk", MSFU: "maersk", MSAU: "maersk",
+    MAEU: "maersk", MSKU: "maersk", MRKU: "maersk", MWHU: "maersk", MSWU: "maersk", MRSU: "maersk", MSFU: "maersk", MSAU: "maersk", MNBU: "maersk",
     OOCU: "oocl", OOLU: "oocl",
     CMAU: "cma", CGMU: "cma", ECMU: "cma",
     HLCU: "hapag", HLBU: "hapag", HLXU: "hapag", FANU: "hapag",
@@ -1233,10 +1235,11 @@ table.cargo tfoot td{font-weight:700;background:#f8fafc}
         ${cell("POL → POD", (s.pol || "") + " → " + (s.pod || ""))}${cell("Container / Seal", cnText(s))}
         ${cell("Issuing authority", d.issuer || "—")}${cell("Place of issue", d.place || "—")}
         ${cell("Issue date", d.issuedAt || "—")}${cell("Laboratory No.", d.labNo || "—")}
-        ${cell("HS / Goods", (s.hsCode || "") + " / " + (s.description || ""))}${cell("Packages / Weight", (s.packages || "") + " / " + (s.grossWeight || ""))}
+        ${cell("Intended use", d.purpose || "—")}${cell("HS / Goods", (s.hsCode || "") + " / " + (s.description || ""))}
+        ${cell("Packages / Weight", (s.packages || "") + " / " + (s.grossWeight || ""))}
       </div>
       ${cargoTableHtml(s, "export")}
-      <p class="clause">This health certificate is a SmartDoc homologous draft. Certificate no., issuing authority, place of issue, issue date and laboratory no. are shown only when written (${d.certNo ? "cert as written" : "cert blank"}; ${d.issuer ? "issuer as written" : "issuer blank"}; ${d.place ? "place as written" : "place blank"}; ${d.issuedAt ? "date as written" : "date blank"}; ${d.labNo ? "lab as written" : "lab blank"}). Empty certificate no. is not invented from phytosanitary, fumigation or COO no. Empty issuer is not invented from NPPO, fumigator or COO issuer. Empty place is not invented from POL. Empty date is not invented from phytosanitary date, fumigation date or ETD. Empty laboratory no. is not invented from certificate no. Not a signed sanitary original. 本卫生证由智单通按货物档案同源生成，非正式签章件，证书号、签证机关、签发地、日期与实验室编号未填不编造，不以植检证号、熏蒸证号、产地证号、植检机关、熏蒸单位、起运港、植检日期、熏蒸日期、ETD 或卫生证号充当。</p>
+      <p class="clause">This health certificate is a SmartDoc homologous draft. Certificate no., issuing authority, place of issue, issue date, laboratory no. and intended use are shown only when written (${d.certNo ? "cert as written" : "cert blank"}; ${d.issuer ? "issuer as written" : "issuer blank"}; ${d.place ? "place as written" : "place blank"}; ${d.issuedAt ? "date as written" : "date blank"}; ${d.labNo ? "lab as written" : "lab blank"}; ${d.purpose ? "purpose as written" : "purpose blank"}). Empty certificate no. is not invented from phytosanitary, fumigation or COO no. Empty issuer is not invented from NPPO, fumigator or COO issuer. Empty place is not invented from POL. Empty date is not invented from phytosanitary date, fumigation date or ETD. Empty laboratory no. is not invented from certificate no. Empty intended use is not invented from entry IQ purpose or cargo description. Not a signed sanitary original. 本卫生证由智单通按货物档案同源生成，非正式签章件，证书号、签证机关、签发地、日期、实验室编号与用途未填不编造，不以植检证号、熏蒸证号、产地证号、植检机关、熏蒸单位、起运港、植检日期、熏蒸日期、ETD、卫生证号、入境检验检疫用途或货描充当。</p>
       <div class="sign"><div><div class="line">Issuing authority / 签证机关</div></div><div><div class="line">Inspector</div></div><div><div class="line">Date / Place</div></div></div>
     </div>`;
   }
@@ -1338,18 +1341,17 @@ table.cargo tfoot td{font-weight:700;background:#f8fafc}
   function buildFe(s) {
     const d = feOf(s);
     const origin = originCountryOf(s);
-    const oc = originCriterionOf(s);
     return `<div class="sheet">
       ${head("ASEAN CERTIFICATE OF ORIGIN FORM E / 东盟产地证", "Homologous Form E draft · 与产地证 COO 分开 · 非正式签证", s.ticketNo)}
       <div class="grid2">
         ${cell("Form E Ref.", d.feNo)}${cell("Form E Certificate No.", d.certNo || "—")}
         ${cell("1. Exporter", s.shipper)}${cell("2. Consignee", s.consignee)}
         ${cell("3. Means of transport and route", ((s.vessel || "") + " " + (s.voyage || "")).trim() + " · " + (s.pol || "") + " → " + (s.pod || ""))}${cell("4. Country of origin", origin)}
-        ${cell("5. Origin criterion", oc || "—")}${cell("6. Issuing authority", d.issuer || "—")}
+        ${cell("5. Origin criterion", d.criterion || "—")}${cell("6. Issuing authority", d.issuer || "—")}
         ${cell("7. Marks & Nos.", marksOf(s))}${cell("8. Container / Seal", cnText(s))}
       </div>
       ${cargoTableHtml(s, "co")}
-      <p class="clause">This ASEAN Form E is a SmartDoc homologous draft. It is distinct from the general certificate of origin. Form E certificate no. and issuing authority are shown only when written (${d.certNo ? "cert as written" : "cert blank"}; ${d.issuer ? "issuer as written" : "issuer blank"}). Empty Form E certificate no. is not invented from COO certificate no. or ticket. Empty issuing authority is not invented from COO issuer. Not a signed Form E original. 本东盟产地证 Form E 由智单通按货物档案同源生成，与产地证分开，非正式签证件；Form E 证书号与签证机关未填不编造，不以产地证号、票号或产地证签证机关充当。</p>
+      <p class="clause">This ASEAN Form E is a SmartDoc homologous draft. It is distinct from the general certificate of origin. Form E certificate no., issuing authority and origin criterion are shown only when written (${d.certNo ? "cert as written" : "cert blank"}; ${d.issuer ? "issuer as written" : "issuer blank"}; ${d.criterion ? "criterion as written" : "criterion blank"}). Empty Form E certificate no. is not invented from COO certificate no. or ticket. Empty issuing authority is not invented from COO issuer. Empty Form E origin criterion is not invented from COO origin criterion. Not a signed Form E original. 本东盟产地证 Form E 由智单通按货物档案同源生成，与产地证分开，非正式签证件；Form E 证书号、签证机关与原产地标准未填不编造，不以产地证号、票号、产地证签证机关或产地证原产地标准充当。</p>
       <div class="sign"><div><div class="line">Exporter</div></div><div><div class="line">${e(d.issuer || "Competent authority")}</div></div><div><div class="line">Date / Place</div></div></div>
     </div>`;
   }
