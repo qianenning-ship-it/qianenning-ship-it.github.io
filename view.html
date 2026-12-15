@@ -525,8 +525,11 @@ async function fillSharebookList() {
         const label = it.ticketNo
           ? highlightShareCode(it.code, q) + ' · ' + highlightShareCode(it.ticketNo, q)
           : highlightShareCode(it.code, q);
+        const openBtn = it.damaged
+          ? `<button type="button" class="chip" style="margin:0;opacity:.7;cursor:not-allowed" disabled title="令牌已损坏">${label} 损坏</button>`
+          : `<button type="button" class="chip" style="margin:0;" onclick="openSharebookCode(${JSON.stringify(it.code)})">${label}${it.encrypted ? ' 🔐' : ''}</button>`;
         return `<span style="display:inline-flex;align-items:center;gap:4px;margin:0 8px 8px 0;">
-        <button type="button" class="chip" style="margin:0;" onclick="openSharebookCode(${JSON.stringify(it.code)})">${label}${it.damaged ? ' 损坏' : (it.encrypted ? ' 🔐' : '')}</button>
+        ${openBtn}
         <button type="button" class="chip" style="margin:0;" onclick="copySharebookCode(${JSON.stringify(it.code)}, event)">复制</button>
         <button type="button" class="chip" style="margin:0;" onclick="removeSharebookCode(${JSON.stringify(it.code)}, event)">删除</button>
       </span>`;
@@ -552,6 +555,13 @@ async function fillSharebookList() {
 }
 
 function openSharebookCode(code) {
+  const items = (window.SmartShare && SmartShare.listBook) ? SmartShare.listBook() : [];
+  const hit = items.filter((it) => String(it.code || '') === String(code || ''))[0];
+  if (hit && hit.damaged) {
+    const hint = sharebookStatusEl();
+    if (hint) hint.textContent = '令牌已损坏';
+    return;
+  }
   const paste = document.getElementById('pasteToken');
   if (paste) paste.value = code;
   const pass = ((document.getElementById('pastePass') || {}).value || (document.getElementById('sd2Pass') || {}).value || window._viewPass || '').trim();
