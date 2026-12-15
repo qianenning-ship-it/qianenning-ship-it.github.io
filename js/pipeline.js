@@ -123,6 +123,11 @@
     { key: "iqpScope", label: "报检委托事项 / IQ Agency Scope", required: false },
     { key: "iqpValidThru", label: "报检委托有效期 / IQ Agency Valid Thru", required: false },
     { key: "iqpRegNo", label: "报检备案号 / IQ Registration No.", required: false },
+    { key: "iqpOfficer", label: "报检员 / IQ Officer", required: false },
+    { key: "cpcPacker", label: "装箱人 / Container Packer", required: false },
+    { key: "cpcPackedAt", label: "装箱日期 / Packed Date", required: false },
+    { key: "cpcPlace", label: "装箱地点 / Packing Place", required: false },
+    { key: "cpcDecl", label: "装箱声明 / Packing Declaration", required: false },
   ];
 
   const ALIASES = {
@@ -250,6 +255,11 @@
     iqpScope: ["iq agency scope", "inspection agency scope", "报检委托事项", "报检事项"],
     iqpValidThru: ["iq agency valid thru", "iq poa expiry", "报检委托有效期", "报检有效期"],
     iqpRegNo: ["iq registration no", "ciq registration no", "报检备案号", "报检登记号"],
+    iqpOfficer: ["iq officer", "ciq officer", "inspection officer name", "报检员", "报检员姓名"],
+    cpcPacker: ["container packer", "dg packer", "packing certificate packer", "危险品装箱人", "装箱证明装箱人"],
+    cpcPackedAt: ["container packed date", "dg packed date", "packing certificate date", "危险品装箱日期", "装箱证明日期"],
+    cpcPlace: ["container packing place", "dg packing place", "危险品装箱地点", "装箱证明地点"],
+    cpcDecl: ["container packing declaration", "dg packing declaration", "危险品装箱声明", "装箱证明声明"],
     unitPrice: ["unit price", "unitprice", "price", "单价", "unprice"],
     amount: ["amount", "amt", "value", "total amount", "金额", "总价", "货值"],
   };
@@ -1040,6 +1050,26 @@
       const m = t.match(/(?:iq\s*registration\s*no|ciq\s*registration\s*no|报检备案号|报检登记号)\s*[:：]\s*([^\n]{2,40})/i);
       if (m) fields.iqpRegNo = m[1].trim();
     }
+    if (!fields.iqpOfficer) {
+      const m = t.match(/(?:iq\s*officer|ciq\s*officer|inspection\s*officer\s*name|报检员姓名|报检员)\s*[:：]\s*([^\n]{2,40})/i);
+      if (m) fields.iqpOfficer = m[1].trim();
+    }
+    if (!fields.cpcPacker) {
+      const m = t.match(/(?:container\s*packer|dg\s*packer|packing\s*certificate\s*packer|危险品装箱人|装箱证明装箱人)\s*[:：]\s*([^\n]{2,80})/i);
+      if (m) fields.cpcPacker = m[1].trim();
+    }
+    if (!fields.cpcPackedAt) {
+      const m = t.match(/(?:container\s*packed\s*date|dg\s*packed\s*date|packing\s*certificate\s*date|危险品装箱日期|装箱证明日期)\s*[:：]\s*([^\n]{2,40})/i);
+      if (m) fields.cpcPackedAt = m[1].trim();
+    }
+    if (!fields.cpcPlace) {
+      const m = t.match(/(?:container\s*packing\s*place|dg\s*packing\s*place|危险品装箱地点|装箱证明地点)\s*[:：]\s*([^\n]{2,80})/i);
+      if (m) fields.cpcPlace = m[1].trim();
+    }
+    if (!fields.cpcDecl) {
+      const m = t.match(/(?:container\s*packing\s*declaration|dg\s*packing\s*declaration|危险品装箱声明|装箱证明声明)\s*[:：]\s*([^\n]{2,160})/i);
+      if (m) fields.cpcDecl = m[1].trim();
+    }
     harvestAllContainers(t, fields);
   }
 
@@ -1231,7 +1261,7 @@
       .filter(Boolean);
     const out = [];
     const seen = {};
-    const headerish = /^(no\.?|marks|#|item|description|goods|hs|hts|qty|pkgs|packages|gw|weight|cbm|volume|品名|税号|件数|毛重|净重|体积|装箱单|packing|唛头|嘜头|单价|金额|currency|invoice|原产地|产地证|origin|imo|un no|packing group|危险品|包装等级|税率|折扣|证书号|签证机关|tax|vat|discount|保险|险别|保额|icc|insurer|保费|费率|premium|电放|正本|waybill|sea waybill|delivery order|提货单|被保险人|赔付地|assured|claims payable|debit|费用确认|海运费|杂费|有效期|码头|terminal|滞期|滞箱|demurrage|detention|进口报关|监管方式|贸易方式|设备交接|eir|车队|箱况|进场|出场|箱型|柜型|闪点|危险品申报|dgd|技术名称|装货单|shipping order|截关|补料|装货码头|shipping instruction|码头收据|dock receipt|vgm cutoff|收货员|车牌|报关委托|power of attorney|委托事项|报关行|海关编号|熏蒸|fumigation|处理方式|植物检疫|phytosanitary|植检|药剂|附加声明|电放申请|telex application|舱单预配|cargo manifest|申请人电话|manifest place|卫生证|health certificate|sanitary certificate|放行单|customs release|关区|申报人代码|实验室编号|核注清单|bonded inventory|账册号|核销编号|检疫处理|quarantine treatment|舱单申报人|木质包装|ispm-15|ippc mark|检疫处理单位|转关|关封|transit declaration|指运地|进境地海关|转关运输工具|form e|东盟产地证|入境货物检验检疫|入境检验检疫|entry inspection|委托报检|报检委托|报检备案)/i;
+    const headerish = /^(no\.?|marks|#|item|description|goods|hs|hts|qty|pkgs|packages|gw|weight|cbm|volume|品名|税号|件数|毛重|净重|体积|装箱单|packing|唛头|嘜头|单价|金额|currency|invoice|原产地|产地证|origin|imo|un no|packing group|危险品|包装等级|税率|折扣|证书号|签证机关|tax|vat|discount|保险|险别|保额|icc|insurer|保费|费率|premium|电放|正本|waybill|sea waybill|delivery order|提货单|被保险人|赔付地|assured|claims payable|debit|费用确认|海运费|杂费|有效期|码头|terminal|滞期|滞箱|demurrage|detention|进口报关|监管方式|贸易方式|设备交接|eir|车队|箱况|进场|出场|箱型|柜型|闪点|危险品申报|dgd|技术名称|装货单|shipping order|截关|补料|装货码头|shipping instruction|码头收据|dock receipt|vgm cutoff|收货员|车牌|报关委托|power of attorney|委托事项|报关行|海关编号|熏蒸|fumigation|处理方式|植物检疫|phytosanitary|植检|药剂|附加声明|电放申请|telex application|舱单预配|cargo manifest|申请人电话|manifest place|卫生证|health certificate|sanitary certificate|放行单|customs release|关区|申报人代码|实验室编号|核注清单|bonded inventory|账册号|核销编号|检疫处理|quarantine treatment|舱单申报人|木质包装|ispm-15|ippc mark|检疫处理单位|转关|关封|transit declaration|指运地|进境地海关|转关运输工具|form e|东盟产地证|入境货物检验检疫|入境检验检疫|entry inspection|委托报检|报检委托|报检备案|报检员|危险品装箱|container packing certificate)/i;
     rows.forEach((line) => {
       const colon = line.split(/[:：]/);
       if (colon.length >= 2) {

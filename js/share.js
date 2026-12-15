@@ -284,8 +284,19 @@
     const compact = raw.replace(/\s+/g, "");
     let token = raw;
     const found = lookupBook(raw) || (compact !== raw ? lookupBook(compact) : null);
-    if (found && found.token) token = found.token;
-    else if (looksShortCode(raw) && compact.indexOf("SD1.") !== 0 && compact.indexOf("SD2.") !== 0) {
+    if (found) {
+      token = String((found && found.token) || "").trim();
+      if (!token || (token.indexOf("SD1.") !== 0 && token.indexOf("SD2.") !== 0)) {
+        const err = new Error("令牌已损坏");
+        err.code = "DAMAGED_TOKEN";
+        throw err;
+      }
+      if (token.indexOf("SD2.") === 0 && !inspectSd2(token).ok) {
+        const err = new Error("令牌已损坏");
+        err.code = "DAMAGED_TOKEN";
+        throw err;
+      }
+    } else if (looksShortCode(raw) && compact.indexOf("SD1.") !== 0 && compact.indexOf("SD2.") !== 0) {
       const err = new Error("短码未登记");
       err.code = "UNKNOWN_SHORT_CODE";
       throw err;
