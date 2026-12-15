@@ -33,8 +33,9 @@
     wpm: "木质包装声明",
     trn: "转关单",
     fe: "东盟产地证 Form E",
+    iqc: "入境货物检验检疫证明",
   };
-  const DOC_IDS = ["bl", "ams", "export", "isf", "pl", "vgm", "an", "bk", "ci", "co", "ip", "tlx", "swb", "do", "dn", "imp", "eir", "dgd", "so", "si", "dr", "poa", "fum", "phy", "tra", "mf", "hc", "rel", "ncl", "trt", "wpm", "trn", "fe"];
+  const DOC_IDS = ["bl", "ams", "export", "isf", "pl", "vgm", "an", "bk", "ci", "co", "ip", "tlx", "swb", "do", "dn", "imp", "eir", "dgd", "so", "si", "dr", "poa", "fum", "phy", "tra", "mf", "hc", "rel", "ncl", "trt", "wpm", "trn", "fe", "iqc"];
 
   function pushEvent(list, text) {
     const next = Array.isArray(list) ? list.slice() : [];

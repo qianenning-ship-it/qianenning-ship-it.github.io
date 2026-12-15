@@ -259,15 +259,19 @@
     if (book[raw]) return bookEntry(book[raw]);
     const up = String(raw || "").toUpperCase();
     if (book[up]) return bookEntry(book[up]);
+    const compact = up.replace(/\s+/g, "");
+    if (compact && book[compact]) return bookEntry(book[compact]);
     const keys = Object.keys(book);
     for (let i = 0; i < keys.length; i++) {
-      if (String(keys[i]).toUpperCase() === up) return bookEntry(book[keys[i]]);
+      const k = String(keys[i]).toUpperCase();
+      if (k === up || k === compact) return bookEntry(book[keys[i]]);
     }
     return null;
   }
 
   function looksShortCode(raw) {
-    return /^[A-Z0-9]{2}-[A-Z0-9]{6}$/i.test(String(raw || "").trim());
+    const compact = String(raw || "").replace(/\s+/g, "").toUpperCase();
+    return /^[A-Z0-9]{2}-[A-Z0-9]{6}$/.test(compact);
   }
 
   function extractToken(input) {
@@ -277,10 +281,11 @@
       err.code = "EMPTY_TOKEN";
       throw err;
     }
+    const compact = raw.replace(/\s+/g, "");
     let token = raw;
-    const found = lookupBook(raw);
+    const found = lookupBook(raw) || (compact !== raw ? lookupBook(compact) : null);
     if (found && found.token) token = found.token;
-    else if (looksShortCode(raw) && raw.indexOf("SD1.") !== 0 && raw.indexOf("SD2.") !== 0) {
+    else if (looksShortCode(raw) && compact.indexOf("SD1.") !== 0 && compact.indexOf("SD2.") !== 0) {
       const err = new Error("短码未登记");
       err.code = "UNKNOWN_SHORT_CODE";
       throw err;

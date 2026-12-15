@@ -419,6 +419,17 @@ table.cargo tfoot td{font-weight:700;background:#f8fafc}
     return {
       feNo: "FE" + String((s && s.ticketNo) || "").replace(/^SH/, ""),
       certNo: String((s && s.feCertNo) || "").trim(),
+      issuer: String((s && s.feIssuer) || "").trim(),
+    };
+  }
+
+  function iqcOf(s) {
+    return {
+      iqcNo: "IQC" + String((s && s.ticketNo) || "").replace(/^SH/, ""),
+      certNo: String((s && s.iqcCertNo) || "").trim(),
+      issuer: String((s && s.iqcIssuer) || "").trim(),
+      place: String((s && s.iqcPlace) || "").trim(),
+      issuedAt: String((s && s.iqcDate) || "").trim(),
     };
   }
 
@@ -619,7 +630,7 @@ table.cargo tfoot td{font-weight:700;background:#f8fafc}
 
   const OWNER_CARRIER = {
     COSU: "cosco", CBHU: "cosco", CSNU: "cosco", CSLU: "cosco", CSGU: "cosco",
-    MSCU: "msc", MEDU: "msc", MSDU: "msc", MSMU: "msc", MSNU: "msc", GTIU: "msc", MSBU: "msc",
+    MSCU: "msc", MEDU: "msc", MSDU: "msc", MSMU: "msc", MSNU: "msc", GTIU: "msc", MSBU: "msc", MSPU: "msc", MSYU: "msc",
     MAEU: "maersk", MSKU: "maersk", MRKU: "maersk", MWHU: "maersk",
     OOCU: "oocl", OOLU: "oocl",
     CMAU: "cma", CGMU: "cma", ECMU: "cma",
@@ -1307,12 +1318,30 @@ table.cargo tfoot td{font-weight:700;background:#f8fafc}
         ${cell("Form E Ref.", d.feNo)}${cell("Form E Certificate No.", d.certNo || "—")}
         ${cell("1. Exporter", s.shipper)}${cell("2. Consignee", s.consignee)}
         ${cell("3. Means of transport and route", ((s.vessel || "") + " " + (s.voyage || "")).trim() + " · " + (s.pol || "") + " → " + (s.pod || ""))}${cell("4. Country of origin", origin)}
-        ${cell("5. Origin criterion", oc || "—")}${cell("6. Invoice / Ticket", "INV" + String(s.ticketNo || "").replace(/^SH/, "") + " / " + (s.ticketNo || ""))}
+        ${cell("5. Origin criterion", oc || "—")}${cell("6. Issuing authority", d.issuer || "—")}
         ${cell("7. Marks & Nos.", marksOf(s))}${cell("8. Container / Seal", cnText(s))}
       </div>
       ${cargoTableHtml(s, "co")}
-      <p class="clause">This ASEAN Form E is a SmartDoc homologous draft. It is distinct from the general certificate of origin. Form E certificate no. is shown only when written (${d.certNo ? "cert as written" : "cert blank"}). Empty Form E certificate no. is not invented from COO certificate no. or ticket. Issuing authority is left blank this round and is not invented from COO issuer. Not a signed Form E original. 本东盟产地证 Form E 由智单通按货物档案同源生成，与产地证分开，非正式签证件；Form E 证书号未填不编造，不以产地证号或票号充当。</p>
-      <div class="sign"><div><div class="line">Exporter</div></div><div><div class="line">Competent authority</div></div><div><div class="line">Date / Place</div></div></div>
+      <p class="clause">This ASEAN Form E is a SmartDoc homologous draft. It is distinct from the general certificate of origin. Form E certificate no. and issuing authority are shown only when written (${d.certNo ? "cert as written" : "cert blank"}; ${d.issuer ? "issuer as written" : "issuer blank"}). Empty Form E certificate no. is not invented from COO certificate no. or ticket. Empty issuing authority is not invented from COO issuer. Not a signed Form E original. 本东盟产地证 Form E 由智单通按货物档案同源生成，与产地证分开，非正式签证件；Form E 证书号与签证机关未填不编造，不以产地证号、票号或产地证签证机关充当。</p>
+      <div class="sign"><div><div class="line">Exporter</div></div><div><div class="line">${e(d.issuer || "Competent authority")}</div></div><div><div class="line">Date / Place</div></div></div>
+    </div>`;
+  }
+
+  function buildIqc(s) {
+    const d = iqcOf(s);
+    return `<div class="sheet">
+      ${head("ENTRY INSPECTION AND QUARANTINE CERTIFICATE / 入境货物检验检疫证明", "Homologous entry IQ draft · 与植检证 / 卫生证 / 检疫处理单分开 · 非正式签章件", s.ticketNo)}
+      <div class="grid2">
+        ${cell("IQC Ref.", d.iqcNo)}${cell("Certificate No.", d.certNo || "—")}
+        ${cell("Shipper / Exporter", s.shipper)}${cell("Consignee", s.consignee)}
+        ${cell("POL → POD", (s.pol || "") + " → " + (s.pod || ""))}${cell("Container / Seal", cnText(s))}
+        ${cell("Issuing authority", d.issuer || "—")}${cell("Place of inspection", d.place || "—")}
+        ${cell("Inspection date", d.issuedAt || "—")}${cell("Ticket / Booking", s.ticketNo)}
+        ${cell("HS / Goods", (s.hsCode || "") + " / " + (s.description || ""))}${cell("Packages / Weight", (s.packages || "") + " / " + (s.grossWeight || ""))}
+      </div>
+      ${cargoTableHtml(s, "export")}
+      <p class="clause">This entry inspection and quarantine certificate is a SmartDoc homologous draft. It is distinct from the phytosanitary certificate, health certificate and quarantine treatment certificate. Certificate no., issuing authority, place and date are shown only when written (${d.certNo ? "cert as written" : "cert blank"}; ${d.issuer ? "issuer as written" : "issuer blank"}; ${d.place ? "place as written" : "place blank"}; ${d.issuedAt ? "date as written" : "date blank"}). Empty certificate no. is not invented from phytosanitary, health, fumigation or COO no. Empty issuer is not invented from NPPO, sanitary authority or fumigator. Empty place is not invented from phytosanitary place, health place or POL. Empty date is not invented from phytosanitary date, health date, fumigation date or ETD. Not a signed CIQ original. 本入境货物检验检疫证明由智单通按货物档案同源生成，与植检证、卫生证、检疫处理单分开，非正式签章件；证号、签证机关、地点与日期未填不编造，不以植检证号、卫生证号、熏蒸证号、产地证号、植检机关、卫生机关、熏蒸单位、起运港或 ETD 充当。</p>
+      <div class="sign"><div><div class="line">CIQ / 检验检疫</div></div><div><div class="line">Inspector</div></div><div><div class="line">Date / Place</div></div></div>
     </div>`;
   }
 
@@ -1409,6 +1438,7 @@ table.cargo tfoot td{font-weight:700;background:#f8fafc}
     if (type === "wpm") return buildWpm(s);
     if (type === "trn") return buildTrn(s);
     if (type === "fe") return buildFe(s);
+    if (type === "iqc") return buildIqc(s);
     if (type === "imp") {
       const regime = String(s.supervisionMode || "").trim();
       const deal = String(s.incoterms || "").trim();
@@ -1472,7 +1502,7 @@ table.cargo tfoot td{font-weight:700;background:#f8fafc}
     return `<div class="sheet"><p class="clause">未知单证类型 ${e(type)}</p></div>`;
   }
 
-  const TITLES = { bl: "B/L", ams: "AMS", export: "EXPORT", isf: "ISF", pl: "PACKING", vgm: "VGM", an: "ARRIVAL", bk: "BOOKING", ci: "INVOICE", co: "COO", ip: "POLICY", tlx: "TELEX", swb: "WAYBILL", do: "D/O", dn: "DEBIT", imp: "IMPORT", eir: "EIR", dgd: "DGD", so: "S/O", si: "SI", dr: "D/R", poa: "POA", fum: "FUM", phy: "PHYTO", tra: "TRA", mf: "MANIFEST", hc: "HEALTH", rel: "RELEASE", ncl: "NCL", trt: "TREAT", wpm: "WPM", trn: "TRANSIT", fe: "FORM E" };
+  const TITLES = { bl: "B/L", ams: "AMS", export: "EXPORT", isf: "ISF", pl: "PACKING", vgm: "VGM", an: "ARRIVAL", bk: "BOOKING", ci: "INVOICE", co: "COO", ip: "POLICY", tlx: "TELEX", swb: "WAYBILL", do: "D/O", dn: "DEBIT", imp: "IMPORT", eir: "EIR", dgd: "DGD", so: "S/O", si: "SI", dr: "D/R", poa: "POA", fum: "FUM", phy: "PHYTO", tra: "TRA", mf: "MANIFEST", hc: "HEALTH", rel: "RELEASE", ncl: "NCL", trt: "TREAT", wpm: "WPM", trn: "TRANSIT", fe: "FORM E", iqc: "IQC" };
 
   function stampHtml(opts, s) {
     opts = opts || {};
@@ -1509,7 +1539,7 @@ table.cargo tfoot td{font-weight:700;background:#f8fafc}
   }
 
   function checkReport(shipment, rows, selected, summary) {
-    const labels = { bl: "B/L", ams: "AMS", export: "报关单", isf: "ISF", pl: "装箱单", vgm: "VGM", an: "到货通知", bk: "订舱确认", ci: "商业发票", co: "产地证", ip: "保险单", tlx: "电放保函", swb: "海运单", do: "提货单", dn: "费用确认", imp: "进口报关", eir: "设备交接", dgd: "危险品申报", so: "装货单", si: "补料", dr: "码头收据", poa: "报关委托", fum: "熏蒸证", phy: "植物检疫证", tra: "电放申请", mf: "舱单预配", hc: "卫生证", rel: "放行单", ncl: "核注清单", trt: "检疫处理单", wpm: "木质包装声明", trn: "转关单", fe: "Form E" };
+    const labels = { bl: "B/L", ams: "AMS", export: "报关单", isf: "ISF", pl: "装箱单", vgm: "VGM", an: "到货通知", bk: "订舱确认", ci: "商业发票", co: "产地证", ip: "保险单", tlx: "电放保函", swb: "海运单", do: "提货单", dn: "费用确认", imp: "进口报关", eir: "设备交接", dgd: "危险品申报", so: "装货单", si: "补料", dr: "码头收据", poa: "报关委托", fum: "熏蒸证", phy: "植物检疫证", tra: "电放申请", mf: "舱单预配", hc: "卫生证", rel: "放行单", ncl: "核注清单", trt: "检疫处理单", wpm: "木质包装声明", trn: "转关单", fe: "Form E", iqc: "入境检验检疫证明" };
     const body = (rows || [])
       .map((row) => {
         const cells = selected.map((d) => `<td>${e(row[d] || "")}</td>`).join("");
@@ -1525,5 +1555,5 @@ table.cargo tfoot td{font-weight:700;background:#f8fafc}
       </div></body></html>`;
   }
 
-  w.SmartDocs = { build, wrap, print, checkReport, CSS, cssFor, CARRIERS, PRINT_PAGE, carrierName, vgmOf, vgmList, etaOf, TITLES, stampHtml, ownerCode, carrierFromOwner, OWNER_CARRIER, marksOf, containersOf, cnText, invoiceOf, originCountryOf, originCriterionOf, dgOf, anEml, coCertOf, coIssuerOf, insuranceOf, tlxOf, doOf, debitOf, eirOf, dgdOf, soOf, siOf, drOf, poaOf, fumOf, phyOf, traOf, mfOf, hcOf, relOf, nclOf, trtOf, wpmOf, trnOf, feOf };
+  w.SmartDocs = { build, wrap, print, checkReport, CSS, cssFor, CARRIERS, PRINT_PAGE, carrierName, vgmOf, vgmList, etaOf, TITLES, stampHtml, ownerCode, carrierFromOwner, OWNER_CARRIER, marksOf, containersOf, cnText, invoiceOf, originCountryOf, originCriterionOf, dgOf, anEml, coCertOf, coIssuerOf, insuranceOf, tlxOf, doOf, debitOf, eirOf, dgdOf, soOf, siOf, drOf, poaOf, fumOf, phyOf, traOf, mfOf, hcOf, relOf, nclOf, trtOf, wpmOf, trnOf, feOf, iqcOf };
 })(window);

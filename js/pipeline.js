@@ -113,6 +113,11 @@
     { key: "trnRemark", label: "转关备注 / Transit Remarks", required: false },
     { key: "trnVehicle", label: "转关运输工具 / Transit Conveyance", required: false },
     { key: "feCertNo", label: "Form E 证书号 / Form E Certificate No.", required: false },
+    { key: "feIssuer", label: "Form E 签证机关 / Form E Issuing Authority", required: false },
+    { key: "iqcCertNo", label: "入境检验检疫证号 / Entry IQ Certificate No.", required: false },
+    { key: "iqcIssuer", label: "入境检验检疫机关 / Entry IQ Authority", required: false },
+    { key: "iqcPlace", label: "入境检验检疫地点 / Entry IQ Place", required: false },
+    { key: "iqcDate", label: "入境检验检疫日期 / Entry IQ Date", required: false },
   ];
 
   const ALIASES = {
@@ -230,6 +235,11 @@
     trnRemark: ["transit remarks", "transit remark", "trn remarks", "转关备注", "转关说明"],
     trnVehicle: ["transit vehicle", "transit conveyance", "transit transport", "转关运输工具", "转关运输工具名称"],
     feCertNo: ["form e no", "form e number", "form e certificate no", "asean form e no", "东盟产地证号", "form e证书号", "form e证号"],
+    feIssuer: ["form e issuer", "form e issuing authority", "form e chamber", "form e签证机关", "东盟产地证签证机关"],
+    iqcCertNo: ["entry iq certificate no", "entry inspection certificate no", "入境货物检验检疫证明号", "入境检验检疫证号", "入境通关单号"],
+    iqcIssuer: ["entry iq authority", "entry inspection authority", "入境检验检疫机关", "入境检验检疫机构"],
+    iqcPlace: ["entry iq place", "entry inspection place", "入境检验检疫地点", "入境检验地点"],
+    iqcDate: ["entry iq date", "entry inspection date", "入境检验检疫日期", "入境检验日期"],
     unitPrice: ["unit price", "unitprice", "price", "单价", "unprice"],
     amount: ["amount", "amt", "value", "total amount", "金额", "总价", "货值"],
   };
@@ -980,6 +990,26 @@
       const m = t.match(/(?:form\s*e\s*(?:certificate\s*)?(?:no|number)|asean\s*form\s*e\s*no|东盟产地证号|form\s*e证书号|form\s*e证号)\s*[:：]\s*([^\n]{2,40})/i);
       if (m) fields.feCertNo = m[1].trim();
     }
+    if (!fields.feIssuer) {
+      const m = t.match(/(?:form\s*e\s*(?:issuing\s*authority|issuer|chamber)|form\s*e签证机关|东盟产地证签证机关)\s*[:：]\s*([^\n]{2,80})/i);
+      if (m) fields.feIssuer = m[1].trim();
+    }
+    if (!fields.iqcCertNo) {
+      const m = t.match(/(?:entry\s*iq\s*certificate\s*no|entry\s*inspection\s*certificate\s*no|入境货物检验检疫证明号|入境检验检疫证号|入境通关单号)\s*[:：]\s*([^\n]{2,40})/i);
+      if (m) fields.iqcCertNo = m[1].trim();
+    }
+    if (!fields.iqcIssuer) {
+      const m = t.match(/(?:entry\s*iq\s*authority|entry\s*inspection\s*authority|入境检验检疫机关|入境检验检疫机构)\s*[:：]\s*([^\n]{2,80})/i);
+      if (m) fields.iqcIssuer = m[1].trim();
+    }
+    if (!fields.iqcPlace) {
+      const m = t.match(/(?:entry\s*iq\s*place|entry\s*inspection\s*place|入境检验检疫地点|入境检验地点)\s*[:：]\s*([^\n]{2,80})/i);
+      if (m) fields.iqcPlace = m[1].trim();
+    }
+    if (!fields.iqcDate) {
+      const m = t.match(/(?:entry\s*iq\s*date|entry\s*inspection\s*date|入境检验检疫日期|入境检验日期)\s*[:：]\s*([^\n]{2,40})/i);
+      if (m) fields.iqcDate = m[1].trim();
+    }
     harvestAllContainers(t, fields);
   }
 
@@ -1171,7 +1201,7 @@
       .filter(Boolean);
     const out = [];
     const seen = {};
-    const headerish = /^(no\.?|marks|#|item|description|goods|hs|hts|qty|pkgs|packages|gw|weight|cbm|volume|品名|税号|件数|毛重|净重|体积|装箱单|packing|唛头|嘜头|单价|金额|currency|invoice|原产地|产地证|origin|imo|un no|packing group|危险品|包装等级|税率|折扣|证书号|签证机关|tax|vat|discount|保险|险别|保额|icc|insurer|保费|费率|premium|电放|正本|waybill|sea waybill|delivery order|提货单|被保险人|赔付地|assured|claims payable|debit|费用确认|海运费|杂费|有效期|码头|terminal|滞期|滞箱|demurrage|detention|进口报关|监管方式|贸易方式|设备交接|eir|车队|箱况|进场|出场|箱型|柜型|闪点|危险品申报|dgd|技术名称|装货单|shipping order|截关|补料|装货码头|shipping instruction|码头收据|dock receipt|vgm cutoff|收货员|车牌|报关委托|power of attorney|委托事项|报关行|海关编号|熏蒸|fumigation|处理方式|植物检疫|phytosanitary|植检|药剂|附加声明|电放申请|telex application|舱单预配|cargo manifest|申请人电话|manifest place|卫生证|health certificate|sanitary certificate|放行单|customs release|关区|申报人代码|实验室编号|核注清单|bonded inventory|账册号|核销编号|检疫处理|quarantine treatment|舱单申报人|木质包装|ispm-15|ippc mark|检疫处理单位|转关|关封|transit declaration|指运地|进境地海关|转关运输工具|form e|东盟产地证)/i;
+    const headerish = /^(no\.?|marks|#|item|description|goods|hs|hts|qty|pkgs|packages|gw|weight|cbm|volume|品名|税号|件数|毛重|净重|体积|装箱单|packing|唛头|嘜头|单价|金额|currency|invoice|原产地|产地证|origin|imo|un no|packing group|危险品|包装等级|税率|折扣|证书号|签证机关|tax|vat|discount|保险|险别|保额|icc|insurer|保费|费率|premium|电放|正本|waybill|sea waybill|delivery order|提货单|被保险人|赔付地|assured|claims payable|debit|费用确认|海运费|杂费|有效期|码头|terminal|滞期|滞箱|demurrage|detention|进口报关|监管方式|贸易方式|设备交接|eir|车队|箱况|进场|出场|箱型|柜型|闪点|危险品申报|dgd|技术名称|装货单|shipping order|截关|补料|装货码头|shipping instruction|码头收据|dock receipt|vgm cutoff|收货员|车牌|报关委托|power of attorney|委托事项|报关行|海关编号|熏蒸|fumigation|处理方式|植物检疫|phytosanitary|植检|药剂|附加声明|电放申请|telex application|舱单预配|cargo manifest|申请人电话|manifest place|卫生证|health certificate|sanitary certificate|放行单|customs release|关区|申报人代码|实验室编号|核注清单|bonded inventory|账册号|核销编号|检疫处理|quarantine treatment|舱单申报人|木质包装|ispm-15|ippc mark|检疫处理单位|转关|关封|transit declaration|指运地|进境地海关|转关运输工具|form e|东盟产地证|入境货物检验检疫|入境检验检疫|entry inspection)/i;
     rows.forEach((line) => {
       const colon = line.split(/[:：]/);
       if (colon.length >= 2) {
