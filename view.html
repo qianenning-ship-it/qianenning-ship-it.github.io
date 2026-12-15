@@ -52,7 +52,7 @@ table.cargo th{background:#f7faff;font-size:12px;}
       <button class="btn btn-blue" style="height:40px;padding:0 18px;" type="button" onclick="clearSharebook()">🧹 清空本机分享簿</button>
     </div>
     <p style="font-size:13px;color:#7a8699;margin:12px 0 6px;">本机分享簿短码（一点打开，仅本浏览器）</p>
-    <input id="emptySharebookQ" class="paste" style="min-height:42px;" placeholder="搜索本机短码或票号" oninput="onSharebookQuery(this)">
+    <input id="emptySharebookQ" class="paste" style="min-height:42px;" placeholder="搜索本机短码或票号" oninput="onSharebookQuery(this)" onkeydown="onSharebookSearchKey(event)">
     <div id="emptySharebookList"></div>
     <p id="emptySharebookHint" style="font-size:12px;color:#7a8699;margin-top:8px;"></p>
     <p class="err" id="emptyErr"></p>
@@ -136,7 +136,7 @@ function renderPack(pack) {
       </div>
       <p id="sharebookHint" style="font-size:12px;color:#7a8699;margin-top:8px;"></p>
       <p style="font-size:13px;color:#7a8699;margin:12px 0 6px;">本机分享簿短码（一点打开）</p>
-      <input id="packSharebookQ" class="paste" style="min-height:42px;" placeholder="搜索本机短码或票号" value="${escapeHtml(window._sharebookQ || '')}" oninput="onSharebookQuery(this)">
+      <input id="packSharebookQ" class="paste" style="min-height:42px;" placeholder="搜索本机短码或票号" value="${escapeHtml(window._sharebookQ || '')}" oninput="onSharebookQuery(this)" onkeydown="onSharebookSearchKey(event)">
       <div id="packSharebookList"></div>
     </div>`;
   window._viewPack = pack;
@@ -489,6 +489,28 @@ function onSharebookQuery(el) {
   const other = el && el.id === 'packSharebookQ' ? document.getElementById('emptySharebookQ') : document.getElementById('packSharebookQ');
   if (other && other !== el) other.value = window._sharebookQ;
   fillSharebookList();
+}
+
+function onSharebookSearchKey(ev) {
+  if (!ev || ev.key !== 'Enter') return;
+  if (ev.preventDefault) ev.preventDefault();
+  const q = String(window._sharebookQ || '').trim().toUpperCase();
+  if (!q) return;
+  const items = (window.SmartShare && SmartShare.listBook) ? SmartShare.listBook() : [];
+  const hits = items.filter((it) => {
+    const code = String(it.code || '').toUpperCase();
+    const ticket = String(it.ticketNo || '').toUpperCase();
+    return code.indexOf(q) >= 0 || ticket.indexOf(q) >= 0;
+  });
+  const openable = hits.filter((it) => !it.damaged);
+  const hint = sharebookStatusEl();
+  if (openable.length === 1) {
+    openSharebookCode(openable[0].code);
+    return;
+  }
+  if (hits.length && openable.length === 0) {
+    if (hint) hint.textContent = '令牌已损坏';
+  }
 }
 
 function onSharebookPass() {
