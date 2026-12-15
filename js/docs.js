@@ -411,6 +411,14 @@ table.cargo tfoot td{font-weight:700;background:#f8fafc}
       entry: String((s && s.trnEntry) || "").trim(),
       dest: String((s && s.trnDest) || "").trim(),
       remark: String((s && s.trnRemark) || "").trim(),
+      vehicle: String((s && s.trnVehicle) || "").trim(),
+    };
+  }
+
+  function feOf(s) {
+    return {
+      feNo: "FE" + String((s && s.ticketNo) || "").replace(/^SH/, ""),
+      certNo: String((s && s.feCertNo) || "").trim(),
     };
   }
 
@@ -611,7 +619,7 @@ table.cargo tfoot td{font-weight:700;background:#f8fafc}
 
   const OWNER_CARRIER = {
     COSU: "cosco", CBHU: "cosco", CSNU: "cosco", CSLU: "cosco", CSGU: "cosco",
-    MSCU: "msc", MEDU: "msc", MSDU: "msc", MSMU: "msc", MSNU: "msc",
+    MSCU: "msc", MEDU: "msc", MSDU: "msc", MSMU: "msc", MSNU: "msc", GTIU: "msc", MSBU: "msc",
     MAEU: "maersk", MSKU: "maersk", MRKU: "maersk", MWHU: "maersk",
     OOCU: "oocl", OOLU: "oocl",
     CMAU: "cma", CGMU: "cma", ECMU: "cma",
@@ -1279,12 +1287,32 @@ table.cargo tfoot td{font-weight:700;background:#f8fafc}
         ${cell("Shipper / Exporter", s.shipper)}${cell("Consignee", s.consignee)}
         ${cell("POL → POD", (s.pol || "") + " → " + (s.pod || ""))}${cell("Container / Seal", cnText(s))}
         ${cell("Transit port", d.port || "—")}${cell("Entry customs", d.entry || "—")}
-        ${cell("Destination customs", d.dest || "—")}${cell("Ticket / Booking", s.ticketNo)}
-        ${cell("HS / Goods", (s.hsCode || "") + " / " + (s.description || ""))}${cell("Remarks", d.remark || "—")}
+        ${cell("Destination customs", d.dest || "—")}${cell("Conveyance", d.vehicle || "—")}
+        ${cell("Ticket / Booking", s.ticketNo)}${cell("HS / Goods", (s.hsCode || "") + " / " + (s.description || ""))}
+        ${cell("Remarks", d.remark || "—")}${cell("Packages / Weight", (s.packages || "") + " / " + (s.grossWeight || ""))}
       </div>
       ${cargoTableHtml(s, "export")}
-      <p class="clause">This customs transit declaration is a SmartDoc homologous draft. It is distinct from the import declaration and the bonded processing inventory. Customs seal no., transit port, entry customs, destination customs and remarks are shown only when written (${d.sealNo ? "seal as written" : "seal blank"}; ${d.port ? "port as written" : "port blank"}; ${d.entry ? "entry as written" : "entry blank"}; ${d.dest ? "dest as written" : "dest blank"}; ${d.remark ? "remarks as written" : "remarks blank"}). Empty customs seal no. is not invented from container seal, container no. or ticket. Empty transit port is not invented from POL, POD, release district or NCL declaration customs. Empty entry customs is not invented from POD or release district. Empty destination customs is not invented from POL or NCL site. Empty remarks are not invented from SI remarks, cargo description or ETD. Not a signed customs transit original. 本转关单由智单通按货物档案同源生成，与进口报关、核注清单分开，非正式关封；关封号、转关口岸、进境地海关、指运地海关与备注未填不编造，不以铅封、柜号、票号、起运港、目的港、放行关区、核注申报地、补料备注、货描或 ETD 充当。</p>
+      <p class="clause">This customs transit declaration is a SmartDoc homologous draft. It is distinct from the import declaration and the bonded processing inventory. Customs seal no., transit port, entry customs, destination customs, remarks and conveyance are shown only when written (${d.sealNo ? "seal as written" : "seal blank"}; ${d.port ? "port as written" : "port blank"}; ${d.entry ? "entry as written" : "entry blank"}; ${d.dest ? "dest as written" : "dest blank"}; ${d.remark ? "remarks as written" : "remarks blank"}; ${d.vehicle ? "conveyance as written" : "conveyance blank"}). Empty customs seal no. is not invented from container seal, container no. or ticket. Empty transit port is not invented from POL, POD, release district or NCL declaration customs. Empty entry customs is not invented from POD or release district. Empty destination customs is not invented from POL or NCL site. Empty remarks are not invented from SI remarks, cargo description or ETD. Empty conveyance is not invented from vessel name. Not a signed customs transit original. 本转关单由智单通按货物档案同源生成，与进口报关、核注清单分开，非正式关封；关封号、转关口岸、进境地海关、指运地海关、备注与运输工具名称未填不编造，不以铅封、柜号、票号、起运港、目的港、放行关区、核注申报地、补料备注、货描、ETD 或船名充当。</p>
       <div class="sign"><div><div class="line">Customs / 海关</div></div><div><div class="line">Declarant / 申报人</div></div><div><div class="line">Date / Place</div></div></div>
+    </div>`;
+  }
+
+  function buildFe(s) {
+    const d = feOf(s);
+    const origin = originCountryOf(s);
+    const oc = originCriterionOf(s);
+    return `<div class="sheet">
+      ${head("ASEAN CERTIFICATE OF ORIGIN FORM E / 东盟产地证", "Homologous Form E draft · 与产地证 COO 分开 · 非正式签证", s.ticketNo)}
+      <div class="grid2">
+        ${cell("Form E Ref.", d.feNo)}${cell("Form E Certificate No.", d.certNo || "—")}
+        ${cell("1. Exporter", s.shipper)}${cell("2. Consignee", s.consignee)}
+        ${cell("3. Means of transport and route", ((s.vessel || "") + " " + (s.voyage || "")).trim() + " · " + (s.pol || "") + " → " + (s.pod || ""))}${cell("4. Country of origin", origin)}
+        ${cell("5. Origin criterion", oc || "—")}${cell("6. Invoice / Ticket", "INV" + String(s.ticketNo || "").replace(/^SH/, "") + " / " + (s.ticketNo || ""))}
+        ${cell("7. Marks & Nos.", marksOf(s))}${cell("8. Container / Seal", cnText(s))}
+      </div>
+      ${cargoTableHtml(s, "co")}
+      <p class="clause">This ASEAN Form E is a SmartDoc homologous draft. It is distinct from the general certificate of origin. Form E certificate no. is shown only when written (${d.certNo ? "cert as written" : "cert blank"}). Empty Form E certificate no. is not invented from COO certificate no. or ticket. Issuing authority is left blank this round and is not invented from COO issuer. Not a signed Form E original. 本东盟产地证 Form E 由智单通按货物档案同源生成，与产地证分开，非正式签证件；Form E 证书号未填不编造，不以产地证号或票号充当。</p>
+      <div class="sign"><div><div class="line">Exporter</div></div><div><div class="line">Competent authority</div></div><div><div class="line">Date / Place</div></div></div>
     </div>`;
   }
 
@@ -1380,6 +1408,7 @@ table.cargo tfoot td{font-weight:700;background:#f8fafc}
     if (type === "trt") return buildTrt(s);
     if (type === "wpm") return buildWpm(s);
     if (type === "trn") return buildTrn(s);
+    if (type === "fe") return buildFe(s);
     if (type === "imp") {
       const regime = String(s.supervisionMode || "").trim();
       const deal = String(s.incoterms || "").trim();
@@ -1443,7 +1472,7 @@ table.cargo tfoot td{font-weight:700;background:#f8fafc}
     return `<div class="sheet"><p class="clause">未知单证类型 ${e(type)}</p></div>`;
   }
 
-  const TITLES = { bl: "B/L", ams: "AMS", export: "EXPORT", isf: "ISF", pl: "PACKING", vgm: "VGM", an: "ARRIVAL", bk: "BOOKING", ci: "INVOICE", co: "COO", ip: "POLICY", tlx: "TELEX", swb: "WAYBILL", do: "D/O", dn: "DEBIT", imp: "IMPORT", eir: "EIR", dgd: "DGD", so: "S/O", si: "SI", dr: "D/R", poa: "POA", fum: "FUM", phy: "PHYTO", tra: "TRA", mf: "MANIFEST", hc: "HEALTH", rel: "RELEASE", ncl: "NCL", trt: "TREAT", wpm: "WPM", trn: "TRANSIT" };
+  const TITLES = { bl: "B/L", ams: "AMS", export: "EXPORT", isf: "ISF", pl: "PACKING", vgm: "VGM", an: "ARRIVAL", bk: "BOOKING", ci: "INVOICE", co: "COO", ip: "POLICY", tlx: "TELEX", swb: "WAYBILL", do: "D/O", dn: "DEBIT", imp: "IMPORT", eir: "EIR", dgd: "DGD", so: "S/O", si: "SI", dr: "D/R", poa: "POA", fum: "FUM", phy: "PHYTO", tra: "TRA", mf: "MANIFEST", hc: "HEALTH", rel: "RELEASE", ncl: "NCL", trt: "TREAT", wpm: "WPM", trn: "TRANSIT", fe: "FORM E" };
 
   function stampHtml(opts, s) {
     opts = opts || {};
@@ -1480,7 +1509,7 @@ table.cargo tfoot td{font-weight:700;background:#f8fafc}
   }
 
   function checkReport(shipment, rows, selected, summary) {
-    const labels = { bl: "B/L", ams: "AMS", export: "报关单", isf: "ISF", pl: "装箱单", vgm: "VGM", an: "到货通知", bk: "订舱确认", ci: "商业发票", co: "产地证", ip: "保险单", tlx: "电放保函", swb: "海运单", do: "提货单", dn: "费用确认", imp: "进口报关", eir: "设备交接", dgd: "危险品申报", so: "装货单", si: "补料", dr: "码头收据", poa: "报关委托", fum: "熏蒸证", phy: "植物检疫证", tra: "电放申请", mf: "舱单预配", hc: "卫生证", rel: "放行单", ncl: "核注清单", trt: "检疫处理单", wpm: "木质包装声明", trn: "转关单" };
+    const labels = { bl: "B/L", ams: "AMS", export: "报关单", isf: "ISF", pl: "装箱单", vgm: "VGM", an: "到货通知", bk: "订舱确认", ci: "商业发票", co: "产地证", ip: "保险单", tlx: "电放保函", swb: "海运单", do: "提货单", dn: "费用确认", imp: "进口报关", eir: "设备交接", dgd: "危险品申报", so: "装货单", si: "补料", dr: "码头收据", poa: "报关委托", fum: "熏蒸证", phy: "植物检疫证", tra: "电放申请", mf: "舱单预配", hc: "卫生证", rel: "放行单", ncl: "核注清单", trt: "检疫处理单", wpm: "木质包装声明", trn: "转关单", fe: "Form E" };
     const body = (rows || [])
       .map((row) => {
         const cells = selected.map((d) => `<td>${e(row[d] || "")}</td>`).join("");
@@ -1496,5 +1525,5 @@ table.cargo tfoot td{font-weight:700;background:#f8fafc}
       </div></body></html>`;
   }
 
-  w.SmartDocs = { build, wrap, print, checkReport, CSS, cssFor, CARRIERS, PRINT_PAGE, carrierName, vgmOf, vgmList, etaOf, TITLES, stampHtml, ownerCode, carrierFromOwner, OWNER_CARRIER, marksOf, containersOf, cnText, invoiceOf, originCountryOf, originCriterionOf, dgOf, anEml, coCertOf, coIssuerOf, insuranceOf, tlxOf, doOf, debitOf, eirOf, dgdOf, soOf, siOf, drOf, poaOf, fumOf, phyOf, traOf, mfOf, hcOf, relOf, nclOf, trtOf, wpmOf, trnOf };
+  w.SmartDocs = { build, wrap, print, checkReport, CSS, cssFor, CARRIERS, PRINT_PAGE, carrierName, vgmOf, vgmList, etaOf, TITLES, stampHtml, ownerCode, carrierFromOwner, OWNER_CARRIER, marksOf, containersOf, cnText, invoiceOf, originCountryOf, originCriterionOf, dgOf, anEml, coCertOf, coIssuerOf, insuranceOf, tlxOf, doOf, debitOf, eirOf, dgdOf, soOf, siOf, drOf, poaOf, fumOf, phyOf, traOf, mfOf, hcOf, relOf, nclOf, trtOf, wpmOf, trnOf, feOf };
 })(window);

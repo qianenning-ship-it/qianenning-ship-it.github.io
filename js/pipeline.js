@@ -111,6 +111,8 @@
     { key: "trnEntry", label: "进境地海关 / Entry Customs", required: false },
     { key: "trnDest", label: "指运地海关 / Destination Customs", required: false },
     { key: "trnRemark", label: "转关备注 / Transit Remarks", required: false },
+    { key: "trnVehicle", label: "转关运输工具 / Transit Conveyance", required: false },
+    { key: "feCertNo", label: "Form E 证书号 / Form E Certificate No.", required: false },
   ];
 
   const ALIASES = {
@@ -226,6 +228,8 @@
     trnEntry: ["entry customs", "customs of entry", "inward customs", "进境地海关", "进境地"],
     trnDest: ["destination customs", "customs of destination", "指运地海关", "指运地"],
     trnRemark: ["transit remarks", "transit remark", "trn remarks", "转关备注", "转关说明"],
+    trnVehicle: ["transit vehicle", "transit conveyance", "transit transport", "转关运输工具", "转关运输工具名称"],
+    feCertNo: ["form e no", "form e number", "form e certificate no", "asean form e no", "东盟产地证号", "form e证书号", "form e证号"],
     unitPrice: ["unit price", "unitprice", "price", "单价", "unprice"],
     amount: ["amount", "amt", "value", "total amount", "金额", "总价", "货值"],
   };
@@ -968,6 +972,14 @@
       const m = t.match(/(?:transit\s*remarks?|trn\s*remarks|转关备注|转关说明)\s*[:：]\s*([^\n]{2,160})/i);
       if (m) fields.trnRemark = m[1].trim();
     }
+    if (!fields.trnVehicle) {
+      const m = t.match(/(?:transit\s*(?:vehicle|conveyance|transport)|转关运输工具名称|转关运输工具)\s*[:：]\s*([^\n]{2,80})/i);
+      if (m) fields.trnVehicle = m[1].trim();
+    }
+    if (!fields.feCertNo) {
+      const m = t.match(/(?:form\s*e\s*(?:certificate\s*)?(?:no|number)|asean\s*form\s*e\s*no|东盟产地证号|form\s*e证书号|form\s*e证号)\s*[:：]\s*([^\n]{2,40})/i);
+      if (m) fields.feCertNo = m[1].trim();
+    }
     harvestAllContainers(t, fields);
   }
 
@@ -1159,7 +1171,7 @@
       .filter(Boolean);
     const out = [];
     const seen = {};
-    const headerish = /^(no\.?|marks|#|item|description|goods|hs|hts|qty|pkgs|packages|gw|weight|cbm|volume|品名|税号|件数|毛重|净重|体积|装箱单|packing|唛头|嘜头|单价|金额|currency|invoice|原产地|产地证|origin|imo|un no|packing group|危险品|包装等级|税率|折扣|证书号|签证机关|tax|vat|discount|保险|险别|保额|icc|insurer|保费|费率|premium|电放|正本|waybill|sea waybill|delivery order|提货单|被保险人|赔付地|assured|claims payable|debit|费用确认|海运费|杂费|有效期|码头|terminal|滞期|滞箱|demurrage|detention|进口报关|监管方式|贸易方式|设备交接|eir|车队|箱况|进场|出场|箱型|柜型|闪点|危险品申报|dgd|技术名称|装货单|shipping order|截关|补料|装货码头|shipping instruction|码头收据|dock receipt|vgm cutoff|收货员|车牌|报关委托|power of attorney|委托事项|报关行|海关编号|熏蒸|fumigation|处理方式|植物检疫|phytosanitary|植检|药剂|附加声明|电放申请|telex application|舱单预配|cargo manifest|申请人电话|manifest place|卫生证|health certificate|sanitary certificate|放行单|customs release|关区|申报人代码|实验室编号|核注清单|bonded inventory|账册号|核销编号|检疫处理|quarantine treatment|舱单申报人|木质包装|ispm-15|ippc mark|检疫处理单位|转关|关封|transit declaration|指运地|进境地海关)/i;
+    const headerish = /^(no\.?|marks|#|item|description|goods|hs|hts|qty|pkgs|packages|gw|weight|cbm|volume|品名|税号|件数|毛重|净重|体积|装箱单|packing|唛头|嘜头|单价|金额|currency|invoice|原产地|产地证|origin|imo|un no|packing group|危险品|包装等级|税率|折扣|证书号|签证机关|tax|vat|discount|保险|险别|保额|icc|insurer|保费|费率|premium|电放|正本|waybill|sea waybill|delivery order|提货单|被保险人|赔付地|assured|claims payable|debit|费用确认|海运费|杂费|有效期|码头|terminal|滞期|滞箱|demurrage|detention|进口报关|监管方式|贸易方式|设备交接|eir|车队|箱况|进场|出场|箱型|柜型|闪点|危险品申报|dgd|技术名称|装货单|shipping order|截关|补料|装货码头|shipping instruction|码头收据|dock receipt|vgm cutoff|收货员|车牌|报关委托|power of attorney|委托事项|报关行|海关编号|熏蒸|fumigation|处理方式|植物检疫|phytosanitary|植检|药剂|附加声明|电放申请|telex application|舱单预配|cargo manifest|申请人电话|manifest place|卫生证|health certificate|sanitary certificate|放行单|customs release|关区|申报人代码|实验室编号|核注清单|bonded inventory|账册号|核销编号|检疫处理|quarantine treatment|舱单申报人|木质包装|ispm-15|ippc mark|检疫处理单位|转关|关封|transit declaration|指运地|进境地海关|转关运输工具|form e|东盟产地证)/i;
     rows.forEach((line) => {
       const colon = line.split(/[:：]/);
       if (colon.length >= 2) {
