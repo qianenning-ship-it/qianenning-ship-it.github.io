@@ -564,9 +564,10 @@ body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Micr
           <div class="doc-check"><input type="checkbox" checked id="chk-trn"><label for="chk-trn">🚛 转关单 (Customs Transit)</label></div>
           <div class="doc-check"><input type="checkbox" checked id="chk-fe"><label for="chk-fe">📜 东盟产地证 Form E</label></div>
           <div class="doc-check"><input type="checkbox" checked id="chk-iqc"><label for="chk-iqc">🛂 入境货物检验检疫证明</label></div>
+          <div class="doc-check"><input type="checkbox" checked id="chk-iqp"><label for="chk-iqp">📝 委托报检协议 (IQ Agency)</label></div>
         </div>
         <h3 style="margin-top:18px;">🚢 提单船司套版</h3>
-        <p style="font-size:.8rem;color:var(--g500);margin:6px 0 0;">同一套档案可切换 COSCO / MSC / MAERSK / OOCL / CMA CGM / Hapag-Lloyd / ONE / Evergreen / Wan Hai / Yang Ming / ZIM / HMM / Hamburg Süd / PIL / KMTC / SITC / APL / NYK / MOL / ANL / CNC / TS Lines / SM Line / Interasia / CULines / RCL / FESCO / 中谷 / Matson / Sinokor / Heung-A / 安通 / 锦江 / 中外运 / X-Press Feeders / Unifeeder / 浦海 / Gold Star / IRISL / Nam Sung / ACL / Grimaldi / Arkas / Emirates / WEC / Nile Dutch / Sealand / UASC / China Shipping / Safmarine / P&O Nedlloyd / MCC / Turkon / Seago / Marfret / Seaboard / Alligator / Safetrans / Asyad / K Line / Samudera 版式。柜号前四位箱主码会给出建议，一点采用。MSPU / MSYU 建议 MSC。</p>
+        <p style="font-size:.8rem;color:var(--g500);margin:6px 0 0;">同一套档案可切换 COSCO / MSC / MAERSK / OOCL / CMA CGM / Hapag-Lloyd / ONE / Evergreen / Wan Hai / Yang Ming / ZIM / HMM / Hamburg Süd / PIL / KMTC / SITC / APL / NYK / MOL / ANL / CNC / TS Lines / SM Line / Interasia / CULines / RCL / FESCO / 中谷 / Matson / Sinokor / Heung-A / 安通 / 锦江 / 中外运 / X-Press Feeders / Unifeeder / 浦海 / Gold Star / IRISL / Nam Sung / ACL / Grimaldi / Arkas / Emirates / WEC / Nile Dutch / Sealand / UASC / China Shipping / Safmarine / P&O Nedlloyd / MCC / Turkon / Seago / Marfret / Seaboard / Alligator / Safetrans / Asyad / K Line / Samudera 版式。柜号前四位箱主码会给出建议，一点采用。MSGU / MSVU 建议 MSC。</p>
         <div class="carrier-picks" id="carrierPicks"></div>
         <div id="carrierHint"></div>
         <div style="margin-top:20px;text-align:center;display:flex;gap:12px;justify-content:center;flex-wrap:wrap;">
@@ -579,7 +580,7 @@ body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Micr
           <h3 style="font-size:1rem;font-weight:700;">📄 同源单证生成结果</h3>
           <div style="display:flex;gap:8px;flex-wrap:wrap;">
             <button class="btn btn-s" onclick="downloadDocZip()">📦 打包 ZIP（已生成单证 + 档案）</button>
-            <button class="btn btn-s" onclick="downloadPdfZip()">📄 三十四套 PDF ZIP</button>
+            <button class="btn btn-s" onclick="downloadPdfZip()">📄 三十五套 PDF ZIP</button>
             <button class="btn btn-s" onclick="switchTab('exchange')">📨 发送给协作方</button>
             <button class="btn btn-ok" onclick="switchTab('check')">下一步：去执行一致性智能校验 →</button>
           </div>
@@ -630,6 +631,7 @@ body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Micr
           <div class="check-doc" data-doc="trn" onclick="this.classList.toggle('selected')">🚛 转关单</div>
           <div class="check-doc" data-doc="fe" onclick="this.classList.toggle('selected')">📜 Form E</div>
           <div class="check-doc" data-doc="iqc" onclick="this.classList.toggle('selected')">🛂 入境检验检疫证明</div>
+          <div class="check-doc" data-doc="iqp" onclick="this.classList.toggle('selected')">📝 委托报检协议</div>
         </div>
         <p class="stale-note" style="margin-top:12px;">校验对象是「已生成的单证快照」对照当前货物档案，并叠加 ISO 6346 柜号、美线 HS 10 位 / 其他航线 8 位、AMS 24h / ISF 10+2 必填规则。请先在「同源单证生成」落快照；若改过档案请重新生成。</p>
         <button class="btn btn-p btn-lg" onclick="startCheck()">🔍 开始智能校验</button>
@@ -1038,6 +1040,11 @@ const DEFAULT_SHIPMENT = {
   iqcIssuer: '',
   iqcPlace: '',
   iqcDate: '',
+  iqcLabNo: '',
+  iqpBroker: '',
+  iqpScope: '',
+  iqpValidThru: '',
+  iqpRegNo: '',
   containers: [
     { containerNo: 'MSKU1234565', sealNo: 'SH20240815', tareWeight: '3800 KGS', type: '40HC', packages: '250 CTNS', grossWeight: '4300 KGS' },
     { containerNo: 'MSKU2345671', sealNo: 'SH20240816', tareWeight: '3800 KGS', type: '40HC', packages: '250 CTNS', grossWeight: '4200 KGS' }
@@ -1897,7 +1904,7 @@ function renderGenSummary() {
 }
 
 function generateDocs() {
-  const ids = (typeof SmartJob !== 'undefined' && SmartJob.DOC_IDS) || ['bl','ams','export','isf','pl','vgm','an','bk','ci','co','ip','tlx','swb','do','dn','imp','eir','dgd','so','si','dr','poa','fum','phy','tra','mf','hc','rel','ncl','trt','wpm','trn','fe','iqc'];
+  const ids = (typeof SmartJob !== 'undefined' && SmartJob.DOC_IDS) || ['bl','ams','export','isf','pl','vgm','an','bk','ci','co','ip','tlx','swb','do','dn','imp','eir','dgd','so','si','dr','poa','fum','phy','tra','mf','hc','rel','ncl','trt','wpm','trn','fe','iqc','iqp'];
   const selected = ids.filter(id => document.getElementById('chk-' + id)?.checked);
   if(selected.length === 0) {
     showToast('⚠️ 请至少勾选一种要生成的单证');
@@ -1966,7 +1973,8 @@ function genCardDefs(s) {
     wpm: { title: '🪵 木质包装声明 (Wood Packaging Declaration)', fields: (function(){ const d = typeof SmartDocs !== 'undefined' && SmartDocs.wpmOf ? SmartDocs.wpmOf(s) : { wpmNo: 'WPM' + String(s.ticketNo || '').replace(/^SH/, ''), statement: s.wpmDecl || '', mark: s.wpmMark || '', issuer: s.wpmIssuer || '', issuedAt: s.wpmDate || '', type: s.wpmType || '' }; return [['WPM Ref.', d.wpmNo], ['Statement', d.statement || '—'], ['ISPM-15 mark', d.mark || '—'], ['Declarant', d.issuer || '—'], ['Date', d.issuedAt || '—'], ['Type', d.type || '—']]; })() },
     trn: { title: '🚛 转关单 (Customs Transit)', fields: (function(){ const d = typeof SmartDocs !== 'undefined' && SmartDocs.trnOf ? SmartDocs.trnOf(s) : { trnNo: 'TRN' + String(s.ticketNo || '').replace(/^SH/, ''), sealNo: s.trnSealNo || '', port: s.trnPort || '', entry: s.trnEntry || '', dest: s.trnDest || '', remark: s.trnRemark || '', vehicle: s.trnVehicle || '' }; return [['Transit Ref.', d.trnNo], ['Customs seal', d.sealNo || '—'], ['Transit port', d.port || '—'], ['Entry customs', d.entry || '—'], ['Dest. customs', d.dest || '—'], ['Conveyance', d.vehicle || '—']]; })() },
     fe: { title: '📜 东盟产地证 Form E', fields: (function(){ const d = typeof SmartDocs !== 'undefined' && SmartDocs.feOf ? SmartDocs.feOf(s) : { feNo: 'FE' + String(s.ticketNo || '').replace(/^SH/, ''), certNo: s.feCertNo || '', issuer: s.feIssuer || '' }; return [['Form E Ref.', d.feNo], ['Form E Cert No.', d.certNo || '—'], ['Issuer', d.issuer || '—'], ['Origin', (typeof SmartDocs !== 'undefined' && SmartDocs.originCountryOf) ? SmartDocs.originCountryOf(s) : (s.originCountry || '')], ['Criterion', (typeof SmartDocs !== 'undefined' && SmartDocs.originCriterionOf) ? SmartDocs.originCriterionOf(s) : (s.originCriterion || '')], ['Exporter', s.shipper || '—']]; })() },
-    iqc: { title: '🛂 入境货物检验检疫证明', fields: (function(){ const d = typeof SmartDocs !== 'undefined' && SmartDocs.iqcOf ? SmartDocs.iqcOf(s) : { iqcNo: 'IQC' + String(s.ticketNo || '').replace(/^SH/, ''), certNo: s.iqcCertNo || '', issuer: s.iqcIssuer || '', place: s.iqcPlace || '', issuedAt: s.iqcDate || '' }; return [['IQC Ref.', d.iqcNo], ['Cert No.', d.certNo || '—'], ['Issuer', d.issuer || '—'], ['Place', d.place || '—'], ['Date', d.issuedAt || '—'], ['Goods', s.description || '—']]; })() }
+    iqc: { title: '🛂 入境货物检验检疫证明', fields: (function(){ const d = typeof SmartDocs !== 'undefined' && SmartDocs.iqcOf ? SmartDocs.iqcOf(s) : { iqcNo: 'IQC' + String(s.ticketNo || '').replace(/^SH/, ''), certNo: s.iqcCertNo || '', issuer: s.iqcIssuer || '', place: s.iqcPlace || '', issuedAt: s.iqcDate || '', labNo: s.iqcLabNo || '' }; return [['IQC Ref.', d.iqcNo], ['Cert No.', d.certNo || '—'], ['Issuer', d.issuer || '—'], ['Place', d.place || '—'], ['Date', d.issuedAt || '—'], ['Lab No.', d.labNo || '—']]; })() },
+    iqp: { title: '📝 委托报检协议 (IQ Agency)', fields: (function(){ const d = typeof SmartDocs !== 'undefined' && SmartDocs.iqpOf ? SmartDocs.iqpOf(s) : { iqpNo: 'IQP' + String(s.ticketNo || '').replace(/^SH/, ''), broker: s.iqpBroker || '', scope: s.iqpScope || '', validThru: s.iqpValidThru || '', regNo: s.iqpRegNo || '' }; return [['IQP Ref.', d.iqpNo], ['IQ agent', d.broker || '—'], ['Scope', d.scope || '—'], ['Valid thru', d.validThru || '—'], ['Reg. No.', d.regNo || '—'], ['Principal', s.shipper || '—']]; })() }
   };
 }
 
@@ -2137,7 +2145,7 @@ function buildDocHTML(type) {
 }
 function openDocModal(type) {
   state.currentModalDocType = type;
-  const names = { bl:'🚢 海运提单草稿预览', ams:'📋 AMS 舱单预览', export:'📑 出口报关单预览', isf:'📝 ISF 10+2 申报表预览', pl:'📦 装箱单预览', vgm:'⚖️ VGM 称重单预览', an:'📬 到货通知预览', bk:'📝 订舱确认书预览', ci:'💵 商业发票预览', co:'📜 产地证预览', ip:'🛡️ 保险单预览', tlx:'✉️ 电放保函预览', swb:'📄 海运单预览', do:'📦 提货单预览', dn:'💳 费用确认预览', imp:'🛃 进口报关单预览', eir:'🚛 设备交接单预览', dgd:'☢️ 危险品申报预览', so:'📋 装货单预览', si:'📝 补料预览', dr:'🧾 码头收据预览', poa:'🗂️ 报关委托预览', fum:'🧪 熏蒸证预览', phy:'🌿 植物检疫证预览', tra:'📨 电放申请预览', mf:'📋 舱单预配预览', hc:'🩺 卫生证预览', rel:'✅ 放行单预览', ncl:'📒 核注清单预览', trt:'♨️ 检疫处理单预览', wpm:'🪵 木质包装声明预览', trn:'🚛 转关单预览', fe:'📜 Form E 预览', iqc:'🛂 入境检验检疫证明预览' };
+  const names = { bl:'🚢 海运提单草稿预览', ams:'📋 AMS 舱单预览', export:'📑 出口报关单预览', isf:'📝 ISF 10+2 申报表预览', pl:'📦 装箱单预览', vgm:'⚖️ VGM 称重单预览', an:'📬 到货通知预览', bk:'📝 订舱确认书预览', ci:'💵 商业发票预览', co:'📜 产地证预览', ip:'🛡️ 保险单预览', tlx:'✉️ 电放保函预览', swb:'📄 海运单预览', do:'📦 提货单预览', dn:'💳 费用确认预览', imp:'🛃 进口报关单预览', eir:'🚛 设备交接单预览', dgd:'☢️ 危险品申报预览', so:'📋 装货单预览', si:'📝 补料预览', dr:'🧾 码头收据预览', poa:'🗂️ 报关委托预览', fum:'🧪 熏蒸证预览', phy:'🌿 植物检疫证预览', tra:'📨 电放申请预览', mf:'📋 舱单预配预览', hc:'🩺 卫生证预览', rel:'✅ 放行单预览', ncl:'📒 核注清单预览', trt:'♨️ 检疫处理单预览', wpm:'🪵 木质包装声明预览', trn:'🚛 转关单预览', fe:'📜 Form E 预览', iqc:'🛂 入境检验检疫证明预览', iqp:'📝 委托报检协议预览' };
   document.getElementById('modalTitle').textContent = `${names[type]} — ${state.shipment.ticketNo}`;
   document.getElementById('modalBody').innerHTML = buildDocHTML(type);
   const emlBtn = document.getElementById('btnAnEml');
@@ -2242,7 +2250,7 @@ async function downloadPdfZipFrom(ticketNo) {
   const s = found || state.shipment;
   const generated = (found && found.generated) || state.generated || {};
   let types = Object.keys(generated);
-  if (!types.length) types = (typeof SmartJob !== 'undefined' && SmartJob.DOC_IDS) ? SmartJob.DOC_IDS.slice() : ['bl','ams','export','isf','pl','vgm','an','bk','ci','co','ip','tlx','swb','do','dn','imp','eir','dgd','so','si','dr','poa','fum','phy','tra','mf','hc','rel','ncl','trt','wpm','trn','fe','iqc'];
+  if (!types.length) types = (typeof SmartJob !== 'undefined' && SmartJob.DOC_IDS) ? SmartJob.DOC_IDS.slice() : ['bl','ams','export','isf','pl','vgm','an','bk','ci','co','ip','tlx','swb','do','dn','imp','eir','dgd','so','si','dr','poa','fum','phy','tra','mf','hc','rel','ncl','trt','wpm','trn','fe','iqc','iqp'];
   const opts = {
     carrier: (generated.bl && generated.bl.carrier) || (found && found.blCarrier) || state.blCarrier || 'generic',
     shareCode: (found && found.shareCode) || state.shareCode || ''
@@ -2362,7 +2370,7 @@ function buildCheckResults(selectedDocs) {
 }
 
 function renderCheckTable(selectedDocs) {
-  const docLabels = { bl:'提单 (B/L)', ams:'AMS舱单', isf:'ISF申报', export:'出口报关单', pl:'装箱单', vgm:'VGM', an:'到货通知', bk:'订舱确认', ci:'商业发票', co:'产地证', ip:'保险单', tlx:'电放保函', swb:'海运单', do:'提货单', dn:'费用确认', imp:'进口报关', eir:'设备交接', dgd:'危险品申报', so:'装货单', si:'补料', dr:'码头收据', poa:'报关委托', fum:'熏蒸证', phy:'植物检疫证', tra:'电放申请', mf:'舱单预配', hc:'卫生证', rel:'放行单', ncl:'核注清单', trt:'检疫处理单', wpm:'木质包装声明', trn:'转关单', fe:'Form E', iqc:'入境检验检疫证明' };
+  const docLabels = { bl:'提单 (B/L)', ams:'AMS舱单', isf:'ISF申报', export:'出口报关单', pl:'装箱单', vgm:'VGM', an:'到货通知', bk:'订舱确认', ci:'商业发票', co:'产地证', ip:'保险单', tlx:'电放保函', swb:'海运单', do:'提货单', dn:'费用确认', imp:'进口报关', eir:'设备交接', dgd:'危险品申报', so:'装货单', si:'补料', dr:'码头收据', poa:'报关委托', fum:'熏蒸证', phy:'植物检疫证', tra:'电放申请', mf:'舱单预配', hc:'卫生证', rel:'放行单', ncl:'核注清单', trt:'检疫处理单', wpm:'木质包装声明', trn:'转关单', fe:'Form E', iqc:'入境检验检疫证明', iqp:'委托报检协议' };
   const table = document.getElementById('checkTable');
   let okCount = 0, warnCount = 0, errCount = 0;
   const issues = [];
