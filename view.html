@@ -331,7 +331,8 @@ async function importSharebookFile(el) {
   try {
     const obj = JSON.parse(await file.text());
     const n = SmartShare.importBook(obj, 'merge');
-    const msg = '已合并导入 ' + n + ' 条短码（kind smartdoc-sharebook，上限 80）';
+    const damaged = ((window.SmartShare && SmartShare.listBook) ? SmartShare.listBook() : []).filter((it) => it.damaged).length;
+    const msg = '已合并导入 ' + n + ' 条短码（kind smartdoc-sharebook，上限 80）' + (damaged ? '，其中损坏 ' + damaged + ' 条' : '');
     const hint = document.getElementById('sharebookHint');
     if (hint) hint.textContent = msg;
     const emptyErr = document.getElementById('emptyErr');
@@ -351,7 +352,7 @@ function exportSharebookJson() {
   const book = SmartShare.exportBook();
   downloadBlob('SmartDoc_sharebook.json', book);
   const hint = document.getElementById('sharebookHint');
-  if (hint) hint.textContent = '已导出本机分享簿 ' + (book.count || 0) + ' 条（kind smartdoc-sharebook，上限 80）';
+  if (hint) hint.textContent = '已导出本机分享簿 ' + (book.count || 0) + ' 条' + (book.countDamaged ? '，其中损坏 ' + book.countDamaged + ' 条' : '') + '（kind smartdoc-sharebook，上限 80）';
   fillSharebookList();
 }
 
@@ -494,14 +495,17 @@ function onSharebookQuery(el) {
 function onSharebookSearchKey(ev) {
   if (!ev || ev.key !== 'Enter') return;
   if (ev.preventDefault) ev.preventDefault();
-  const q = String(window._sharebookQ || '').trim().toUpperCase();
+  const qRaw = String(window._sharebookQ || '').trim();
+  const q = qRaw.toUpperCase();
   if (!q) return;
   const items = (window.SmartShare && SmartShare.listBook) ? SmartShare.listBook() : [];
-  const hits = items.filter((it) => {
-    const code = String(it.code || '').toUpperCase();
-    const ticket = String(it.ticketNo || '').toUpperCase();
-    return code.indexOf(q) >= 0 || ticket.indexOf(q) >= 0;
-  });
+  const hits = (q === '损坏' || q === 'DAMAGED')
+    ? items.filter((it) => it.damaged)
+    : items.filter((it) => {
+        const code = String(it.code || '').toUpperCase();
+        const ticket = String(it.ticketNo || '').toUpperCase();
+        return code.indexOf(q) >= 0 || ticket.indexOf(q) >= 0;
+      });
   const openable = hits.filter((it) => !it.damaged);
   const hint = sharebookStatusEl();
   if (openable.length === 1) {
@@ -533,9 +537,12 @@ async function fillSharebookList() {
   if (pass && window.SmartShare && SmartShare.enrichBookTickets) {
     try { enrich = (await SmartShare.enrichBookTickets(pass)) || enrich; } catch (err) { /* skip */ }
   }
-  const q = String(window._sharebookQ || '').trim().toUpperCase();
+  const qRaw = String(window._sharebookQ || '').trim();
+  const q = qRaw.toUpperCase();
   let items = (window.SmartShare && SmartShare.listBook) ? SmartShare.listBook() : [];
-  if (q) {
+  if (q === '损坏' || q === 'DAMAGED') {
+    items = items.filter((it) => it.damaged);
+  } else if (q) {
     items = items.filter((it) => {
       const code = String(it.code || '').toUpperCase();
       const ticket = String(it.ticketNo || '').toUpperCase();
