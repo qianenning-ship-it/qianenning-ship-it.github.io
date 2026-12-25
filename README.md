@@ -271,5 +271,9 @@ D:\Python\python.exe server.py
 234. 浏览器默认官方 PP-OCRv6_medium；本机 bat RapidOCR 仍是 PP-OCRv3
 235. 官方检测框按行抽货描（HS/件数/毛重/体积），分数写入货描置信度
 236. PP-OCRv6_medium 命中后不再做自写增强/二值化
+237. 熏蒸/植检/电放申请/舱单预配/卫生证/放行/核注/检疫处理/木质包装/转关/Form E/IQC/CPC/码头收据内部编号未填不编造、不以票号拼接充当
+238. 提单号未填不编造，不以 SHSE+票号充当
+239. 多柜 VGM 货重未填不按表头件数均分
+240. 箱主码 DAYU / ITAU / IVLU / NDSU → HAPAG，一点采用套版
 
 示例文件在 `samples/`。
