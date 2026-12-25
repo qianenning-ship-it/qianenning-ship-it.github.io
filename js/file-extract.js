@@ -431,7 +431,7 @@
         const bytes = new Uint8Array(digest);
         let hex = "";
         for (let i = 0; i < bytes.length; i++) hex += bytes[i].toString(16).padStart(2, "0");
-        return "v6:" + blob.size + ":" + hex;
+        return "v7:" + blob.size + ":" + hex;
       }
     } catch (e) { /* fall through */ }
     const slice = blob.slice(0, 131072);
@@ -439,7 +439,7 @@
     const view = new Uint8Array(buf);
     let h = blob.size >>> 0;
     for (let i = 0; i < view.length; i += 7) h = Math.imul(h ^ view[i], 16777619) >>> 0;
-    return "v6:" + blob.size + ":" + h.toString(16);
+    return "v7:" + blob.size + ":" + h.toString(16);
   }
 
   async function preprocessImageBlob(blob, mode) {
@@ -531,9 +531,9 @@
           hsh = Math.imul(hsh ^ d[i], 16777619) >>> 0;
         }
       }
-      return "v6c:" + w + "x" + h + ":" + hsh.toString(16);
+      return "v7c:" + w + "x" + h + ":" + hsh.toString(16);
     } catch (e) {
-      return "v6c:" + canvas.width + "x" + canvas.height;
+      return "v7c:" + canvas.width + "x" + canvas.height;
     }
   }
 
@@ -576,7 +576,7 @@
         return first;
       }
       const st = w.SmartOcr && w.SmartOcr.status ? w.SmartOcr.status() : {};
-      if (st.kind === "paddleocr-js" && first.score >= 40) {
+      if (st.kind === "paddleocr-js" && first.score >= 25) {
         await cachePut(key, { text: first.text, method: first.method, engine: first.engine });
         return first;
       }

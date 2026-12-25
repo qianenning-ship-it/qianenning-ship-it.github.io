@@ -258,7 +258,7 @@ async function createOfficial(ocrVersion) {
 }
 
 async function createOfficialMedium() {
-  emit("正在加载飞桨官方高精度 PP-OCRv6_medium（约 140MB，仅弱图第一次）…");
+  emit("正在加载飞桨官方高精度 PP-OCRv6_medium（约 140MB，仅第一次）…");
   const PaddleOCR = await loadPaddleMod();
   const gpu = hasWebGpu();
   const ocr = await PaddleOCR.create({
@@ -436,8 +436,9 @@ async function getEngine() {
   if (!loading) {
     loading = (async () => {
       const gpu = hasWebGpu();
-      emit(gpu ? "正在加载开源中文 OCR（飞桨官方 PP-OCRv6）…" : "正在加载开源中文 OCR（PP-OCRv6 / WASM）…");
+      emit(gpu ? "正在加载飞桨官方高精度 OCR（PP-OCRv6_medium）…" : "正在加载飞桨官方高精度 OCR（PP-OCRv6_medium / WASM）…");
       const attempts = [
+        () => createOfficialMedium(),
         () => createOfficial("PP-OCRv6"),
         () => createOfficial("PP-OCRv5"),
         () => createFfocr(gpu ? "webgpu" : "wasm", "server"),
@@ -456,6 +457,7 @@ async function getEngine() {
             version: engine.version || "",
             ready: true,
           };
+          if (engine.version === "PP-OCRv6_medium") qualityEngine = engine;
           return engine;
         } catch (e) {
           last = e;
