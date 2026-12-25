@@ -3392,7 +3392,13 @@ async function redeemShare() {
     }
     reviewPack(pack, '分享码 ' + (pack.ticketNo || ''));
   } catch (err) {
-    showToast(err.code === 'NEED_PASSWORD' ? '请填写分享口令' : (err.message || String(err)));
+    showToast(
+      err.code === 'NEED_PASSWORD' ? '请填写分享口令'
+      : err.code === 'EMPTY_TOKEN' ? '请粘贴分享码或令牌'
+      : err.code === 'UNKNOWN_SHORT_CODE' ? '短码未登记（本机分享簿没有这条）'
+      : err.code === 'DAMAGED_TOKEN' ? (err.message || '令牌已损坏')
+      : (err.message || String(err))
+    );
   }
 }
 
@@ -3703,11 +3709,10 @@ async function downloadDamagedShareBookZip() {
 async function importShareBookFile(file) {
   try {
     const obj = JSON.parse(await file.text());
-    const mode = window.confirm('覆盖本机分享簿？\n确定 = 覆盖（replace）\n取消 = 合并（merge）') ? 'replace' : 'merge';
-    const n = SmartShare.importBook(obj, mode);
+    const mode = window.confirm('导入分享簿到本机？\n确定 = 覆盖（先清空本机再写入文件）\n取消 = 合并（同短码用文件里的）') ? 'replace' : 'merge';
+    const r = SmartShare.importBook(obj, mode);
     paintShareBook();
-    const damaged = ((SmartShare.listBook && SmartShare.listBook()) || []).filter((it) => it.damaged).length;
-    showToast((mode === 'replace' ? '已覆盖导入 ' : '已合并导入 ') + n + ' 条短码' + (damaged ? '，损坏 ' + damaged + ' 条' : ''));
+    showToast(SmartShare.importSummary ? SmartShare.importSummary(r) : ('已导入 ' + (r.count || r) + ' 条'));
   } catch (e) {
     showToast('分享簿导入失败：' + (e.message || e));
   }
