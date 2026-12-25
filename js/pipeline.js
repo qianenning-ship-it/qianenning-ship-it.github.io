@@ -703,24 +703,40 @@
 
   function harvestRegex(text, fields) {
     const t = String(text || "");
+    if (!fields.blNo) {
+      const m = t.match(/(?:bill\s*of\s*lading\s*(?:no\.?|number)|b\/l\s*(?:no\.?|number)|ocean\s*b\/l|提单号|提运单号|海运提单号)\s*[:：]\s*([A-Za-z0-9\/-]{5,24})/i);
+      if (m) fields.blNo = m[1].trim();
+    }
     if (!fields.containerNo) {
+      const labeled = t.match(/(?:container\s*(?:no\.?|number)|柜号|箱号|集装箱号|cntr)\s*[:：]?\s*([A-Z]{4}[\s\-]?\d{7})/i);
       const m =
+        labeled ||
         t.match(/\b([A-Z]{4}[\s\-]?\d{7})\b/i) ||
         t.match(/\b([A-Z]{4}\u0020?\d{3}\u0020?\d{3}\u0020?\d)\b/i);
       if (m) fields.containerNo = m[1].toUpperCase().replace(/[\s-]/g, "");
     }
     harvestFuzzyContainer(t, fields);
+    if (fields.containerNo) {
+      fields.containerNo = String(fields.containerNo).toUpperCase().replace(/[\s-]/g, "");
+      if (!iso6346Valid(fields.containerNo)) {
+        const fix = iso6346Fix(fields.containerNo);
+        if (fix) fields.containerNo = fix;
+      }
+    }
     if (!fields.hsCode) {
+      const labeledHs = t.match(/(?:hs(?:\s*code)?|hts(?:us)?|税号|海关编码|商品编码|hs编码)\s*[:：]?\s*(\d{4}(?:[.\s]\d{2}){1,3}|\d{8,10})/i);
       const m =
+        labeledHs ||
         t.match(/\b(\d{4}\.\d{2}\.\d{2,4})\b/) ||
         t.match(/\bHS[^\d]{0,8}(\d{8,10})\b/i) ||
-        t.match(/\b(\d{4}[\s.]\d{2}[\s.]\d{4})\b/) ||
-        t.match(/\b(8471\d{6}|9403\d{6}|8483\d{6}|6204\d{6}|6912\d{6})\b/);
+        t.match(/\b(\d{4}[\s.]\d{2}[\s.]\d{4})\b/);
       if (m) fields.hsCode = normalizeHs(m[1].replace(/\s/g, "."));
     }
     if (!fields.grossWeight) {
-      const m = t.match(/([\d,.]+)\s*(KGS|KG|MT|TONS?)\b/i);
-      if (m) fields.grossWeight = m[1] + " " + m[2].toUpperCase();
+      const labeledGw = t.match(/(?:gross\s*weight|g\.?\s*w\.?|毛重)\s*[:：]?\s*([\d,.]+)\s*(KGS|KG|MT|TONS?)?/i);
+      if (labeledGw) {
+        fields.grossWeight = labeledGw[1] + " " + (labeledGw[2] ? labeledGw[2].toUpperCase().replace(/^KG$/, "KGS") : "KGS");
+      }
     }
     if (!fields.netWeight) {
       const m = t.match(/(?:net\s*weight|net\s*wt\.?|净重)\s*[:：]\s*([\d,.]+)\s*(KGS|KG|MT|TONS?)?/i);
@@ -731,8 +747,14 @@
       if (m) fields.volume = m[1] + " CBM";
     }
     if (!fields.packages) {
-      const m = t.match(/(\d+)\s*(CTNS|CARTONS|PKGS|PACKAGES|PLTS|PALLETS|件数)\b/i);
-      if (m) fields.packages = m[1] + " " + String(m[2]).toUpperCase().replace("件数", "CTNS");
+      const labeledPkg = t.match(/(?:packages?|pkgs?|qty|quantity|件数|包装)\s*[:：]?\s*(\d[\d,]*)\s*(CTNS|CARTONS|PKGS|PACKAGES|PLTS|PALLETS|PCS|CARTON|纸箱|木箱|件|箱)?/i);
+      const m = labeledPkg || t.match(/(\d[\d,]*)\s*(CTNS|CARTONS|PKGS|PACKAGES|PLTS|PALLETS|PCS|CARTON|纸箱|木箱)\b/i);
+      if (m && m[2]) {
+        const unit = String(m[2]).toUpperCase().replace("纸箱", "CTNS").replace("木箱", "CTNS").replace("件", "CTNS").replace("箱", "CTNS");
+        fields.packages = m[1].replace(/,/g, "") + " " + unit;
+      } else if (m && labeledPkg) {
+        fields.packages = m[1].replace(/,/g, "");
+      }
     }
     if (!fields.marks) {
       const m = t.match(/(?:shipping\s*marks|marks(?:\s*&\s*nos?\.?)?|唛头|嘜头)\s*[:：]\s*([^\n]{1,80})/i);
@@ -1307,11 +1329,13 @@
 
   function harvestAllContainers(text, fields) {
     const t = String(text || "").toUpperCase();
-    const re = /\b([A-Z]{4}[\s-]?\d{7})\b/g;
+    const re = /\b([A-Z]{3}[UJZ])[\s\-]?([0-9OIL]{6,8})\b/g;
     const codes = [];
     let m;
     while ((m = re.exec(t))) {
-      const raw = m[1].replace(/[\s-]/g, "");
+      let digits = m[2].replace(/O/g, "0").replace(/[IL]/g, "1");
+      if (digits.length < 7) continue;
+      const raw = m[1] + digits.slice(0, 7);
       const code = iso6346Valid(raw) ? raw : (iso6346Fix(raw) || "");
       if (!code || !/^[A-Z]{4}\d{7}$/.test(code)) continue;
       if (codes.indexOf(code) < 0) codes.push(code);
@@ -1366,6 +1390,11 @@
           assignField(fields, conf, key, spaced[2].trim(), 93);
           continue;
         }
+      }
+      const loneBox = line.replace(/[\s-]/g, "").toUpperCase();
+      if (/^[A-Z]{4}\d{7}$/.test(loneBox)) {
+        assignField(fields, conf, "containerNo", iso6346Valid(loneBox) ? loneBox : (iso6346Fix(loneBox) || loneBox), 95);
+        continue;
       }
       key = aliasKey(line.replace(/[:：]\s*$/, ""));
       if (key && !fields[key] && i + 1 < lines.length) {
@@ -1494,7 +1523,19 @@
     const out = [];
     const seen = {};
     const headerish = /^(no\.?|marks|#|item|description|goods|hs|hts|qty|pkgs|packages|gw|weight|cbm|volume|品名|税号|件数|毛重|净重|体积|装箱单|packing|唛头|嘜头|单价|金额|currency|invoice|原产地|产地证|origin|imo|un no|packing group|危险品|包装等级|税率|折扣|证书号|签证机关|tax|vat|discount|保险|险别|保额|icc|insurer|保费|费率|premium|电放|正本|waybill|sea waybill|delivery order|提货单|被保险人|赔付地|assured|claims payable|debit|费用确认|海运费|杂费|有效期|码头|terminal|滞期|滞箱|demurrage|detention|进口报关|监管方式|贸易方式|设备交接|eir|车队|箱况|进场|出场|箱型|柜型|闪点|危险品申报|dgd|技术名称|装货单|shipping order|截关|补料|装货码头|shipping instruction|码头收据|dock receipt|vgm cutoff|收货员|车牌|报关委托|power of attorney|委托事项|报关行|海关编号|熏蒸|fumigation|处理方式|植物检疫|phytosanitary|植检|药剂|附加声明|电放申请|telex application|舱单预配|cargo manifest|申请人电话|manifest place|卫生证|health certificate|sanitary certificate|放行单|customs release|关区|申报人代码|实验室编号|核注清单|bonded inventory|账册号|核销编号|检疫处理|quarantine treatment|舱单申报人|木质包装|ispm-15|ippc mark|检疫处理单位|转关|关封|transit declaration|指运地|进境地海关|转关运输工具|form e|东盟产地证|入境货物检验检疫|入境检验检疫|entry inspection|委托报检|报检委托|报检备案|报检员|危险品装箱|container packing certificate|装箱人电话|货物用途|报检电话|报检联系电话|转关承运人|Form E 原产地标准|东盟产地证标准|卫生证用途|发票号|发票日期|Form E 进口商|Form E 生产商|预录入编号|进口申报日期|植检到货国|检验检疫结论|报关委托电话|木质包装件数|核注合同号|放行通道|称重方法|保单号|出口预录入|AMS 舱单号|ISF 编号|药剂用量|处理时长|报检邮箱|提货时间|装箱单装箱人|植检处理方法|卫生证检验员|应急编号|费用确认单号|装货单号|补料编号|设备交接单号)/i;
-    rows.forEach((line) => {
+    rows.forEach((raw, idx) => {
+      const joined = idx + 1 < rows.length ? (raw + " " + rows[idx + 1]) : raw;
+      const pickHs = (line) => line.match(/\b(\d{4}\.\d{2}\.\d{2,4}|\d{8,10})\b/);
+      const pickGw = (line) => line.match(/([\d,.]+)\s*(KGS|KG|MT)\b/i);
+      const pickPkg = (line) => line.match(/(\d[\d,]*)\s*(CTNS|CARTONS|PKGS|PACKAGES|PLTS|PALLETS|PCS|CARTON|纸箱|木箱|件|箱)\b/i);
+      const looksRow = (line) => {
+        const hsM = pickHs(line);
+        const gwM = pickGw(line);
+        const pkgM = pickPkg(line);
+        return (hsM && pkgM) || (hsM && gwM) || (pkgM && gwM && /[A-Za-z\u4e00-\u9fff]{4,}/.test(line));
+      };
+      const line = looksRow(raw) ? raw : (looksRow(joined) ? joined : "");
+      if (!line) return;
       const colon = line.split(/[:：]/);
       if (colon.length >= 2) {
         const headKey = aliasKey(colon[0]);
@@ -1505,13 +1546,13 @@
         }
       }
       if (headerish.test(line) && !/\d{4}\.\d{2}/.test(line) && !/\d{8,10}/.test(line)) return;
-      const hsM = line.match(/\b(\d{4}\.\d{2}\.\d{2,4}|\d{8,10})\b/);
-      const gwM = line.match(/([\d,.]+)\s*(KGS|KG|MT)\b/i);
+      const hsM = pickHs(line);
+      const gwM = pickGw(line);
       const nwM = line.match(/(?:N\.?W\.?|NET(?:\s*WT)?|净重)\s*[:：]?\s*([\d,.]+)\s*(KGS|KG|MT)?\b/i);
       const volM = line.match(/([\d,.]+)\s*(CBM|M3|M³)\b/i);
-      const pkgM = line.match(/(\d[\d,]*)\s*(CTNS|CARTONS|PKGS|PACKAGES|PLTS|PALLETS|PCS|CARTON|件|箱)\b/i);
-      const looksRow = (hsM && pkgM) || (hsM && gwM) || (pkgM && gwM && /[A-Za-z\u4e00-\u9fff]{4,}/.test(line));
-      if (!looksRow) return;
+      const pkgM = pickPkg(line);
+      const looksOk = (hsM && pkgM) || (hsM && gwM) || (pkgM && gwM && /[A-Za-z\u4e00-\u9fff]{4,}/.test(line));
+      if (!looksOk) return;
       let desc = line
         .replace(/\b(\d{4}\.\d{2}\.\d{2,4}|\d{8,10})\b/, " ")
         .replace(/([\d,.]+)\s*(KGS|KG|MT)\b/gi, " ")
