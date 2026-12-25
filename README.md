@@ -263,5 +263,8 @@ D:\Python\python.exe server.py
 226. 裁掉大白边；暗底扫描自动反相
 227. 浏览器 OCR 改用飞桨官方 PaddleOCR.js（PP-OCRv6），原图直送开源引擎
 228. 官方引擎失败再换 ffocr PP-OCRv5 server，再 @ocr-web / Tesseract
+229. 官方检测框按阅读顺序排行，同一行拼成一条再抽字段
+230. 弱图用官方 API 加大边长、放宽 det/unclip 再识一遍
+231. 官方结果够用时不再做自写增强/二值化，避免伤模型输入
 
 示例文件在 `samples/`。
