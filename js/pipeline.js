@@ -1507,10 +1507,130 @@
     return out.slice(0, 30);
   }
 
-  function attachLines(fields, conf, text) {
+  function ocrItemPoly(it) {
+    if (!it) return [];
+    if (Array.isArray(it.poly) && it.poly.length) return it.poly;
+    if (Array.isArray(it.box) && it.box.length) return it.box;
+    if (it.box && it.box.points) return it.box.points;
+    return [];
+  }
+
+  function ocrPt(p) {
+    if (Array.isArray(p)) return { x: Number(p[0]) || 0, y: Number(p[1]) || 0 };
+    return { x: Number(p && p.x) || 0, y: Number(p && p.y) || 0 };
+  }
+
+  function ocrMean(it) {
+    const pts = ocrItemPoly(it).map(ocrPt);
+    if (!pts.length) return { x: 0, y: 0, h: 12 };
+    let sx = 0;
+    let sy = 0;
+    let minY = 1e9;
+    let maxY = -1e9;
+    pts.forEach((p) => {
+      sx += p.x;
+      sy += p.y;
+      if (p.y < minY) minY = p.y;
+      if (p.y > maxY) maxY = p.y;
+    });
+    return { x: sx / pts.length, y: sy / pts.length, h: Math.max(8, maxY - minY) };
+  }
+
+  function clusterOcrRows(items) {
+    const list = (items || []).filter((it) => it && String(it.text || "").trim());
+    if (list.length <= 1) return [list];
+    const heights = list.map((it) => ocrMean(it).h).sort((a, b) => a - b);
+    const rowH = heights[Math.floor(heights.length / 2)] * 0.7;
+    const ordered = list.slice().sort((a, b) => ocrMean(a).y - ocrMean(b).y || ocrMean(a).x - ocrMean(b).x);
+    const rows = [];
+    let cur = [];
+    let y0 = null;
+    ordered.forEach((it) => {
+      const y = ocrMean(it).y;
+      if (y0 == null || Math.abs(y - y0) <= rowH) {
+        cur.push(it);
+        y0 = y0 == null ? y : y0 * 0.65 + y * 0.35;
+      } else {
+        cur.sort((a, b) => ocrMean(a).x - ocrMean(b).x);
+        rows.push(cur);
+        cur = [it];
+        y0 = y;
+      }
+    });
+    if (cur.length) {
+      cur.sort((a, b) => ocrMean(a).x - ocrMean(b).x);
+      rows.push(cur);
+    }
+    return rows;
+  }
+
+  function harvestFromOcrItems(items) {
+    const rows = clusterOcrRows(items);
+    const out = [];
+    const seen = {};
+    rows.forEach((row) => {
+      if (!row || !row.length) return;
+      const joined = row.map((it) => String(it.text || "").trim()).filter(Boolean).join(" ");
+      if (!joined) return;
+      const fromText = harvestCargoLines(joined);
+      if (fromText.length) {
+        fromText.forEach((l) => {
+          const sig = LINE_KEYS.map((k) => l[k]).join("|");
+          if (seen[sig]) return;
+          seen[sig] = 1;
+          out.push(l);
+        });
+        return;
+      }
+      if (row.length < 2) return;
+      const line = emptyLine();
+      row.forEach((it) => {
+        const t = String(it.text || "").trim();
+        if (!t) return;
+        const hs = t.match(/\b(\d{4}\.\d{2}\.\d{2,4}|\d{8,10})\b/);
+        const pkg = t.match(/(\d[\d,]*)\s*(CTNS|CARTONS|PKGS|PACKAGES|PLTS|PALLETS|PCS|CARTON|件|箱)\b/i);
+        const vol = t.match(/([\d,.]+)\s*(CBM|M3|M³)\b/i);
+        const gw = t.match(/([\d,.]+)\s*(KGS|KG|MT)\b/i);
+        const nw = /(?:N\.?W\.?|NET|净重)/i.test(t) && gw;
+        if (hs && !line.hsCode && t.replace(hs[0], "").replace(/\s/g, "").length < 6) {
+          line.hsCode = hs[1];
+          return;
+        }
+        if (pkg && !line.packages) {
+          line.packages = pkg[1].replace(/,/g, "") + " " + String(pkg[2]).toUpperCase().replace("件", "CTNS").replace("箱", "CTNS");
+          return;
+        }
+        if (vol && !line.volume) {
+          line.volume = vol[1] + " CBM";
+          return;
+        }
+        if (gw) {
+          const w = gw[1] + " " + gw[2].toUpperCase().replace(/^KG$/, "KGS");
+          if (nw && !line.netWeight) line.netWeight = w;
+          else if (!line.grossWeight) line.grossWeight = w;
+          return;
+        }
+        if (/[A-Za-z\u4e00-\u9fff]{3,}/.test(t) && t.length < 90 && !line.description) {
+          line.description = t.slice(0, 90);
+        }
+      });
+      const scored = scoreLine(line);
+      const sig = LINE_KEYS.map((k) => scored[k]).join("|");
+      if (seen[sig] || !lineFilled(scored)) return;
+      if (!(scored.hsCode || (scored.description && scored.packages) || (scored.description && scored.grossWeight))) return;
+      seen[sig] = 1;
+      out.push(scored);
+    });
+    return out.slice(0, 30);
+  }
+
+  function attachLines(fields, conf, text, ocrItems) {
     fields = fields || emptyShipment();
     conf = conf || {};
-    let lines = Array.isArray(fields.lines) ? fields.lines.map(scoreLine).filter(lineFilled) : [];
+    const fromText = Array.isArray(fields.lines) ? fields.lines.map(scoreLine).filter(lineFilled) : [];
+    const fromOcr = ocrItems && ocrItems.length ? harvestFromOcrItems(ocrItems) : [];
+    let lines = fromText;
+    if (fromOcr.length && (!fromText.length || fromOcr.length >= fromText.length)) lines = fromOcr;
     if (!lines.length) lines = harvestCargoLines(text);
     if (lines.length) {
       fields.lines = lines;
@@ -1750,6 +1870,7 @@
     linesLabel,
     linesSig,
     harvestCargoLines,
+    harvestFromOcrItems,
     attachLines,
     scoreLine,
     emptyContainer,
