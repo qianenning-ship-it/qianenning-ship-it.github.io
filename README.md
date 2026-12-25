@@ -266,5 +266,7 @@ D:\Python\python.exe server.py
 229. 官方检测框按阅读顺序排行，同一行拼成一条再抽字段
 230. 弱图用官方 API 加大边长、放宽 det/unclip 再识一遍
 231. 官方结果够用时不再做自写增强/二值化，避免伤模型输入
+232. 弱图懒加载飞桨官方 PP-OCRv6_medium（官方 tar，约 140MB，仅第一次）
+233. 扫描 PDF 页直接送 canvas 给官方引擎，长边约 2200px
 
 示例文件在 `samples/`。
