@@ -16,6 +16,7 @@ const PHASE = {
 const ORT_WASM_OFFICIAL = "https://cdn.jsdelivr.net/npm/onnxruntime-web@1.24.3/dist/";
 const ORT_WASM_FFOCR = "https://cdn.jsdelivr.net/npm/onnxruntime-web@1.26.0/dist/";
 const MODEL_GH = "https://cdn.jsdelivr.net/gh/bent2685/ocr-web@v0.1.1/models";
+const BOS = "https://paddle-model-ecology.bj.bcebos.com/paddlex/official_inference_model/paddle3.0.0/";
 const MAX_SIDE_GPU = 1920;
 const MAX_SIDE_WASM = 1600;
 const MAX_SIDE_RETRY_GPU = 2240;
@@ -176,12 +177,67 @@ function officialParams(side, loose) {
   };
 }
 
-async function createOfficial(ocrVersion) {
-  const ver = ocrVersion || "PP-OCRv6";
-  emit("正在加载飞桨官方 OCR（" + ver + "）…");
+function ortOpts() {
+  return {
+    backend: "auto",
+    wasmPaths: ORT_WASM_OFFICIAL,
+    numThreads: wasmThreadCount(),
+    simd: true,
+  };
+}
+
+async function loadPaddleMod() {
   const mod = await import("https://cdn.jsdelivr.net/npm/@paddleocr/paddleocr-js@0.4.2/+esm");
   const PaddleOCR = mod.PaddleOCR || (mod.default && mod.default.PaddleOCR);
   if (!PaddleOCR || typeof PaddleOCR.create !== "function") throw new Error("PaddleOCR.js 未导出 create");
+  return PaddleOCR;
+}
+
+function wrapPaddle(ocr, ver, opts) {
+  opts = opts || {};
+  const gpu = hasWebGpu();
+  const summary = ocr.getInitializationSummary && ocr.getInitializationSummary();
+  const provider = (summary && (summary.detProvider || summary.backend)) || (gpu ? "webgpu" : "wasm");
+  const allowRetry = opts.retry !== false;
+  return {
+    kind: "paddleocr-js",
+    provider: String(provider).toLowerCase().indexOf("webgpu") >= 0 ? "webgpu" : "wasm",
+    version: ver,
+    async recognize(input) {
+      emit("正在用飞桨官方 " + ver + " 识别…");
+      const side = gpu ? MAX_SIDE_GPU : MAX_SIDE_WASM;
+      const run = async (params) => {
+        const results = await ocr.predict(input, params);
+        const result = Array.isArray(results) ? results[0] : results;
+        const items = (result && result.items) || [];
+        return {
+          items,
+          text: itemsToText(items),
+          lines: linesFromItems(items),
+          engine: ver + " 官方",
+        };
+      };
+      const first = await run(officialParams(side, false));
+      if (!allowRetry || (compactLen(first.text) >= 48 && first.lines.length >= 4)) return first;
+      emit("官方引擎加大分辨率再识…");
+      const retrySide = gpu ? MAX_SIDE_RETRY_GPU : MAX_SIDE_RETRY_WASM;
+      const second = await run(officialParams(retrySide, true));
+      const mergedItems = mergeItemSets(first.items, second.items);
+      const merged = {
+        items: mergedItems,
+        text: itemsToText(mergedItems),
+        lines: linesFromItems(mergedItems),
+        engine: ver + " 官方",
+      };
+      return [merged, second, first].sort((a, b) => compactLen(b.text) - compactLen(a.text))[0];
+    },
+  };
+}
+
+async function createOfficial(ocrVersion) {
+  const ver = ocrVersion || "PP-OCRv6";
+  emit("正在加载飞桨官方 OCR（" + ver + "）…");
+  const PaddleOCR = await loadPaddleMod();
   const gpu = hasWebGpu();
   const ocr = await PaddleOCR.create({
     lang: "ch",
@@ -195,50 +251,34 @@ async function createOfficial(ocrVersion) {
     textDetBoxThresh: 0.45,
     textDetUnclipRatio: 1.8,
     textRecScoreThresh: 0.18,
-    ortOptions: {
-      backend: "auto",
-      wasmPaths: ORT_WASM_OFFICIAL,
-      numThreads: wasmThreadCount(),
-      simd: true,
-    },
+    ortOptions: ortOpts(),
   });
   if (!ocr || typeof ocr.predict !== "function") throw new Error("PaddleOCR.js 实例无效");
-  const summary = ocr.getInitializationSummary && ocr.getInitializationSummary();
-  const provider = (summary && (summary.detProvider || summary.backend)) || (gpu ? "webgpu" : "wasm");
-  return {
-    kind: "paddleocr-js",
-    provider: String(provider).toLowerCase().indexOf("webgpu") >= 0 ? "webgpu" : "wasm",
-    version: ver,
-    async recognize(blob) {
-      emit("正在用飞桨官方 " + ver + " 识别…");
-      const side = gpu ? MAX_SIDE_GPU : MAX_SIDE_WASM;
-      const run = async (params) => {
-        const results = await ocr.predict(blob, params);
-        const result = Array.isArray(results) ? results[0] : results;
-        const items = (result && result.items) || [];
-        return {
-          items,
-          text: itemsToText(items),
-          lines: linesFromItems(items),
-          engine: ver + " 官方",
-        };
-      };
-      const first = await run(officialParams(side, false));
-      if (compactLen(first.text) >= 48 && first.lines.length >= 4) return first;
-      emit("官方引擎加大分辨率再识…");
-      const retrySide = gpu ? MAX_SIDE_RETRY_GPU : MAX_SIDE_RETRY_WASM;
-      const second = await run(officialParams(retrySide, true));
-      const mergedItems = mergeItemSets(first.items, second.items);
-      const merged = {
-        items: mergedItems,
-        text: itemsToText(mergedItems),
-        lines: linesFromItems(mergedItems),
-        engine: ver + " 官方",
-      };
-      const pick = [merged, second, first].sort((a, b) => compactLen(b.text) - compactLen(a.text))[0];
-      return pick;
-    },
-  };
+  return wrapPaddle(ocr, ver, { retry: true });
+}
+
+async function createOfficialMedium() {
+  emit("正在加载飞桨官方高精度 PP-OCRv6_medium（约 140MB，仅弱图第一次）…");
+  const PaddleOCR = await loadPaddleMod();
+  const gpu = hasWebGpu();
+  const ocr = await PaddleOCR.create({
+    textDetectionModelName: "PP-OCRv6_medium_det",
+    textDetectionModelAsset: { url: BOS + "PP-OCRv6_medium_det_onnx_infer.tar" },
+    textRecognitionModelName: "PP-OCRv6_medium_rec",
+    textRecognitionModelAsset: { url: BOS + "PP-OCRv6_medium_rec_onnx_infer.tar" },
+    textDetectionBatchSize: 1,
+    textRecognitionBatchSize: 6,
+    textDetLimitSideLen: gpu ? MAX_SIDE_GPU : MAX_SIDE_WASM,
+    textDetLimitType: "max",
+    textDetMaxSideLimit: gpu ? 2560 : 1920,
+    textDetThresh: 0.2,
+    textDetBoxThresh: 0.45,
+    textDetUnclipRatio: 1.6,
+    textRecScoreThresh: 0.15,
+    ortOptions: ortOpts(),
+  });
+  if (!ocr || typeof ocr.predict !== "function") throw new Error("PP-OCRv6_medium 实例无效");
+  return wrapPaddle(ocr, "PP-OCRv6_medium", { retry: false });
 }
 
 async function createFfocr(pref, variant) {
@@ -349,6 +389,47 @@ async function createOcrWeb(runtime) {
 let loading = null;
 let engine = null;
 let engineMeta = { kind: "", provider: "", version: "", ready: false };
+let qualityLoading = null;
+let qualityEngine = null;
+
+function needsQuality(r) {
+  const t = (r && r.text) || "";
+  const n = compactLen(t);
+  if (n < 8) return false;
+  const nospace = t.replace(/[\s-]/g, "").toUpperCase();
+  const hasIso = /[A-Z]{4}\d{7}/.test(nospace);
+  const cjk = (t.match(/[\u4e00-\u9fff]/g) || []).length;
+  if (hasIso && cjk >= 20 && n >= 48) return false;
+  if (cjk >= 50 && n >= 100 && ((r.lines || []).length >= 8)) return false;
+  return true;
+}
+
+function pickBetter(a, b) {
+  const mergedItems = mergeItemSets((a && a.items) || [], (b && b.items) || []);
+  const merged = {
+    items: mergedItems,
+    text: itemsToText(mergedItems) || (b && b.text) || (a && a.text) || "",
+    lines: linesFromItems(mergedItems),
+    engine: (b && b.engine) || (a && a.engine) || "",
+  };
+  return [merged, b, a].filter(Boolean).sort((x, y) => compactLen(y.text) - compactLen(x.text))[0];
+}
+
+async function getQualityEngine() {
+  if (qualityEngine) return qualityEngine;
+  if (!qualityLoading) {
+    qualityLoading = createOfficialMedium()
+      .then((inst) => {
+        qualityEngine = inst;
+        return inst;
+      })
+      .catch((e) => {
+        qualityLoading = null;
+        throw e;
+      });
+  }
+  return qualityLoading;
+}
 
 async function getEngine() {
   if (engine) return engine;
@@ -393,9 +474,20 @@ async function getEngine() {
   return inst;
 }
 
-async function recognize(blob) {
+async function recognize(input) {
   const inst = await getEngine();
-  return inst.recognize(blob);
+  const first = await inst.recognize(input);
+  if (!needsQuality(first) || inst.version === "PP-OCRv6_medium") return first;
+  try {
+    emit("字偏少，改用飞桨官方高精度 PP-OCRv6_medium…");
+    const q = await getQualityEngine();
+    const second = await q.recognize(input);
+    return pickBetter(first, second);
+  } catch (e) {
+    console.warn("[SmartOcr] PP-OCRv6_medium 失败", e);
+    emit("高精度模型未就绪，沿用当前识别结果");
+    return first;
+  }
 }
 
 function status() {
@@ -404,6 +496,7 @@ function status() {
     kind: engineMeta.kind,
     provider: engineMeta.provider,
     version: engineMeta.version,
+    quality: (qualityEngine && qualityEngine.version) || "",
     webgpu: hasWebGpu(),
     maxSide: engineMeta.provider === "webgpu" ? MAX_SIDE_GPU : MAX_SIDE_WASM,
   };

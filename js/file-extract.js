@@ -130,15 +130,14 @@
       const page = await pdf.getPage(i);
       const base = page.getViewport({ scale: 1 });
       const longSide = Math.max(base.width, base.height) || 1;
-      const scale = Math.min(2.6, Math.max(1.8, 2000 / longSide));
+      const scale = Math.min(2.8, Math.max(1.8, 2200 / longSide));
       const viewport = page.getViewport({ scale });
       const canvas = document.createElement("canvas");
       canvas.width = viewport.width;
       canvas.height = viewport.height;
-      await page.render({ canvasContext: canvas.getContext("2d"), viewport }).promise;
+      await page.render({ canvasContext: canvas.getContext("2d", { willReadFrequently: true }), viewport }).promise;
       if (canvasInkRatio(canvas) < 0.018) continue;
-      const blob = await canvasToBlob(canvas);
-      const got = await ocrBlob(blob);
+      const got = await ocrBlob(canvas);
       ocrText += (got.text || "") + "\n";
       if (got.method) method = got.method.replace("图片", "PDF");
       if (got.engine) engine = got.engine;
@@ -432,7 +431,7 @@
         const bytes = new Uint8Array(digest);
         let hex = "";
         for (let i = 0; i < bytes.length; i++) hex += bytes[i].toString(16).padStart(2, "0");
-        return "v5:" + blob.size + ":" + hex;
+        return "v6:" + blob.size + ":" + hex;
       }
     } catch (e) { /* fall through */ }
     const slice = blob.slice(0, 131072);
@@ -440,7 +439,7 @@
     const view = new Uint8Array(buf);
     let h = blob.size >>> 0;
     for (let i = 0; i < view.length; i += 7) h = Math.imul(h ^ view[i], 16777619) >>> 0;
-    return "v5:" + blob.size + ":" + h.toString(16);
+    return "v6:" + blob.size + ":" + h.toString(16);
   }
 
   async function preprocessImageBlob(blob, mode) {
@@ -518,8 +517,29 @@
     };
   }
 
+  async function fingerprintCanvas(canvas) {
+    try {
+      const w = canvas.width;
+      const h = canvas.height;
+      const ctx = canvas.getContext("2d", { willReadFrequently: true });
+      const d = ctx.getImageData(0, 0, w, h).data;
+      const step = Math.max(1, Math.floor(Math.min(w, h) / 90));
+      let hsh = (w * 73856093) ^ (h * 19349663);
+      for (let y = 0; y < h; y += step) {
+        for (let x = 0; x < w; x += step) {
+          const i = (y * w + x) * 4;
+          hsh = Math.imul(hsh ^ d[i], 16777619) >>> 0;
+        }
+      }
+      return "v6c:" + w + "x" + h + ":" + hsh.toString(16);
+    } catch (e) {
+      return "v6c:" + canvas.width + "x" + canvas.height;
+    }
+  }
+
   async function ocrBlob(blob) {
-    const key = await fingerprintBlob(blob);
+    const isCanvas = !!(blob && blob.nodeName === "CANVAS");
+    const key = isCanvas ? await fingerprintCanvas(blob) : await fingerprintBlob(blob);
     const hit = await cacheGet(key);
     if (hit && hit.text && String(hit.text).replace(/\s/g, "").length >= 4) {
       return { text: hit.text, method: hit.method || "图片 OCR（缓存）", engine: hit.engine || "cache" };
@@ -560,21 +580,22 @@
         await cachePut(key, { text: first.text, method: first.method, engine: first.engine });
         return first;
       }
+      const src = isCanvas ? await canvasToBlob(blob) : blob;
       emitOcr("原图字偏少，再试增强图…", { pct: 32 });
-      const enhance = await preprocessImageBlob(blob, "enhance");
+      const enhance = await preprocessImageBlob(src, "enhance");
       const enhanced = await recognizeOnnx(enhance);
       adopt(enhanced, true);
       maybeMerge();
       if (best.score < 80) {
         emitOcr("字偏少，二值化后再识别并合行…", { pct: 36 });
-        const bin = await preprocessImageBlob(blob, "binary");
+        const bin = await preprocessImageBlob(src, "binary");
         const second = await recognizeOnnx(bin);
         adopt(second, true);
         maybeMerge();
       }
       if (best.score < 40) {
         emitOcr("尝试横竖旋转…", { pct: 48 });
-        const rotSrc = await preprocessImageBlob(blob, "enhance");
+        const rotSrc = await preprocessImageBlob(src, "enhance");
         for (const deg of [90, 270, 180]) {
           try {
             const rot = await rotateBlob(rotSrc, deg);
@@ -587,7 +608,7 @@
       if (best.score >= 20 && best.score < 70) {
         emitOcr("正在小角度纠偏…", { pct: 62 });
         try {
-          const skewSrc = await preprocessImageBlob(blob, "enhance");
+          const skewSrc = await preprocessImageBlob(src, "enhance");
           const skew = await estimateDeskew(skewSrc);
           if (Math.abs(skew) >= 2) {
             const desk = await rotateBlob(skewSrc, skew);
@@ -600,7 +621,7 @@
       if (best.score < 35) {
         emitOcr("再试原色彩…", { pct: 72 });
         try {
-          const color = await preprocessImageBlob(blob, "color");
+          const color = await preprocessImageBlob(src, "color");
           const third = await recognizeOnnx(color);
           adopt(third, true);
           maybeMerge();
@@ -615,7 +636,7 @@
       try {
         emitOcr("补充 Tesseract 合行…", { pct: 82 });
         await ensureTesseract();
-        const tessSrc = await preprocessImageBlob(blob, "enhance");
+        const tessSrc = await preprocessImageBlob(isCanvas ? await canvasToBlob(blob) : blob, "enhance");
         const { data } = await w.Tesseract.recognize(tessSrc, "chi_sim+eng", { logger: () => {} });
         const tessText = (data && data.text) || "";
         collected.push(tessText);
