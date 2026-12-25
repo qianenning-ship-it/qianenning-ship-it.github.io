@@ -333,10 +333,9 @@ async function importSharebookFile(el) {
   }
   try {
     const obj = JSON.parse(await file.text());
-    const mode = window.confirm('覆盖本机分享簿？\n确定 = 覆盖（replace）\n取消 = 合并（merge）') ? 'replace' : 'merge';
-    const n = SmartShare.importBook(obj, mode);
-    const damaged = ((window.SmartShare && SmartShare.listBook) ? SmartShare.listBook() : []).filter((it) => it.damaged).length;
-    const msg = (mode === 'replace' ? '已覆盖导入 ' : '已合并导入 ') + n + ' 条短码（kind smartdoc-sharebook，上限 80）' + (damaged ? '，其中损坏 ' + damaged + ' 条' : '');
+    const mode = window.confirm('导入分享簿到本机？\n确定 = 覆盖（先清空本机再写入文件）\n取消 = 合并（同短码用文件里的）') ? 'replace' : 'merge';
+    const r = SmartShare.importBook(obj, mode);
+    const msg = (SmartShare.importSummary ? SmartShare.importSummary(r) : ('已导入 ' + (r.count || r) + ' 条')) + '（上限 80）';
     const hint = document.getElementById('sharebookHint');
     if (hint) hint.textContent = msg;
     const emptyErr = document.getElementById('emptyErr');
@@ -576,12 +575,16 @@ function onSharebookSearchKey(ev) {
       });
   const openable = hits.filter((it) => !it.damaged);
   const hint = sharebookStatusEl();
+  if (!hits.length) {
+    if (hint) hint.textContent = '分享簿无匹配';
+    return;
+  }
   if (openable.length === 1) {
     openSharebookCode(openable[0].code);
     return;
   }
   if (hits.length && openable.length === 0) {
-    if (hint) hint.textContent = '令牌已损坏';
+    if (hint) hint.textContent = '短码已在本机簿中，但令牌已损坏，不能打开';
   }
 }
 
@@ -652,7 +655,9 @@ async function fillSharebookList() {
     if (hint) hint.textContent = parts.join('；');
   } else if (q === '损坏' || q === 'DAMAGED') {
     if (hint) hint.textContent = items.length ? ('损坏令牌 ' + items.length + ' 条') : '分享簿无损坏项';
-  } else if (hint && /口令解不开|损坏令牌/.test(hint.textContent || '')) {
+  } else if (q && !items.length) {
+    if (hint) hint.textContent = '分享簿无匹配';
+  } else if (hint && /口令解不开|损坏令牌|分享簿无匹配/.test(hint.textContent || '')) {
     hint.textContent = '';
   }
 }
@@ -662,7 +667,7 @@ function openSharebookCode(code) {
   const hit = items.filter((it) => String(it.code || '') === String(code || ''))[0];
   if (hit && hit.damaged) {
     const hint = sharebookStatusEl();
-    if (hint) hint.textContent = '令牌已损坏';
+    if (hint) hint.textContent = '短码已在本机簿中，但令牌已损坏，不能打开';
     return;
   }
   const paste = document.getElementById('pasteToken');
