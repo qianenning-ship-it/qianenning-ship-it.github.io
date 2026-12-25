@@ -516,7 +516,7 @@ body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Micr
     <!-- ========== GENERATE ========== -->
     <div class="page" id="page-generate">
       <h2 style="font-size:1.3rem;font-weight:800;margin-bottom:4px;">📋 单证同源数据批量生成</h2>
-      <p style="color:var(--g500);font-size:.9rem;margin-bottom:20px;">依托统一标准货物档案，同源输出提单、AMS、报关、ISF、装箱单、VGM、到货通知、订舱确认书、商业发票、产地证、保险单，彻底消除重复录入导致的错漏</p>
+      <p style="color:var(--g500);font-size:.9rem;margin-bottom:20px;">按当前货物档案同源生成三十六套<strong>草稿</strong>（提单、AMS、报关、装箱单等）。给同事核对、打印、下 PDF 用，不是船司签章件或海关正式申报。</p>
 
       <div class="source-summary">
         <h3>
@@ -593,7 +593,7 @@ body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Micr
     <!-- ========== CHECK ========== -->
     <div class="page" id="page-check">
       <h2 style="font-size:1.3rem;font-weight:800;margin-bottom:4px;">✅ 多套单证一致性智能校验</h2>
-      <p style="color:var(--g500);font-size:.9rem;margin-bottom:20px;">自动比对提单、AMS、ISF及报关单公共字段，结合海关必填项规则在装船前完成合规筛查</p>
+      <p style="color:var(--g500);font-size:.9rem;margin-bottom:20px;">比对本票档案与已生成单证快照（柜号、HS、必填项）。结果只供装船前自查。下面的 AMS/ISF 是本机演练，不会发到海关。</p>
 
       <div class="check-selector">
         <h3 style="font-size:1rem;font-weight:700;margin-bottom:4px;">选择参与校验的单证集合</h3>
@@ -639,14 +639,14 @@ body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Micr
         <button class="btn btn-p btn-lg" onclick="startCheck()">🔍 开始智能校验</button>
       </div>
       <div class="job-panel" id="filingPanel" style="margin-top:0;margin-bottom:24px;">
-        <h3>模拟申报队列（AMS / ISF）</h3>
-        <p style="font-size:.82rem;color:var(--g500);margin-bottom:12px;">不连接真实海关。按当前档案与规则库模拟发送，回执 Accepted / Rejected 写入本票作业夹；拒绝原因会出现在下方校验问题里。</p>
+        <h3>本机演练队列（AMS / ISF 草稿）</h3>
+        <p style="font-size:.82rem;color:var(--g500);margin-bottom:12px;">不连接海关、ACE、船司。只在这台浏览器里走一遍必填项，回执写进作业夹。XML 是草稿，不能当正式申报报文。</p>
         <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
           <div id="dualRoleBar" class="dual-bar"></div>
-          <button class="btn btn-p" onclick="fileChannel('ams')">📡 申报 AMS 24h</button>
-          <button class="btn btn-p" onclick="fileChannel('isf')">📡 申报 ISF 10+2</button>
-          <button class="btn btn-s" onclick="downloadEdiDraft('ams')">⬇️ AMS CUSCAR XML</button>
-          <button class="btn btn-s" onclick="downloadEdiDraft('isf')">⬇️ ISF XML</button>
+          <button class="btn btn-p" onclick="fileChannel('ams')">📡 本机演练 AMS 24h</button>
+          <button class="btn btn-p" onclick="fileChannel('isf')">📡 本机演练 ISF 10+2</button>
+          <button class="btn btn-s" onclick="downloadEdiDraft('ams')">⬇️ AMS XML 草稿</button>
+          <button class="btn btn-s" onclick="downloadEdiDraft('isf')">⬇️ ISF XML 草稿</button>
         </div>
         <div id="filingList"></div>
       </div>
@@ -690,7 +690,7 @@ body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Micr
           <button class="filter-pill" onclick="filterArchive('待校验',this)">待校验</button>
           <button class="filter-pill" onclick="filterArchive('待复核',this)">待复核</button>
           <button class="filter-pill" onclick="filterArchive('有异常',this)">有异常</button>
-          <button class="filter-pill" onclick="filterArchive('已申报',this)">已申报</button>
+          <button class="filter-pill" onclick="filterArchive('已申报',this)">已演练</button>
           <button class="filter-pill" onclick="filterArchive('ack',this)">已核对</button>
           <button class="filter-pill" onclick="filterArchive('noack',this)">待回执</button>
         </div>
@@ -718,9 +718,9 @@ body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Micr
         <div class="filter-pills" id="boardPills">
           <button class="filter-pill active" onclick="filterBoard('all',this)">全部</button>
           <button class="filter-pill" onclick="filterBoard('overdue',this)">已过截关</button>
-          <button class="filter-pill" onclick="filterBoard('open',this)">待申报</button>
+          <button class="filter-pill" onclick="filterBoard('open',this)">待演练</button>
           <button class="filter-pill" onclick="filterBoard('no-etd',this)">未填 ETD</button>
-          <button class="filter-pill" onclick="filterBoard('filed',this)">已 Accepted</button>
+          <button class="filter-pill" onclick="filterBoard('filed',this)">本机已演练</button>
         </div>
         <button class="btn btn-s" onclick="renderBoard()">刷新倒计时</button>
         <button class="btn btn-p" onclick="exportCutoffIcs()">📅 导出截关日历 ICS</button>
@@ -810,12 +810,12 @@ body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Micr
             <button class="btn btn-s" onclick="exportAuditCsv()">📥 导出审计 CSV</button>
             <button class="btn btn-s" onclick="switchDemoRole(AUTH_USER.role === 'checker' ? 'operator' : 'checker')">切换制单员 / 复核员</button>
           </div>
-          <p style="font-size:.78rem;color:var(--g500);margin:12px 0 8px;">识别建档、同源出单、模拟申报各扣 1 票。月度 500 用尽后扣按次包；再超限仍可演示，但审计记为 over。</p>
+          <p style="font-size:.78rem;color:var(--g500);margin:12px 0 8px;">识别建档、同源出单、本机演练各扣 1 票。月度 500 用尽后扣按次包；再超限仍可演示，但审计记为 over。额度只记在本机，不是真实付费。</p>
           <div class="table-wrap"><table class="audit-table"><thead><tr><th>时间</th><th>动作</th><th>票号</th><th>额度</th><th>说明</th></tr></thead><tbody id="auditTbody"></tbody></table></div>
         </div>
         <div class="settings-card">
           <h3>🛡️ 海关与船司合规规则库 <span id="rulesVersion" class="engine-pill">—</span></h3>
-          <p style="font-size:.78rem;color:var(--g500);margin-bottom:10px;">开关会立刻作用于校验和模拟申报，并随发单包带走。</p>
+          <p style="font-size:.78rem;color:var(--g500);margin-bottom:10px;">开关立刻作用于校验和本机演练，并随发单包带走。不连接海关。</p>
           <div id="rulesList"></div>
           <div style="margin-top:14px;padding-top:12px;border-top:1px solid var(--g100);">
             <strong style="font-size:.84rem;">添加自定义规则</strong>
@@ -2491,10 +2491,10 @@ function renderCheckTable(selectedDocs) {
   if(totalIssues === 0) {
     badge.className = 'result-badge ok';
     if (state.checkApproval && state.checkApproval.byEmail) {
-      badge.textContent = '✅ 校验通过且已复核 — 可模拟申报';
+      badge.textContent = '✅ 字段校验通过且已复核 — 可做本机演练（非正式申报）';
       upsertArchive('已校验');
     } else {
-      badge.textContent = '✅ 字段校验通过 — 待复核员确认后才能申报';
+      badge.textContent = '✅ 字段校验通过 — 待复核员确认后才能本机演练';
       upsertArchive('待复核');
     }
   } else {
@@ -2545,7 +2545,7 @@ function renderDualRoleBar() {
   const ap = state.checkApproval;
   if (ap && ap.byEmail) {
     box.className = 'dual-bar ok';
-    box.innerHTML = `复核已通过 · ${escapeHtml(ap.byName || ap.byEmail)} · ${escapeHtml(ap.at || '')}。制单员可模拟申报。`;
+    box.innerHTML = `复核已通过 · ${escapeHtml(ap.byName || ap.byEmail)} · ${escapeHtml(ap.at || '')}。制单员可做本机演练（非正式申报）。`;
     return;
   }
   if (run && run.ok) {
@@ -2558,7 +2558,7 @@ function renderDualRoleBar() {
     return;
   }
   box.className = 'dual-bar warn';
-  box.innerHTML = `当前身份：<strong>${escapeHtml(SmartAuth.roleLabel(role))}</strong>。请先完成无缺失的智能校验；复核员确认后才可模拟申报。
+  box.innerHTML = `当前身份：<strong>${escapeHtml(SmartAuth.roleLabel(role))}</strong>。请先完成无缺失的智能校验；复核员确认后才可本机演练。
     <div style="margin-top:8px;"><button class="btn btn-s" type="button" onclick="switchDemoRole('${role === 'checker' ? 'operator' : 'checker'}')">切换为${role === 'checker' ? '制单员' : '复核员'}</button></div>`;
 }
 
@@ -2584,7 +2584,7 @@ function approveCheck() {
   pushTimeline('复核通过 ' + AUTH_USER.name);
   upsertArchive('已校验');
   renderDualRoleBar();
-  showToast('复核已通过，制单员可模拟申报');
+  showToast('复核已通过，制单员可做本机演练');
 }
 
 function switchDemoRole(role) {
@@ -3135,8 +3135,8 @@ function openJobFolder(ticketNo) {
         <p class="job-list" style="margin-left:0;">${escapeHtml(ack.ok ? (ack.text + ' · ' + ack.detail) : '待回执 · 对方在 view.html 点「已核对并回传」后拖进本机收件箱')}</p>
         <h4>截关</h4>
         <p class="job-list" style="margin-left:0;">${jobCutoffHtml(found)}</p>
-        <h4>模拟申报</h4>
-        <ul class="job-list">${(found.filings || []).length ? found.filings.map(f => `<li>${escapeHtml((f.name || f.channel) + ' · ' + (f.status || '') + ' · ' + (f.ref || ''))}${f.late ? ' · 逾时' : ''}</li>`).join('') : '<li>尚未申报</li>'}</ul>
+        <h4>本机演练（非正式申报）</h4>
+        <ul class="job-list">${(found.filings || []).length ? found.filings.map(f => `<li>${escapeHtml((f.name || f.channel) + ' · ' + (f.status || '') + ' · ' + (f.ref || ''))}${f.late ? ' · 逾时' : ''}</li>`).join('') : '<li>尚未演练</li>'}</ul>
         <h4>发单时间线</h4>
         <ul class="job-list">${tl.length ? tl.map(ev => `<li>${escapeHtml(ev.at || '')} · ${escapeHtml(ev.text || '')}</li>`).join('') : '<li>打开本票作业后会产生记录</li>'}</ul>
       </div>
@@ -3220,7 +3220,7 @@ function renderFilings() {
         <strong>${escapeHtml(f.name || f.channel)}</strong>
         <div style="color:var(--g500);font-size:.76rem;">${escapeHtml(f.agency || '')} · ${escapeHtml(f.at || '')}${f.settledAt ? ' → ' + escapeHtml(f.settledAt) : ''}</div>
         ${f.reasons && f.reasons.length ? `<div style="color:var(--danger);margin-top:4px;">${escapeHtml(f.reasons.join('；'))}</div>` : ''}
-        ${f.late ? '<div style="color:#92400e;margin-top:4px;">申报时已过 AMS/ISF 24h 截关</div>' : ''}
+        ${f.late ? '<div style="color:#92400e;margin-top:4px;">演练时已过 AMS/ISF 24h 截关提醒</div>' : ''}
       </div>
       <div style="text-align:right;">
         <span class="status-badge ${st}">${label}</span>
@@ -3243,7 +3243,7 @@ function fileChannel(channel) {
     showToast('请先完成无缺失的智能校验'); return;
   }
   if (!state.checkApproval || !state.checkApproval.byEmail) {
-    showToast('需复核员确认后才能模拟申报'); return;
+    showToast('需复核员确认后才能本机演练（非正式申报）'); return;
   }
   const rec = SmartFiling.create(channel, state.shipment.ticketNo);
   state.filings = [rec].concat(state.filings || []).slice(0, 20);
