@@ -1,7 +1,7 @@
 (function (w) {
   const CHANNELS = {
-    ams: { id: "ams", name: "AMS 24h 舱单", agency: "US CBP ACE", prefix: "ACE" },
-    isf: { id: "isf", name: "ISF 10+2", agency: "US CBP ISF", prefix: "ISF" },
+    ams: { id: "ams", name: "AMS 24h 舱单（本机演练）", agency: "非正式 · 不连接 US CBP ACE", prefix: "ACE" },
+    isf: { id: "isf", name: "ISF 10+2（本机演练）", agency: "非正式 · 不连接 US CBP ISF", prefix: "ISF" },
   };
 
   function requiredKeys(channel) {
@@ -32,7 +32,7 @@
       list.forEach((box, i) => {
         const c = String(box.containerNo || "").toUpperCase().replace(/[\s-]/g, "");
         if (!/^[A-Z]{4}\d{7}$/.test(c) || !w.SmartDoc.iso6346Valid(c)) {
-          items.push(item(channel, "containerNo", "ISO 6346 柜号未通过（申报拒绝）" + (list.length > 1 ? " #" + (i + 1) : "")));
+          items.push(item(channel, "containerNo", "ISO 6346 柜号未通过（草稿未过）" + (list.length > 1 ? " #" + (i + 1) : "")));
         }
       });
     }
@@ -40,7 +40,7 @@
       if (!w.SmartDoc.hsLooksValid(s.hsCode)) {
         items.push(item(channel, "hsCode", "HS / HTS 格式未通过规则库"));
       } else if (w.SmartDoc.hsLaneLooksValid && !w.SmartDoc.hsLaneLooksValid(s.hsCode, s.pod)) {
-        items.push(item(channel, "hsCode", w.SmartDoc.hsLane(s.pod) === "us" ? "美线 HS 须 10 位（申报拒绝）" : "该航线 HS 建议 8 位（申报拒绝）"));
+        items.push(item(channel, "hsCode", w.SmartDoc.hsLane(s.pod) === "us" ? "美线 HS 须 10 位（草稿未过）" : "该航线 HS 建议 8 位（草稿未过）"));
       }
     }
     const lines = (w.SmartDoc && w.SmartDoc.normalizeLines(s)) || [];
@@ -88,8 +88,8 @@
   function oneCutoff(channel, deadline, filings) {
     const rec = (filings || []).find((f) => f.channel === channel && f.status === "accepted");
     if (!deadline) return { channel, status: "no-etd", label: "未填 ETD", deadline: null, rec: rec || null };
-    if (rec) return { channel, status: "filed", label: "已 Accepted " + (rec.ref || ""), deadline, rec };
-    if (Date.now() > deadline.getTime()) return { channel, status: "overdue", label: "已过截关仍未 Accepted", deadline, rec: null };
+    if (rec) return { channel, status: "filed", label: "本机演练通过 " + (rec.ref || ""), deadline, rec };
+    if (Date.now() > deadline.getTime()) return { channel, status: "overdue", label: "已过截关（本机尚未演练）", deadline, rec: null };
     const hrs = Math.max(0, Math.round((deadline.getTime() - Date.now()) / 3600000));
     return { channel, status: "open", label: "距截关约 " + hrs + " 小时", deadline, rec: null };
   }
@@ -114,7 +114,7 @@
 
   function create(channel, ticketNo) {
     const meta = CHANNELS[channel];
-    if (!meta) throw new Error("未知申报通道");
+    if (!meta) throw new Error("未知演练通道");
     return {
       id: meta.prefix + "-" + Date.now().toString(36).toUpperCase(),
       channel,
