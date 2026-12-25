@@ -432,7 +432,7 @@
         const bytes = new Uint8Array(digest);
         let hex = "";
         for (let i = 0; i < bytes.length; i++) hex += bytes[i].toString(16).padStart(2, "0");
-        return "v3:" + blob.size + ":" + hex;
+        return "v4:" + blob.size + ":" + hex;
       }
     } catch (e) { /* fall through */ }
     const slice = blob.slice(0, 131072);
@@ -440,7 +440,7 @@
     const view = new Uint8Array(buf);
     let h = blob.size >>> 0;
     for (let i = 0; i < view.length; i += 7) h = Math.imul(h ^ view[i], 16777619) >>> 0;
-    return "v3:" + blob.size + ":" + h.toString(16);
+    return "v4:" + blob.size + ":" + h.toString(16);
   }
 
   async function preprocessImageBlob(blob, mode) {
@@ -512,7 +512,7 @@
     return {
       text,
       lines: (r && r.lines) || [],
-      method: "图片 OCR（浏览器 PP-OCRv5 / ONNX）",
+      method: "图片 OCR（浏览器开源引擎）",
       engine: (r && r.engine) || "onnx",
       score: scoreOcrText(text),
     };
@@ -524,8 +524,6 @@
     if (hit && hit.text && String(hit.text).replace(/\s/g, "").length >= 4) {
       return { text: hit.text, method: hit.method || "图片 OCR（缓存）", engine: hit.engine || "cache" };
     }
-    emitOcr("正在预处理扫描件…", { pct: 8 });
-    const enhance = await preprocessImageBlob(blob, "enhance");
     const collected = [];
     let best = { text: "", method: "", engine: "onnx", score: -1, lines: [] };
 
@@ -541,7 +539,7 @@
       if (sc > best.score) {
         best = {
           text: merged,
-          method: best.method || "图片 OCR（浏览器 PP-OCRv5 / ONNX）",
+          method: best.method || "图片 OCR（浏览器开源引擎）",
           engine: best.engine || "onnx",
           score: sc,
           lines: best.lines || [],
@@ -550,14 +548,19 @@
     }
 
     try {
-      emitOcr("正在识别（增强图）…", { pct: 18 });
-      const first = await recognizeOnnx(enhance);
+      emitOcr("正在用开源引擎识别原图…", { pct: 18 });
+      const first = await recognizeOnnx(blob);
       adopt(first, true);
-      if (first.score >= 100) {
+      if (first.score >= 80) {
         await cachePut(key, { text: first.text, method: first.method, engine: first.engine });
         return first;
       }
-      if (first.score < 100) {
+      emitOcr("原图字偏少，再试增强图…", { pct: 32 });
+      const enhance = await preprocessImageBlob(blob, "enhance");
+      const enhanced = await recognizeOnnx(enhance);
+      adopt(enhanced, true);
+      maybeMerge();
+      if (best.score < 80) {
         emitOcr("字偏少，二值化后再识别并合行…", { pct: 36 });
         const bin = await preprocessImageBlob(blob, "binary");
         const second = await recognizeOnnx(bin);
@@ -566,9 +569,10 @@
       }
       if (best.score < 40) {
         emitOcr("尝试横竖旋转…", { pct: 48 });
+        const rotSrc = await preprocessImageBlob(blob, "enhance");
         for (const deg of [90, 270, 180]) {
           try {
-            const rot = await rotateBlob(enhance, deg);
+            const rot = await rotateBlob(rotSrc, deg);
             const got = await recognizeOnnx(rot);
             adopt(got, true);
           } catch (e) { /* skip */ }
@@ -578,9 +582,10 @@
       if (best.score >= 20 && best.score < 70) {
         emitOcr("正在小角度纠偏…", { pct: 62 });
         try {
-          const skew = await estimateDeskew(enhance);
+          const skewSrc = await preprocessImageBlob(blob, "enhance");
+          const skew = await estimateDeskew(skewSrc);
           if (Math.abs(skew) >= 2) {
-            const desk = await rotateBlob(enhance, skew);
+            const desk = await rotateBlob(skewSrc, skew);
             const got = await recognizeOnnx(desk);
             adopt(got, true);
             maybeMerge();
@@ -605,7 +610,8 @@
       try {
         emitOcr("补充 Tesseract 合行…", { pct: 82 });
         await ensureTesseract();
-        const { data } = await w.Tesseract.recognize(enhance, "chi_sim+eng", { logger: () => {} });
+        const tessSrc = await preprocessImageBlob(blob, "enhance");
+        const { data } = await w.Tesseract.recognize(tessSrc, "chi_sim+eng", { logger: () => {} });
         const tessText = (data && data.text) || "";
         collected.push(tessText);
         const tess = {

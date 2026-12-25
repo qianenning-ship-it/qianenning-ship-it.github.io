@@ -1,7 +1,7 @@
 /* SmartDoc OCR CDN cache. Do not cache app.html so Pages deploys still update. */
-const CACHE = "smartdoc-ocr-v1";
-const HOSTS = ["cdn.jsdelivr.net", "unpkg.com", "zxc88645.github.io"];
-const HINT = /onnx|wasm|ffocr|tesseract|ppocr|ort-wasm|ocr-web|chi_sim|traineddata/i;
+const CACHE = "smartdoc-ocr-v2";
+const HOSTS = ["cdn.jsdelivr.net", "unpkg.com", "zxc88645.github.io", "paddle-model-ecology.bj.bcebos.com"];
+const HINT = /onnx|wasm|ffocr|tesseract|ppocr|ort-wasm|ocr-web|chi_sim|traineddata|paddleocr|opencv/i;
 
 self.addEventListener("install", (event) => {
   self.skipWaiting();
