@@ -40,7 +40,7 @@ table.cargo th{background:#f7faff;font-size:12px;}
   </div>
 </header>
 <div class="view-wrap">
-  <div class="ro-banner">这是只读协作页：可查看档案字段、单证清单、批注与截关状态，不能建档、出单或申报。</div>
+  <div class="ro-banner">这是只读协作页：可查看档案、单证草稿、批注与截关提醒，不能建档、出单或申报。工作台里的 AMS/ISF 也只是本机演练。</div>
   <div id="emptyBox" class="card" style="display:none">
     <h2>打开只读链接</h2>
     <p style="font-size:14px;color:#7a8699;">把协作链接贴到地址栏，或在此粘贴令牌 / 短码。</p>
@@ -116,8 +116,8 @@ function renderPack(pack) {
       ${revs.length ? revs.map(r => `<div class="note"><strong>${escapeHtml(r.label || r.key)}</strong> · ${escapeHtml(r.by || '')} · ${escapeHtml(r.at || '')}<div>${escapeHtml(r.from || '（空）')} → ${escapeHtml(r.to || '（空）')}</div></div>`).join('') : '<p style="font-size:13px;color:#7a8699;">无修订记录</p>'}
     </div>
     <div class="card">
-      <h2>申报回执</h2>
-      ${(pack.filings || []).length ? (pack.filings || []).map(f => `<div class="note">${escapeHtml((f.name || f.channel) + ' · ' + (f.status || '') + ' · ' + (f.ref || ''))}${f.late ? ' · 逾时' : ''}</div>`).join('') : '<p style="font-size:13px;color:#7a8699;">尚未申报</p>'}
+      <h2>本机演练回执（非正式申报）</h2>
+      ${(pack.filings || []).length ? (pack.filings || []).map(f => `<div class="note">${escapeHtml((f.name || f.channel) + ' · ' + (f.status || '') + ' · ' + (f.ref || ''))}${f.late ? ' · 逾时' : ''}</div>`).join('') : '<p style="font-size:13px;color:#7a8699;">尚未演练</p>'}
     </div>
     <div class="card">
       <h2>转给工作台（无需服务器）</h2>
