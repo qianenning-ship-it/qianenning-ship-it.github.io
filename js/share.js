@@ -261,11 +261,25 @@
   }
 
   function importBook(obj, mode) {
+    if (!obj || typeof obj !== "object") {
+      const err = new Error("不是智单通分享簿");
+      err.code = "NOT_SHAREBOOK";
+      throw err;
+    }
+    if (obj.hashOnly) {
+      const err = new Error("这是令牌摘要（hashOnly），不能导入打开");
+      err.code = "HASH_ONLY_BOOK";
+      throw err;
+    }
+    if (obj.kind && obj.kind !== "smartdoc-sharebook") {
+      const err = new Error("不是智单通分享簿（需要 kind smartdoc-sharebook）");
+      err.code = "NOT_SHAREBOOK";
+      throw err;
+    }
     const incoming = {};
-    if (!obj) throw new Error("不是智单通分享簿");
     if (obj.kind === "smartdoc-sharebook") {
       (obj.entries || []).forEach((e) => {
-        if (e && e.code && e.token) {
+        if (e && e.code && e.token && String(e.token).indexOf("SD") === 0) {
           incoming[String(e.code)] = { token: String(e.token), ticketNo: String(e.ticketNo || e.t || "") };
         }
       });
@@ -274,8 +288,9 @@
           if (obj.book[k]) incoming[k] = bookEntry(obj.book[k]);
         });
       }
-    } else if (typeof obj === "object" && !Array.isArray(obj)) {
+    } else {
       Object.keys(obj).forEach((k) => {
+        if (k === "kind" || k === "version" || k === "at" || k === "count") return;
         const v = obj[k];
         const e = bookEntry(v);
         if (e.token && (e.token.indexOf("SD1.") === 0 || e.token.indexOf("SD2.") === 0 || /^[A-Z0-9]{2}-[A-Z0-9]{6}$/i.test(k))) {
@@ -284,11 +299,32 @@
       });
     }
     const n = Object.keys(incoming).length;
-    if (!n) throw new Error("分享簿里没有短码条目");
-    const cur = mode === "replace" ? {} : readBook();
-    Object.keys(incoming).forEach((k) => { cur[k] = incoming[k]; });
+    if (!n) {
+      const err = new Error("分享簿里没有可打开的短码条目");
+      err.code = "EMPTY_BOOK";
+      throw err;
+    }
+    const replace = mode === "replace";
+    const cur = replace ? {} : readBook();
+    let added = 0;
+    let updated = 0;
+    Object.keys(incoming).forEach((k) => {
+      if (cur[k]) updated += 1;
+      else added += 1;
+      cur[k] = incoming[k];
+    });
     writeBook(cur);
-    return n;
+    const damaged = Object.keys(incoming).filter((k) => tokenDamaged(incoming[k].token)).length;
+    return { count: n, added, updated, damaged, mode: replace ? "replace" : "merge" };
+  }
+
+  function importSummary(r) {
+    const rec = r && typeof r === "object" ? r : { count: Number(r) || 0, added: Number(r) || 0, updated: 0, damaged: 0, mode: "merge" };
+    const verb = rec.mode === "replace" ? "已覆盖导入" : "已合并导入";
+    let msg = verb + " " + (rec.count || 0) + " 条短码";
+    if (rec.mode === "merge") msg += "（新增 " + (rec.added || 0) + " · 更新 " + (rec.updated || 0) + "）";
+    if (rec.damaged) msg += "，损坏 " + rec.damaged + " 条";
+    return msg;
   }
 
   function lookupBook(raw) {
@@ -323,13 +359,8 @@
     const found = lookupBook(raw) || (compact !== raw ? lookupBook(compact) : null);
     if (found) {
       token = String((found && found.token) || "").trim();
-      if (!token || (token.indexOf("SD1.") !== 0 && token.indexOf("SD2.") !== 0)) {
-        const err = new Error("令牌已损坏");
-        err.code = "DAMAGED_TOKEN";
-        throw err;
-      }
-      if (token.indexOf("SD2.") === 0 && !inspectSd2(token).ok) {
-        const err = new Error("令牌已损坏");
+      if (tokenDamaged(token)) {
+        const err = new Error("短码已在本机簿中，但令牌已损坏，不能打开");
         err.code = "DAMAGED_TOKEN";
         throw err;
       }
@@ -453,5 +484,5 @@
     return decodeSync(input);
   }
 
-  w.SmartShare = { encode, decode, decodeSync, compact, expand, peek, isEncrypted, shortCode, shareUrl, storeToken, readBook, listBook, removeCode, clearBook, exportBook, importBook, enrichBookTickets, inspectSd2 };
+  w.SmartShare = { encode, decode, decodeSync, compact, expand, peek, isEncrypted, shortCode, shareUrl, storeToken, readBook, listBook, removeCode, clearBook, exportBook, importBook, importSummary, enrichBookTickets, inspectSd2 };
 })(window);
