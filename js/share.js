@@ -238,6 +238,14 @@
     });
     if (opts.omitDamaged) entries = entries.filter((e) => !e.damaged);
     else if (opts.damagedOnly) entries = entries.filter((e) => e.damaged);
+    if (opts.hashOnly) {
+      entries = entries.map((e) => {
+        const tok = String(e.token || "");
+        let h = 2166136261;
+        for (let i = 0; i < tok.length; i++) { h ^= tok.charCodeAt(i); h = Math.imul(h, 16777619); }
+        return { code: e.code, ticketNo: e.ticketNo, damaged: e.damaged, tokenDigest: ("00000000" + (h >>> 0).toString(16)).slice(-8) + ":" + tok.length };
+      });
+    }
     const countDamaged = entries.filter((e) => e.damaged).length;
     return {
       kind: "smartdoc-sharebook",
@@ -247,6 +255,7 @@
       countDamaged,
       omitDamaged: !!opts.omitDamaged,
       damagedOnly: !!opts.damagedOnly,
+      hashOnly: !!opts.hashOnly,
       entries,
     };
   }
