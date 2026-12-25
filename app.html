@@ -454,14 +454,14 @@ body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Micr
     <!-- ========== UPLOAD ========== -->
     <div class="page" id="page-upload">
       <h2 style="font-size:1.3rem;font-weight:800;margin-bottom:4px;">📤 多格式单据自动识别与提取</h2>
-      <p style="color:var(--g500);font-size:.9rem;margin-bottom:20px;">上传商业发票、装箱单、托书。Excel / 电子 PDF 抽文本；扫描件在浏览器里跑 PP-OCRv5（中英，首次约下载 20MB 模型）。<span id="engineBadge" class="engine-pill">检测识别引擎...</span></p>
+      <p style="color:var(--g500);font-size:.9rem;margin-bottom:20px;">上传商业发票、装箱单、托书。Excel / 电子 PDF 抽文本；扫描件在浏览器里跑 PP-OCRv5（中英，Chrome 优先 WebGPU，首次约 20MB 模型）。<span id="engineBadge" class="engine-pill">检测识别引擎...</span></p>
 
       <div class="upload-area">
         <input type="file" id="fileInput" accept=".csv,.txt,.json,.xlsx,.xls,.pdf,.png,.jpg,.jpeg,.webp" hidden multiple>
         <div class="drop-zone" id="dropZone">
           <div class="dz-icon">📁</div>
           <h3>拖拽一份或多份文件到此处</h3>
-          <p>发票 + 装箱单 + 托书可一次拖入，系统按置信度合并成一票档案。扫描件走浏览器 PP-OCRv5（中英）。</p>
+          <p>发票 + 装箱单 + 托书可一次拖入，系统按置信度合并成一票档案。扫描件走浏览器 PP-OCRv5（Chrome 优先 WebGPU，失败再 WASM）。</p>
           <div class="format-tags">
             <span class="format-tag">📊 Excel / CSV</span>
             <span class="format-tag">📄 电子 PDF</span>
@@ -480,7 +480,7 @@ body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Micr
         </div>
         <div class="ocr-panel" id="ocrPanel">
           <strong>中文识别引擎（浏览器本地）</strong>
-          <p id="ocrPanelText">进入本页后会在后台下载 PP-OCRv5 模型（约 20MB，仅第一次）。Mac / Windows 请用 Chrome。</p>
+          <p id="ocrPanelText">进入本页后会在后台下载 PP-OCRv5 模型（约 20MB，仅第一次）。Chrome 优先 WebGPU，识别结果会缓存在本机。</p>
           <div class="ocr-bar"><span id="ocrBarFill"></span></div>
         </div>
       </div>
@@ -1687,9 +1687,13 @@ function preloadOcrEngine() {
   if (text) text.textContent = '正在后台下载 PP-OCRv5 模型（约 20MB，仅第一次）…';
   SmartExtract.preloadOcr().then(ok => {
     const bar = document.getElementById('ocrBarFill');
+    const st = (window.SmartOcr && SmartOcr.status) ? SmartOcr.status() : {};
+    const tag = st.provider === 'webgpu' ? 'WebGPU' : 'WASM';
     if (ok) {
-      if (text) text.textContent = '中文识别引擎已就绪。点「示例4」或上传扫描件即可识图。';
+      if (text) text.textContent = '中文识别引擎已就绪（' + tag + '）。点「示例4」或上传扫描件即可识图。';
       if (bar) bar.style.width = '100%';
+      const badge = document.getElementById('engineBadge');
+      if (badge && badge.textContent.indexOf('RapidOCR') < 0) badge.textContent = '浏览器 PP-OCRv5（' + tag + '）';
     } else {
       ocrPreloadStarted = false;
       if (text) text.textContent = '模型预加载未完成（网络或浏览器限制）。仍可上传 Excel；扫描件将在识别时再试，失败则走 Tesseract。';
@@ -1907,7 +1911,7 @@ function confirmExtracted() {
 function resetUpload() {
   recogArea.style.display = 'none';
   fileInput.value = '';
-  dropZone.innerHTML = `<div class="dz-icon">📁</div><h3>拖拽文件到此处，或点击选择本地文件</h3><p>支持 Excel / CSV / JSON / 电子 PDF 实时抽字段；扫描件与图片走 OCR（本地 RapidOCR 或浏览器 Tesseract）</p><div class="format-tags"><span class="format-tag">📊 Excel / CSV</span><span class="format-tag">📄 电子 PDF</span><span class="format-tag">🖼️ 扫描件</span><span class="format-tag">📱 手机截图</span></div>`;
+  dropZone.innerHTML = `<div class="dz-icon">📁</div><h3>拖拽文件到此处，或点击选择本地文件</h3><p>支持 Excel / CSV / JSON / 电子 PDF 实时抽字段；扫描件走浏览器 PP-OCRv5（无 8090 时不依赖本机 RapidOCR）</p><div class="format-tags"><span class="format-tag">📊 Excel / CSV</span><span class="format-tag">📄 电子 PDF</span><span class="format-tag">🖼️ 扫描件</span><span class="format-tag">📱 手机截图</span></div>`;
   dropZone.style.borderColor = '';
   dropZone.style.background = '';
 }
