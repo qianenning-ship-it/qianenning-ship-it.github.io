@@ -15,7 +15,7 @@
 
 演示账号：制单员 `demo@smartdoc.com`　复核员 `checker@smartdoc.com`　密码均为 `demo123`
 
-GitHub Pages 走浏览器解析：Excel / 电子 PDF 抽文本；扫描件用 PP-OCRv5（ONNX / WASM，中英）。首次打开扫描识别会下载约 20MB 模型并缓存在浏览器。Mac / Windows 用 Chrome 即可。档案按企业名称写入 `smartdoc_vault_*`，同一公司的制单员 / 复核员共用票库；可导出 JSON 给同事导入。
+GitHub Pages 走浏览器解析：Excel / 电子 PDF 抽文本；扫描件用飞桨官方 PaddleOCR.js（PP-OCRv6，失败再 PP-OCRv5）。首次打开扫描识别会下载约 30MB 官方模型并缓存在浏览器。Mac / Windows 用 Chrome 即可。档案按企业名称写入 `smartdoc_vault_*`，同一公司的制单员 / 复核员共用票库；可导出 JSON 给同事导入。
 
 ## 本地（含 RapidOCR）
 
@@ -58,7 +58,7 @@ D:\Python\python.exe server.py
 21. 协作收件只走浏览器：粘贴 SD2/JSON 写入本机收件箱，不需要 8090 或云主机
 22. 同源输出订舱确认书（Booking Confirmation），与提单船司套版同一档案
 23. 柜号 ISO 6346 校验位与 HS 点分格式可一键采用建议修正
-24. Service Worker 缓存 PP-OCRv5 / ONNX WASM，第二次扫描不必再下约 20MB 模型
+24. Service Worker 缓存飞桨官方 PP-OCRv6 / ONNX WASM，第二次扫描不必再下约 30MB 模型
 25. A4 PDF / HTML 页脚盖只读短码，对方打开 `view.html` 粘贴（本机分享簿）
 26. 柜号前四位箱主码（COSU/MSCU/MAEU/MSKU/OOCU）建议提单/订舱套版，一键采用
 27. 只读页可下载「已核对 ACK」JSON，制单员拖进本机收件箱写入回执，不改档案
@@ -261,5 +261,7 @@ D:\Python\python.exe server.py
 224. 中等弱结果小角度纠偏（约 ±4°）
 225. 无柜号时 Tesseract 合行补漏
 226. 裁掉大白边；暗底扫描自动反相
+227. 浏览器 OCR 改用飞桨官方 PaddleOCR.js（PP-OCRv6），原图直送开源引擎
+228. 官方引擎失败再换 ffocr PP-OCRv5 server，再 @ocr-web / Tesseract
 
 示例文件在 `samples/`。
