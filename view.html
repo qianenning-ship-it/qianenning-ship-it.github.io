@@ -131,6 +131,8 @@ function renderPack(pack) {
         <button class="btn btn-blue" type="button" onclick="downloadSd2Token()">🔐 导出 SD2 令牌 .txt</button>
         <button class="btn btn-blue" type="button" onclick="saveToSharebook()">📒 写入本机分享簿</button>
         <button class="btn btn-blue" type="button" onclick="exportSharebookJson()">📤 导出本机分享簿 JSON</button>
+        <button class="btn btn-blue" type="button" onclick="exportSharebookOmitDamaged()">📤 导出不含损坏</button>
+        <button class="btn btn-blue" type="button" onclick="downloadDamagedSharebookZip()">📦 损坏令牌 ZIP</button>
         <button class="btn btn-blue" type="button" onclick="pickSharebookFile()">📥 导入本机分享簿 JSON</button>
         <button class="btn btn-blue" type="button" onclick="clearSharebook()">🧹 清空本机分享簿</button>
       </div>
@@ -330,9 +332,10 @@ async function importSharebookFile(el) {
   }
   try {
     const obj = JSON.parse(await file.text());
-    const n = SmartShare.importBook(obj, 'merge');
+    const mode = window.confirm('覆盖本机分享簿？\n确定 = 覆盖（replace）\n取消 = 合并（merge）') ? 'replace' : 'merge';
+    const n = SmartShare.importBook(obj, mode);
     const damaged = ((window.SmartShare && SmartShare.listBook) ? SmartShare.listBook() : []).filter((it) => it.damaged).length;
-    const msg = '已合并导入 ' + n + ' 条短码（kind smartdoc-sharebook，上限 80）' + (damaged ? '，其中损坏 ' + damaged + ' 条' : '');
+    const msg = (mode === 'replace' ? '已覆盖导入 ' : '已合并导入 ') + n + ' 条短码（kind smartdoc-sharebook，上限 80）' + (damaged ? '，其中损坏 ' + damaged + ' 条' : '');
     const hint = document.getElementById('sharebookHint');
     if (hint) hint.textContent = msg;
     const emptyErr = document.getElementById('emptyErr');
@@ -351,9 +354,54 @@ function exportSharebookJson() {
   }
   const book = SmartShare.exportBook();
   downloadBlob('SmartDoc_sharebook.json', book);
-  const hint = document.getElementById('sharebookHint');
+  const hint = sharebookStatusEl();
   if (hint) hint.textContent = '已导出本机分享簿 ' + (book.count || 0) + ' 条' + (book.countDamaged ? '，其中损坏 ' + book.countDamaged + ' 条' : '') + '（kind smartdoc-sharebook，上限 80）';
   fillSharebookList();
+}
+
+function exportSharebookOmitDamaged() {
+  if (typeof SmartShare === 'undefined' || !SmartShare.exportBook) {
+    alert('分享模块未加载');
+    return;
+  }
+  const book = SmartShare.exportBook({ omitDamaged: true });
+  downloadBlob('SmartDoc_sharebook_ok.json', book);
+  const hint = sharebookStatusEl();
+  if (hint) hint.textContent = '已导出不含损坏 ' + (book.count || 0) + ' 条';
+  fillSharebookList();
+}
+
+async function downloadDamagedSharebookZip() {
+  if (typeof SmartShare === 'undefined' || !SmartShare.exportBook) {
+    alert('分享模块未加载');
+    return;
+  }
+  const book = SmartShare.exportBook({ damagedOnly: true });
+  const hint = sharebookStatusEl();
+  if (!book.entries || !book.entries.length) {
+    if (hint) hint.textContent = '没有损坏令牌';
+    return;
+  }
+  try {
+    const load = (window.SmartPdf && SmartPdf.loadScript) || (window.SmartExtract && SmartExtract.loadScript);
+    if (load) await load('https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js');
+    if (!window.JSZip) throw new Error('JSZip 未加载');
+    const zip = new window.JSZip();
+    book.entries.forEach((e) => {
+      zip.file(String(e.code || 'code') + '.txt', String(e.token || ''));
+    });
+    zip.file('index.json', JSON.stringify(book, null, 2));
+    const blob = await zip.generateAsync({ type: 'blob' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'SmartDoc_sharebook_damaged.zip';
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1500);
+    if (hint) hint.textContent = '已下载损坏令牌 ZIP ' + book.entries.length + ' 条';
+  } catch (err) {
+    downloadBlob('SmartDoc_sharebook_damaged.json', book);
+    if (hint) hint.textContent = 'ZIP 失败，已改下损坏 JSON ' + book.entries.length + ' 条';
+  }
 }
 
 async function saveToSharebook() {
@@ -578,6 +626,8 @@ async function fillSharebookList() {
     if (wrongPass > 0) parts.push('口令解不开 ' + wrongPass + ' 条 SD2');
     if (damaged > 0) parts.push('损坏令牌 ' + damaged + ' 条');
     if (hint) hint.textContent = parts.join('；');
+  } else if (q === '损坏' || q === 'DAMAGED') {
+    if (hint) hint.textContent = items.length ? ('损坏令牌 ' + items.length + ' 条') : '分享簿无损坏项';
   } else if (hint && /口令解不开|损坏令牌/.test(hint.textContent || '')) {
     hint.textContent = '';
   }
