@@ -235,11 +235,13 @@
         damaged: tokenDamaged(e.token),
       };
     });
+    const countDamaged = entries.filter((e) => e.damaged).length;
     return {
       kind: "smartdoc-sharebook",
       version: 1,
       at: new Date().toISOString(),
       count: entries.length,
+      countDamaged,
       entries,
     };
   }

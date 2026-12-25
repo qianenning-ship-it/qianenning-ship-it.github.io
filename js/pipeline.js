@@ -134,6 +134,18 @@
     { key: "trnCarrier", label: "转关承运人 / Transit Carrier", required: false },
     { key: "feCriterion", label: "Form E 原产地标准 / Form E Origin Criterion", required: false },
     { key: "hcPurpose", label: "卫生证用途 / Health Certificate Purpose", required: false },
+    { key: "invoiceNo", label: "发票号 / Invoice No.", required: false },
+    { key: "invoiceDate", label: "发票日期 / Invoice Date", required: false },
+    { key: "feImporter", label: "Form E 进口商 / Form E Importer", required: false },
+    { key: "feProducer", label: "Form E 生产商 / Form E Producer", required: false },
+    { key: "impPreNo", label: "预录入编号 / Import Pre-entry No.", required: false },
+    { key: "impDate", label: "进口申报日期 / Import Declaration Date", required: false },
+    { key: "phyDest", label: "植检到货国 / Phyto Destination Country", required: false },
+    { key: "iqcResult", label: "检验检疫结论 / IQ Result", required: false },
+    { key: "poaPhone", label: "报关委托电话 / POA Phone", required: false },
+    { key: "wpmQty", label: "木质包装件数 / Wood Packaging Qty", required: false },
+    { key: "nclContract", label: "核注合同号 / NCL Contract No.", required: false },
+    { key: "relChannel", label: "放行通道 / Release Channel", required: false },
   ];
 
   const ALIASES = {
@@ -272,6 +284,18 @@
     iqcPurpose: ["cargo purpose", "intended use", "entry cargo purpose", "货物用途", "入境货物用途"],
     iqpPhone: ["iq contact phone", "iq agency phone", "报检联系电话", "报检电话"],
     trnCarrier: ["transit carrier", "transit operator", "transit haulier", "转关承运人", "转关承运人名称"],
+    invoiceNo: ["invoice no", "invoice number", "commercial invoice no", "发票号", "商业发票号", "发票号码"],
+    invoiceDate: ["invoice date", "commercial invoice date", "发票日期", "商业发票日期"],
+    feImporter: ["form e importer", "asean importer", "Form E 进口商", "东盟产地证进口商"],
+    feProducer: ["form e producer", "asean producer", "Form E 生产商", "东盟产地证生产商"],
+    impPreNo: ["pre-entry no", "preentry no", "customs pre-entry", "预录入编号", "预录入号"],
+    impDate: ["import declaration date", "import date", "申报日期", "进口申报日期"],
+    phyDest: ["phyto destination", "phytosanitary destination", "plant quarantine destination", "植检到货国", "植物检疫到货国"],
+    iqcResult: ["entry iq result", "inspection result", "iq conclusion", "检验检疫结论", "入境检验检疫结论", "检疫结论"],
+    poaPhone: ["poa phone", "customs broker phone", "报关委托电话", "报关行电话"],
+    wpmQty: ["wood packaging qty", "wood packaging quantity", "wpm packages", "木质包装件数", "木质包装数量"],
+    nclContract: ["ncl contract", "ncl contract no", "bonded contract", "核注合同号", "加工合同号"],
+    relChannel: ["release channel", "customs channel", "放行通道", "通关通道"],
     unitPrice: ["unit price", "unitprice", "price", "单价", "unprice"],
     amount: ["amount", "amt", "value", "total amount", "金额", "总价", "货值"],
   };
@@ -1106,6 +1130,54 @@
       const m = t.match(/(?:transit\s*(?:carrier|operator|haulier)|转关承运人名称|转关承运人)\s*[:：]\s*([^\n]{2,80})/i);
       if (m) fields.trnCarrier = m[1].trim();
     }
+    if (!fields.invoiceNo) {
+      const m = t.match(/(?:commercial\s*invoice\s*(?:no|number)|invoice\s*(?:no|number)|发票号码|商业发票号|(?<!产地证)(?<!Form E )发票号)\s*[:：]\s*([^\n]{2,40})/i);
+      if (m) fields.invoiceNo = m[1].trim();
+    }
+    if (!fields.invoiceDate) {
+      const m = t.match(/(?:commercial\s*invoice\s*date|invoice\s*date|(?<!卫生证)(?<!产地证)发票日期|商业发票日期)\s*[:：]\s*([^\n]{2,40})/i);
+      if (m) fields.invoiceDate = m[1].trim();
+    }
+    if (!fields.feImporter) {
+      const m = t.match(/(?:form\s*e\s*importer|asean\s*importer|Form E 进口商|东盟产地证进口商)\s*[:：]\s*([^\n]{2,80})/i);
+      if (m) fields.feImporter = m[1].trim();
+    }
+    if (!fields.feProducer) {
+      const m = t.match(/(?:form\s*e\s*producer|asean\s*producer|Form E 生产商|东盟产地证生产商)\s*[:：]\s*([^\n]{2,80})/i);
+      if (m) fields.feProducer = m[1].trim();
+    }
+    if (!fields.impPreNo) {
+      const m = t.match(/(?:pre-?entry\s*(?:no|number)|customs\s*pre-?entry|预录入编号|预录入号)\s*[:：]\s*([^\n]{2,40})/i);
+      if (m) fields.impPreNo = m[1].trim();
+    }
+    if (!fields.impDate) {
+      const m = t.match(/(?:import\s*(?:declaration\s*)?date|(?<!放行)申报日期|进口申报日期)\s*[:：]\s*([^\n]{2,40})/i);
+      if (m) fields.impDate = m[1].trim();
+    }
+    if (!fields.phyDest) {
+      const m = t.match(/(?:phyto(?:sanitary)?\s*(?:dest(?:ination)?(?:\s*country)?|to\s*country)|plant\s*quarantine\s*destination|植检到货国|植物检疫到货国)\s*[:：]\s*([^\n]{2,80})/i);
+      if (m) fields.phyDest = m[1].trim();
+    }
+    if (!fields.iqcResult) {
+      const m = t.match(/(?:entry\s*iq\s*(?:result|conclusion)|inspection\s*result|检验检疫结论|入境检验检疫结论|检疫结论)\s*[:：]\s*([^\n]{2,80})/i);
+      if (m) fields.iqcResult = m[1].trim();
+    }
+    if (!fields.poaPhone) {
+      const m = t.match(/(?:poa\s*phone|customs\s*broker\s*phone|报关委托电话|报关行电话)\s*[:：]\s*([^\n]{2,40})/i);
+      if (m) fields.poaPhone = m[1].trim();
+    }
+    if (!fields.wpmQty) {
+      const m = t.match(/(?:wood\s*packaging\s*(?:qty|quantity|packages)|wpm\s*(?:qty|packages)|木质包装件数|木质包装数量)\s*[:：]\s*([^\n]{2,40})/i);
+      if (m) fields.wpmQty = m[1].trim();
+    }
+    if (!fields.nclContract) {
+      const m = t.match(/(?:ncl\s*contract(?:\s*no)?|bonded\s*contract(?:\s*no)?|核注合同号|加工合同号)\s*[:：]\s*([^\n]{2,40})/i);
+      if (m) fields.nclContract = m[1].trim();
+    }
+    if (!fields.relChannel) {
+      const m = t.match(/(?:release\s*channel|customs\s*channel|放行通道|通关通道)\s*[:：]\s*([^\n]{2,40})/i);
+      if (m) fields.relChannel = m[1].trim();
+    }
     harvestAllContainers(t, fields);
   }
 
@@ -1297,7 +1369,7 @@
       .filter(Boolean);
     const out = [];
     const seen = {};
-    const headerish = /^(no\.?|marks|#|item|description|goods|hs|hts|qty|pkgs|packages|gw|weight|cbm|volume|品名|税号|件数|毛重|净重|体积|装箱单|packing|唛头|嘜头|单价|金额|currency|invoice|原产地|产地证|origin|imo|un no|packing group|危险品|包装等级|税率|折扣|证书号|签证机关|tax|vat|discount|保险|险别|保额|icc|insurer|保费|费率|premium|电放|正本|waybill|sea waybill|delivery order|提货单|被保险人|赔付地|assured|claims payable|debit|费用确认|海运费|杂费|有效期|码头|terminal|滞期|滞箱|demurrage|detention|进口报关|监管方式|贸易方式|设备交接|eir|车队|箱况|进场|出场|箱型|柜型|闪点|危险品申报|dgd|技术名称|装货单|shipping order|截关|补料|装货码头|shipping instruction|码头收据|dock receipt|vgm cutoff|收货员|车牌|报关委托|power of attorney|委托事项|报关行|海关编号|熏蒸|fumigation|处理方式|植物检疫|phytosanitary|植检|药剂|附加声明|电放申请|telex application|舱单预配|cargo manifest|申请人电话|manifest place|卫生证|health certificate|sanitary certificate|放行单|customs release|关区|申报人代码|实验室编号|核注清单|bonded inventory|账册号|核销编号|检疫处理|quarantine treatment|舱单申报人|木质包装|ispm-15|ippc mark|检疫处理单位|转关|关封|transit declaration|指运地|进境地海关|转关运输工具|form e|东盟产地证|入境货物检验检疫|入境检验检疫|entry inspection|委托报检|报检委托|报检备案|报检员|危险品装箱|container packing certificate|装箱人电话|货物用途|报检电话|报检联系电话|转关承运人|Form E 原产地标准|东盟产地证标准|卫生证用途)/i;
+    const headerish = /^(no\.?|marks|#|item|description|goods|hs|hts|qty|pkgs|packages|gw|weight|cbm|volume|品名|税号|件数|毛重|净重|体积|装箱单|packing|唛头|嘜头|单价|金额|currency|invoice|原产地|产地证|origin|imo|un no|packing group|危险品|包装等级|税率|折扣|证书号|签证机关|tax|vat|discount|保险|险别|保额|icc|insurer|保费|费率|premium|电放|正本|waybill|sea waybill|delivery order|提货单|被保险人|赔付地|assured|claims payable|debit|费用确认|海运费|杂费|有效期|码头|terminal|滞期|滞箱|demurrage|detention|进口报关|监管方式|贸易方式|设备交接|eir|车队|箱况|进场|出场|箱型|柜型|闪点|危险品申报|dgd|技术名称|装货单|shipping order|截关|补料|装货码头|shipping instruction|码头收据|dock receipt|vgm cutoff|收货员|车牌|报关委托|power of attorney|委托事项|报关行|海关编号|熏蒸|fumigation|处理方式|植物检疫|phytosanitary|植检|药剂|附加声明|电放申请|telex application|舱单预配|cargo manifest|申请人电话|manifest place|卫生证|health certificate|sanitary certificate|放行单|customs release|关区|申报人代码|实验室编号|核注清单|bonded inventory|账册号|核销编号|检疫处理|quarantine treatment|舱单申报人|木质包装|ispm-15|ippc mark|检疫处理单位|转关|关封|transit declaration|指运地|进境地海关|转关运输工具|form e|东盟产地证|入境货物检验检疫|入境检验检疫|entry inspection|委托报检|报检委托|报检备案|报检员|危险品装箱|container packing certificate|装箱人电话|货物用途|报检电话|报检联系电话|转关承运人|Form E 原产地标准|东盟产地证标准|卫生证用途|发票号|发票日期|Form E 进口商|Form E 生产商|预录入编号|进口申报日期|植检到货国|检验检疫结论|报关委托电话|木质包装件数|核注合同号|放行通道)/i;
     rows.forEach((line) => {
       const colon = line.split(/[:：]/);
       if (colon.length >= 2) {
