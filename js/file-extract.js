@@ -81,6 +81,22 @@
     return { fields, conf, rawText: text.slice(0, 4000), method: "Excel 表格解析", engine: "browser", fileName: file.name };
   }
 
+  function finishParsed(text, method, engine, fileName, rawCap) {
+    const parsed = SmartDoc.parseLabeledText(text);
+    const fields = parsed.fields || {};
+    const conf = parsed.conf || {};
+    if (SmartDoc.attachLines) SmartDoc.attachLines(fields, conf, text);
+    const cap = rawCap || 8000;
+    return {
+      fields,
+      conf,
+      rawText: String(text || "").slice(0, cap),
+      method,
+      engine,
+      fileName: fileName || "",
+    };
+  }
+
   async function extractPdfClient(file) {
     if (!w.pdfjsLib) {
       const src = await loadFirst([
@@ -102,14 +118,19 @@
       text += content.items.map((it) => it.str).join(" ") + "\n";
     }
     if (text.replace(/\s/g, "").length >= 40) {
-      const parsed = SmartDoc.parseLabeledText(text);
-      return { fields: parsed.fields, conf: parsed.conf, rawText: text.slice(0, 4000), method: "PDF 文本提取", engine: "browser" };
+      const out = finishParsed(text, "PDF 文本提取", "browser", file.name);
+      return out;
     }
     let ocrText = text + "\n";
     let method = "PDF OCR（浏览器）";
-    for (let i = 1; i <= Math.min(pdf.numPages, 3); i++) {
+    let engine = "browser-onnx";
+    const pageCap = Math.min(pdf.numPages, 8);
+    for (let i = 1; i <= pageCap; i++) {
       const page = await pdf.getPage(i);
-      const viewport = page.getViewport({ scale: 1.8 });
+      const base = page.getViewport({ scale: 1 });
+      const longSide = Math.max(base.width, base.height) || 1;
+      const scale = Math.min(2.4, Math.max(1.7, 1800 / longSide));
+      const viewport = page.getViewport({ scale });
       const canvas = document.createElement("canvas");
       canvas.width = viewport.width;
       canvas.height = viewport.height;
@@ -118,9 +139,11 @@
       const got = await ocrBlob(blob);
       ocrText += (got.text || "") + "\n";
       if (got.method) method = got.method.replace("图片", "PDF");
+      if (got.engine) engine = got.engine;
+      if (i >= 2 && scoreOcrText(ocrText) >= 220) break;
+      await new Promise((r) => setTimeout(r, 0));
     }
-    const parsed = SmartDoc.parseLabeledText(ocrText);
-    return { fields: parsed.fields, conf: parsed.conf, rawText: ocrText.slice(0, 4000), method, engine: "browser-onnx" };
+    return finishParsed(ocrText, method, engine, file.name);
   }
 
   function canvasToBlob(canvas) {
@@ -152,27 +175,131 @@
     });
   }
 
-  async function enhanceImageBlob(blob) {
+  function otsuThreshold(gray) {
+    const hist = new Array(256).fill(0);
+    for (let i = 0; i < gray.length; i++) hist[gray[i]]++;
+    const total = gray.length || 1;
+    let sum = 0;
+    for (let i = 0; i < 256; i++) sum += i * hist[i];
+    let sumB = 0;
+    let wB = 0;
+    let max = 0;
+    let thr = 127;
+    for (let t = 0; t < 256; t++) {
+      wB += hist[t];
+      if (!wB) continue;
+      const wF = total - wB;
+      if (!wF) break;
+      sumB += t * hist[t];
+      const mB = sumB / wB;
+      const mF = (sum - sumB) / wF;
+      const between = wB * wF * (mB - mF) * (mB - mF);
+      if (between > max) {
+        max = between;
+        thr = t;
+      }
+    }
+    return thr;
+  }
+
+  function scoreOcrText(t) {
+    const s = String(t || "");
+    const compact = s.replace(/\s/g, "");
+    if (!compact) return 0;
+    let score = compact.length;
+    score += (s.match(/[\u4e00-\u9fff]/g) || []).length * 2;
+    score += (s.match(/\d/g) || []).length;
+    if (/柜号|集装箱|提单|发票|发货人|收货人|毛重|件数|箱单|HS|唛头|船名|航次/.test(s)) score += 90;
+    return score;
+  }
+
+  function openOcrCache() {
+    return new Promise((resolve, reject) => {
+      const req = indexedDB.open("smartdoc_ocr_cache", 1);
+      req.onupgradeneeded = () => {
+        const db = req.result;
+        if (!db.objectStoreNames.contains("texts")) db.createObjectStore("texts");
+      };
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => reject(req.error);
+    });
+  }
+
+  async function fingerprintBlob(blob) {
+    const slice = blob.slice(0, 65536);
+    const buf = await slice.arrayBuffer();
+    const view = new Uint8Array(buf);
+    let h = blob.size >>> 0;
+    for (let i = 0; i < view.length; i += 11) h = Math.imul(h ^ view[i], 16777619) >>> 0;
+    return "v2:" + blob.size + ":" + h.toString(16);
+  }
+
+  async function cacheGet(key) {
+    try {
+      const db = await openOcrCache();
+      return await new Promise((resolve, reject) => {
+        const tx = db.transaction("texts", "readonly");
+        const req = tx.objectStore("texts").get(key);
+        req.onsuccess = () => resolve(req.result || null);
+        req.onerror = () => reject(req.error);
+      });
+    } catch (e) {
+      return null;
+    }
+  }
+
+  async function cachePut(key, value) {
+    try {
+      const db = await openOcrCache();
+      await new Promise((resolve, reject) => {
+        const tx = db.transaction("texts", "readwrite");
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => reject(tx.error);
+        tx.objectStore("texts").put(Object.assign({ at: Date.now() }, value), key);
+      });
+    } catch (e) { /* quota */ }
+  }
+
+  async function preprocessImageBlob(blob, mode) {
     try {
       const img = await blobToImage(blob);
-      const maxSide = 1600;
-      const scale = Math.min(1, maxSide / Math.max(img.naturalWidth || 1, img.naturalHeight || 1));
-      const w = Math.max(1, Math.round((img.naturalWidth || 1) * scale));
-      const h = Math.max(1, Math.round((img.naturalHeight || 1) * scale));
+      const srcW = img.naturalWidth || 1;
+      const srcH = img.naturalHeight || 1;
+      const maxSide = Math.max(srcW, srcH);
+      const minSide = Math.min(srcW, srcH);
+      let scale = 1;
+      if (minSide < 720) scale = Math.min(2.3, 1100 / minSide);
+      else if (maxSide > 2000) scale = 1920 / maxSide;
+      const w = Math.max(1, Math.round(srcW * scale));
+      const h = Math.max(1, Math.round(srcH * scale));
       const canvas = document.createElement("canvas");
       canvas.width = w;
       canvas.height = h;
-      const ctx = canvas.getContext("2d");
+      const ctx = canvas.getContext("2d", { willReadFrequently: true });
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = "high";
       ctx.drawImage(img, 0, 0, w, h);
+      if (mode === "color") return await canvasToBlob(canvas);
       const imageData = ctx.getImageData(0, 0, w, h);
       const d = imageData.data;
-      const contrast = 1.28;
+      const gray = new Uint8Array(w * h);
+      const contrast = 1.38;
       const intercept = 128 * (1 - contrast);
-      for (let i = 0; i < d.length; i += 4) {
+      for (let i = 0, p = 0; i < d.length; i += 4, p++) {
         let g = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
         g = contrast * g + intercept;
-        g = g < 0 ? 0 : g > 255 ? 255 : g;
-        d[i] = d[i + 1] = d[i + 2] = g;
+        gray[p] = g < 0 ? 0 : g > 255 ? 255 : g;
+      }
+      if (mode === "binary") {
+        const thr = otsuThreshold(gray);
+        for (let p = 0, i = 0; p < gray.length; p++, i += 4) {
+          const v = gray[p] > thr ? 255 : 0;
+          d[i] = d[i + 1] = d[i + 2] = v;
+        }
+      } else {
+        for (let p = 0, i = 0; p < gray.length; p++, i += 4) {
+          d[i] = d[i + 1] = d[i + 2] = gray[p];
+        }
       }
       ctx.putImageData(imageData, 0, 0);
       return await canvasToBlob(canvas);
@@ -181,21 +308,60 @@
     }
   }
 
+  async function recognizeOnnx(blob) {
+    await loadSmartOcr();
+    const r = await w.SmartOcr.recognize(blob);
+    const text = (r && r.text) || "";
+    return {
+      text,
+      lines: (r && r.lines) || [],
+      method: "图片 OCR（浏览器 PP-OCRv5 / ONNX）",
+      engine: (r && r.engine) || "onnx",
+      score: scoreOcrText(text),
+    };
+  }
+
   async function ocrBlob(blob) {
-    const enhanced = await enhanceImageBlob(blob);
+    const key = await fingerprintBlob(blob);
+    const hit = await cacheGet(key);
+    if (hit && hit.text && String(hit.text).replace(/\s/g, "").length >= 4) {
+      return { text: hit.text, method: hit.method || "图片 OCR（缓存）", engine: hit.engine || "cache" };
+    }
+    let best = { text: "", method: "", engine: "onnx", score: -1 };
+    const enhance = await preprocessImageBlob(blob, "enhance");
     try {
-      await loadSmartOcr();
-      const r = await w.SmartOcr.recognize(enhanced);
-      const text = (r && r.text) || "";
-      if (text.replace(/\s/g, "").length >= 4) {
-        return { text, method: "图片 OCR（浏览器 PP-OCRv5 / ONNX）", engine: (r && r.engine) || "onnx" };
+      const first = await recognizeOnnx(enhance);
+      best = first;
+      if (first.score < 55) {
+        const bin = await preprocessImageBlob(blob, "binary");
+        const second = await recognizeOnnx(bin);
+        if (second.score > best.score) best = second;
+      }
+      if (best.score < 35) {
+        const color = await preprocessImageBlob(blob, "color");
+        const third = await recognizeOnnx(color);
+        if (third.score > best.score) best = third;
       }
     } catch (e) {
       console.warn("[SmartExtract] ONNX OCR 失败，改用 Tesseract", e);
     }
+    if (best.score >= 8 && String(best.text).replace(/\s/g, "").length >= 4) {
+      await cachePut(key, { text: best.text, method: best.method, engine: best.engine });
+      return best;
+    }
     await ensureTesseract();
-    const { data } = await w.Tesseract.recognize(enhanced, "chi_sim+eng", { logger: () => {} });
-    return { text: (data && data.text) || "", method: "图片 OCR（浏览器 Tesseract 中英）", engine: "tesseract" };
+    const { data } = await w.Tesseract.recognize(enhance, "chi_sim+eng", { logger: () => {} });
+    const tess = {
+      text: (data && data.text) || "",
+      method: "图片 OCR（浏览器 Tesseract 中英）",
+      engine: "tesseract",
+      score: scoreOcrText((data && data.text) || ""),
+    };
+    const win = tess.score > best.score ? tess : best;
+    if (String(win.text || "").replace(/\s/g, "").length >= 4) {
+      await cachePut(key, { text: win.text, method: win.method, engine: win.engine });
+    }
+    return win;
   }
 
   async function ensureTesseract() {
@@ -218,15 +384,7 @@
 
   async function extractImageClient(file) {
     const got = await ocrBlob(file);
-    const parsed = SmartDoc.parseLabeledText(got.text || "");
-    return {
-      fields: parsed.fields,
-      conf: parsed.conf,
-      rawText: (got.text || "").slice(0, 4000),
-      method: got.method,
-      engine: got.engine,
-      fileName: file.name,
-    };
+    return finishParsed(got.text || "", got.method, got.engine, file.name);
   }
 
   async function extractFromFile(file) {

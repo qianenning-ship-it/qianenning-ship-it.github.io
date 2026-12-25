@@ -1,6 +1,6 @@
 /**
- * 浏览器端 PP-OCRv5（ONNX Runtime Web / WASM，可选 WebGPU）。
- * 扫描件在对方电脑识别，模型走 CDN，可缓存在 Cache API。
+ * 浏览器端 PP-OCRv5（ONNX Runtime Web）。
+ * 优先 WebGPU，失败再 WASM。扫描件在对方电脑识别，模型走 CDN / Cache API。
  */
 const PHASE = {
   loading_dictionary: "正在加载中文词典",
@@ -14,6 +14,7 @@ const PHASE = {
 
 const ORT_WASM = "https://cdn.jsdelivr.net/npm/onnxruntime-web@1.21.0/dist/";
 const MODEL_GH = "https://cdn.jsdelivr.net/gh/bent2685/ocr-web@v0.1.1/models";
+const MAX_SIDE = 1440;
 
 function emit(message, extra) {
   extra = extra || {};
@@ -39,21 +40,40 @@ function pick(mod, names) {
   return null;
 }
 
-async function createFfocr() {
+function hasWebGpu() {
+  try {
+    return !!(navigator.gpu && typeof navigator.gpu.requestAdapter === "function");
+  } catch (e) {
+    return false;
+  }
+}
+
+function wasmThreadCount() {
+  if (typeof crossOriginIsolated !== "undefined" && crossOriginIsolated) {
+    const n = Number(navigator.hardwareConcurrency) || 1;
+    return Math.max(1, Math.min(4, n));
+  }
+  return 1;
+}
+
+async function createFfocr(pref) {
   const mod = await import("https://cdn.jsdelivr.net/npm/ffocr@0.1.11/+esm");
   const factory = pick(mod, ["createDefaultPPOcrV5", "ocrWithDefaultPPOcrV5"]);
   if (!factory) throw new Error("ffocr 未导出 createDefaultPPOcrV5");
   const ocr = factory({
     cacheModels: true,
-    providerPreference: "wasm",
+    providerPreference: pref || "wasm",
     warmup: false,
-    ort: { wasmPaths: ORT_WASM, wasmThreads: 1 },
+    ort: { wasmPaths: ORT_WASM, wasmThreads: wasmThreadCount() },
   });
   if (!ocr || typeof ocr.ocr !== "function") throw new Error("ffocr 实例无效");
   return {
     kind: "ffocr",
+    provider: pref || "wasm",
     async recognize(blob) {
       const result = await ocr.ocr(blob, {
+        maxSideLen: MAX_SIDE,
+        limitSideLen: MAX_SIDE,
         onProgress(p) {
           const base = PHASE[p.phase] || p.phase || "识别中";
           let extra = "";
@@ -68,13 +88,13 @@ async function createFfocr() {
       return {
         text: (result && result.text) || "",
         lines: (result && result.lines) || [],
-        engine: "PP-OCRv5 ONNX",
+        engine: pref === "webgpu" ? "PP-OCRv5 WebGPU" : "PP-OCRv5 WASM",
       };
     },
   };
 }
 
-async function createOcrWeb() {
+async function createOcrWeb(runtime) {
   emit("正在加载备用中文 OCR 引擎…");
   const [core, models] = await Promise.all([
     import("https://cdn.jsdelivr.net/npm/@ocr-web/core@0.2.1/+esm"),
@@ -90,23 +110,24 @@ async function createOcrWeb() {
   const engine = await OcrEngine.create({
     models: { detection: urls.detection, recognition: urls.recognition },
     dictionary: urls.dictionary,
-    runtime: "wasm",
+    runtime: runtime || "wasm",
     wasmPaths: ORT_WASM,
-    numThreads: 1,
+    numThreads: wasmThreadCount(),
     onProgress(p) {
       const pct = p.total ? Math.round((p.loaded / p.total) * 100) : 0;
-      emit("正在下载识别模型 " + (p.file || "") + " " + pct + "%");
+      emit("正在下载识别模型 " + (p.file || "") + " " + pct + "%", { pct });
     },
   });
   return {
     kind: "ocr-web",
+    provider: runtime || "wasm",
     async recognize(blob) {
       emit("正在用 PP-OCRv5 识别…");
-      const result = await engine.recognize(blob, { maxSideLen: 960, detThreshold: 0.3 });
+      const result = await engine.recognize(blob, { maxSideLen: MAX_SIDE, detThreshold: 0.25 });
       return {
         text: (result && result.fullText) || ((result && result.lines) || []).map((l) => l.text).join("\n"),
         lines: (result && result.lines) || [],
-        engine: "PP-OCRv5 ONNX",
+        engine: (runtime === "webgpu" ? "PP-OCRv5 WebGPU" : "PP-OCRv5 WASM") + " 备用",
       };
     },
   };
@@ -114,23 +135,48 @@ async function createOcrWeb() {
 
 let loading = null;
 let engine = null;
+let engineMeta = { kind: "", provider: "", ready: false };
 
 async function getEngine() {
   if (engine) return engine;
   if (!loading) {
     loading = (async () => {
-      emit("正在加载浏览器中文 OCR（PP-OCRv5 / ONNX）…");
+      const gpu = hasWebGpu();
+      emit(gpu ? "正在加载浏览器中文 OCR（优先 WebGPU）…" : "正在加载浏览器中文 OCR（PP-OCRv5 / WASM）…");
+      const tryFfocr = async (pref) => {
+        engine = await createFfocr(pref);
+        engineMeta = { kind: engine.kind, provider: engine.provider, ready: true };
+        return engine;
+      };
       try {
-        engine = await createFfocr();
+        if (gpu) {
+          try {
+            return await tryFfocr("webgpu");
+          } catch (e) {
+            console.warn("[SmartOcr] WebGPU 失败，改用 WASM", e);
+            emit("WebGPU 不可用，改用 WASM…");
+          }
+        }
+        return await tryFfocr("wasm");
       } catch (e) {
         console.warn("[SmartOcr] ffocr 失败，改用 @ocr-web/core", e);
-        engine = await createOcrWeb();
+        try {
+          engine = await createOcrWeb(gpu ? "webgpu" : "wasm");
+        } catch (e2) {
+          engine = await createOcrWeb("wasm");
+        }
+        engineMeta = { kind: engine.kind, provider: engine.provider, ready: true };
+        emit("中文识别引擎已就绪（备用），开始识图…");
+        return engine;
       }
-      emit("中文识别引擎已就绪，开始识图…");
-      return engine;
     })();
   }
-  return loading;
+  const inst = await loading;
+  if (engineMeta.ready) {
+    const tag = engineMeta.provider === "webgpu" ? "WebGPU" : "WASM";
+    emit("中文识别引擎已就绪（" + tag + "）。点示例4或上传扫描件即可识图。", { pct: 100 });
+  }
+  return inst;
 }
 
 async function recognize(blob) {
@@ -138,6 +184,15 @@ async function recognize(blob) {
   return inst.recognize(blob);
 }
 
-const api = { recognize, getEngine };
+function status() {
+  return {
+    ready: !!engineMeta.ready,
+    kind: engineMeta.kind,
+    provider: engineMeta.provider,
+    webgpu: hasWebGpu(),
+  };
+}
+
+const api = { recognize, getEngine, status };
 window.SmartOcr = api;
-export { recognize, getEngine };
+export { recognize, getEngine, status };
