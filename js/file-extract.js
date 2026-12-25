@@ -432,7 +432,7 @@
         const bytes = new Uint8Array(digest);
         let hex = "";
         for (let i = 0; i < bytes.length; i++) hex += bytes[i].toString(16).padStart(2, "0");
-        return "v4:" + blob.size + ":" + hex;
+        return "v5:" + blob.size + ":" + hex;
       }
     } catch (e) { /* fall through */ }
     const slice = blob.slice(0, 131072);
@@ -440,7 +440,7 @@
     const view = new Uint8Array(buf);
     let h = blob.size >>> 0;
     for (let i = 0; i < view.length; i += 7) h = Math.imul(h ^ view[i], 16777619) >>> 0;
-    return "v4:" + blob.size + ":" + h.toString(16);
+    return "v5:" + blob.size + ":" + h.toString(16);
   }
 
   async function preprocessImageBlob(blob, mode) {
@@ -552,6 +552,11 @@
       const first = await recognizeOnnx(blob);
       adopt(first, true);
       if (first.score >= 80) {
+        await cachePut(key, { text: first.text, method: first.method, engine: first.engine });
+        return first;
+      }
+      const st = w.SmartOcr && w.SmartOcr.status ? w.SmartOcr.status() : {};
+      if (st.kind === "paddleocr-js" && first.score >= 40) {
         await cachePut(key, { text: first.text, method: first.method, engine: first.engine });
         return first;
       }

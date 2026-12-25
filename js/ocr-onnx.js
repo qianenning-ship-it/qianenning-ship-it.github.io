@@ -18,6 +18,8 @@ const ORT_WASM_FFOCR = "https://cdn.jsdelivr.net/npm/onnxruntime-web@1.26.0/dist
 const MODEL_GH = "https://cdn.jsdelivr.net/gh/bent2685/ocr-web@v0.1.1/models";
 const MAX_SIDE_GPU = 1920;
 const MAX_SIDE_WASM = 1600;
+const MAX_SIDE_RETRY_GPU = 2240;
+const MAX_SIDE_RETRY_WASM = 1760;
 
 function emit(message, extra) {
   extra = extra || {};
@@ -59,13 +61,119 @@ function wasmThreadCount() {
   return 1;
 }
 
-function linesFromOfficial(result) {
-  const items = (result && result.items) || [];
-  return items.map((it) => ({
-    text: (it && it.text) || "",
-    score: it && it.score,
-    box: (it && (it.poly || it.box)) || null,
-  })).filter((l) => l.text);
+function itemPoly(it) {
+  if (!it) return [];
+  if (Array.isArray(it.poly) && it.poly.length) return it.poly;
+  const box = it.box;
+  if (!box) return [];
+  if (Array.isArray(box) && box.length) return box;
+  if (box.points) return box.points;
+  return [];
+}
+
+function ptXY(p) {
+  if (Array.isArray(p)) return { x: Number(p[0]) || 0, y: Number(p[1]) || 0 };
+  return { x: Number(p && p.x) || 0, y: Number(p && p.y) || 0 };
+}
+
+function polyMean(poly) {
+  const pts = (poly || []).map(ptXY);
+  if (!pts.length) return { x: 0, y: 0, h: 12 };
+  let sx = 0;
+  let sy = 0;
+  let minY = 1e9;
+  let maxY = -1e9;
+  pts.forEach((p) => {
+    sx += p.x;
+    sy += p.y;
+    if (p.y < minY) minY = p.y;
+    if (p.y > maxY) maxY = p.y;
+  });
+  return { x: sx / pts.length, y: sy / pts.length, h: Math.max(8, maxY - minY) };
+}
+
+function clusterRows(items) {
+  const list = (items || []).filter((it) => it && it.text);
+  if (list.length <= 1) return [list];
+  const heights = list.map((it) => polyMean(itemPoly(it)).h).sort((a, b) => a - b);
+  const rowH = heights[Math.floor(heights.length / 2)] * 0.7;
+  const ordered = list.slice().sort((a, b) => {
+    const pa = polyMean(itemPoly(a));
+    const pb = polyMean(itemPoly(b));
+    return pa.y - pb.y || pa.x - pb.x;
+  });
+  const rows = [];
+  let cur = [];
+  let y0 = null;
+  ordered.forEach((it) => {
+    const y = polyMean(itemPoly(it)).y;
+    if (y0 == null || Math.abs(y - y0) <= rowH) {
+      cur.push(it);
+      y0 = y0 == null ? y : y0 * 0.65 + y * 0.35;
+    } else {
+      cur.sort((a, b) => polyMean(itemPoly(a)).x - polyMean(itemPoly(b)).x);
+      rows.push(cur);
+      cur = [it];
+      y0 = y;
+    }
+  });
+  if (cur.length) {
+    cur.sort((a, b) => polyMean(itemPoly(a)).x - polyMean(itemPoly(b)).x);
+    rows.push(cur);
+  }
+  return rows;
+}
+
+function linesFromItems(items) {
+  const rows = clusterRows(items);
+  const lines = [];
+  rows.forEach((row) => {
+    row.forEach((it) => {
+      lines.push({
+        text: String(it.text || "").trim(),
+        score: it.score,
+        box: itemPoly(it),
+      });
+    });
+  });
+  return lines.filter((l) => l.text);
+}
+
+function itemsToText(items) {
+  return clusterRows(items)
+    .map((row) => row.map((it) => String(it.text || "").trim()).filter(Boolean).join(" "))
+    .filter(Boolean)
+    .join("\n");
+}
+
+function compactLen(t) {
+  return String(t || "").replace(/\s/g, "").length;
+}
+
+function mergeItemSets(a, b) {
+  const seen = {};
+  const out = [];
+  (a || []).concat(b || []).forEach((it) => {
+    const text = String((it && it.text) || "").trim();
+    if (text.length < 2) return;
+    const k = text.replace(/\s+/g, "").toLowerCase();
+    if (seen[k]) return;
+    seen[k] = 1;
+    out.push(it);
+  });
+  return out;
+}
+
+function officialParams(side, loose) {
+  return {
+    textDetLimitSideLen: side,
+    textDetLimitType: "max",
+    textDetMaxSideLimit: Math.max(side, loose ? 2560 : 2240),
+    textDetThresh: loose ? 0.18 : 0.22,
+    textDetBoxThresh: loose ? 0.4 : 0.45,
+    textDetUnclipRatio: loose ? 2.2 : 1.8,
+    textRecScoreThresh: loose ? 0.12 : 0.18,
+  };
 }
 
 async function createOfficial(ocrVersion) {
@@ -80,6 +188,13 @@ async function createOfficial(ocrVersion) {
     ocrVersion: ver,
     textDetectionBatchSize: 1,
     textRecognitionBatchSize: 8,
+    textDetLimitSideLen: gpu ? MAX_SIDE_GPU : MAX_SIDE_WASM,
+    textDetLimitType: "max",
+    textDetMaxSideLimit: gpu ? 2560 : 1920,
+    textDetThresh: 0.22,
+    textDetBoxThresh: 0.45,
+    textDetUnclipRatio: 1.8,
+    textRecScoreThresh: 0.18,
     ortOptions: {
       backend: "auto",
       wasmPaths: ORT_WASM_OFFICIAL,
@@ -88,24 +203,40 @@ async function createOfficial(ocrVersion) {
     },
   });
   if (!ocr || typeof ocr.predict !== "function") throw new Error("PaddleOCR.js 实例无效");
+  const summary = ocr.getInitializationSummary && ocr.getInitializationSummary();
+  const provider = (summary && (summary.detProvider || summary.backend)) || (gpu ? "webgpu" : "wasm");
   return {
     kind: "paddleocr-js",
-    provider: gpu ? "webgpu" : "wasm",
+    provider: String(provider).toLowerCase().indexOf("webgpu") >= 0 ? "webgpu" : "wasm",
     version: ver,
     async recognize(blob) {
       emit("正在用飞桨官方 " + ver + " 识别…");
       const side = gpu ? MAX_SIDE_GPU : MAX_SIDE_WASM;
-      const results = await ocr.predict(blob, {
-        textDetLimitSideLen: side,
-        textDetLimitType: "max",
-      });
-      const result = Array.isArray(results) ? results[0] : results;
-      const lines = linesFromOfficial(result);
-      return {
-        text: lines.map((l) => l.text).join("\n"),
-        lines,
+      const run = async (params) => {
+        const results = await ocr.predict(blob, params);
+        const result = Array.isArray(results) ? results[0] : results;
+        const items = (result && result.items) || [];
+        return {
+          items,
+          text: itemsToText(items),
+          lines: linesFromItems(items),
+          engine: ver + " 官方",
+        };
+      };
+      const first = await run(officialParams(side, false));
+      if (compactLen(first.text) >= 48 && first.lines.length >= 4) return first;
+      emit("官方引擎加大分辨率再识…");
+      const retrySide = gpu ? MAX_SIDE_RETRY_GPU : MAX_SIDE_RETRY_WASM;
+      const second = await run(officialParams(retrySide, true));
+      const mergedItems = mergeItemSets(first.items, second.items);
+      const merged = {
+        items: mergedItems,
+        text: itemsToText(mergedItems),
+        lines: linesFromItems(mergedItems),
         engine: ver + " 官方",
       };
+      const pick = [merged, second, first].sort((a, b) => compactLen(b.text) - compactLen(a.text))[0];
+      return pick;
     },
   };
 }
@@ -129,29 +260,47 @@ async function createFfocr(pref, variant) {
     provider: pref || "wasm",
     version: "PP-OCRv5-" + ver,
     async recognize(blob) {
-      const side = pref === "webgpu" ? MAX_SIDE_GPU : MAX_SIDE_WASM;
-      const result = await ocr.ocr(blob, {
-        maxSideLen: side,
-        limitSideLen: side,
-        detDbThresh: 0.25,
-        detDbBoxThresh: 0.45,
-        unclipRatio: 1.8,
-        onProgress(p) {
-          const base = PHASE[p.phase] || p.phase || "识别中";
-          let extra = "";
-          let pct;
-          if (p.loaded != null && p.totalBytes) {
-            pct = Math.round((p.loaded / p.totalBytes) * 100);
-            extra = " " + pct + "%";
-          } else if (p.phase === "recognizing" && p.total) extra = " " + (p.current || 0) + "/" + p.total;
-          emit(base + extra + "…", { pct, phase: p.phase });
-        },
-      });
-      return {
-        text: (result && result.text) || "",
-        lines: (result && result.lines) || [],
-        engine: "PP-OCRv5 " + ver + (pref === "webgpu" ? " WebGPU" : " WASM"),
+      const run = async (side, loose) => {
+        const result = await ocr.ocr(blob, {
+          maxSideLen: side,
+          limitSideLen: side,
+          detDbThresh: loose ? 0.2 : 0.25,
+          detDbBoxThresh: loose ? 0.4 : 0.45,
+          unclipRatio: loose ? 2.2 : 1.8,
+          onProgress(p) {
+            const base = PHASE[p.phase] || p.phase || "识别中";
+            let extra = "";
+            let pct;
+            if (p.loaded != null && p.totalBytes) {
+              pct = Math.round((p.loaded / p.totalBytes) * 100);
+              extra = " " + pct + "%";
+            } else if (p.phase === "recognizing" && p.total) extra = " " + (p.current || 0) + "/" + p.total;
+            emit(base + extra + "…", { pct, phase: p.phase });
+          },
+        });
+        const raw = (result && result.lines) || [];
+        const items = raw.map((l) => ({ text: l.text, score: l.score, poly: itemPoly(l) }));
+        return {
+          items,
+          text: itemsToText(items) || ((result && result.text) || ""),
+          lines: linesFromItems(items),
+          engine: "PP-OCRv5 " + ver + (pref === "webgpu" ? " WebGPU" : " WASM"),
+        };
       };
+      const side = pref === "webgpu" ? MAX_SIDE_GPU : MAX_SIDE_WASM;
+      const first = await run(side, false);
+      if (compactLen(first.text) >= 48 && first.lines.length >= 4) return first;
+      emit("开源引擎加大分辨率再识…");
+      const retrySide = pref === "webgpu" ? MAX_SIDE_RETRY_GPU : MAX_SIDE_RETRY_WASM;
+      const second = await run(retrySide, true);
+      const mergedItems = mergeItemSets(first.items, second.items);
+      const merged = {
+        items: mergedItems,
+        text: itemsToText(mergedItems),
+        lines: linesFromItems(mergedItems),
+        engine: first.engine,
+      };
+      return [merged, second, first].sort((a, b) => compactLen(b.text) - compactLen(a.text))[0];
     },
   };
 }
