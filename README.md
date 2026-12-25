@@ -15,7 +15,7 @@
 
 演示账号：制单员 `demo@smartdoc.com`　复核员 `checker@smartdoc.com`　密码均为 `demo123`
 
-GitHub Pages 走浏览器解析：Excel / 电子 PDF 抽文本；扫描件用飞桨官方 PaddleOCR.js（PP-OCRv6，失败再 PP-OCRv5）。首次打开扫描识别会下载约 30MB 官方模型并缓存在浏览器。Mac / Windows 用 Chrome 即可。档案按企业名称写入 `smartdoc_vault_*`，同一公司的制单员 / 复核员共用票库；可导出 JSON 给同事导入。
+GitHub Pages 走浏览器解析：Excel / 电子 PDF 抽文本；扫描件默认用飞桨官方 PaddleOCR.js **PP-OCRv6_medium**（本机 `启动智单通.bat` 的 RapidOCR 是 PP-OCRv3）。首次约 140MB 官方模型并缓存在浏览器。Mac / Windows 用 Chrome 即可。档案按企业名称写入 `smartdoc_vault_*`，同一公司的制单员 / 复核员共用票库；可导出 JSON 给同事导入。
 
 ## 本地（含 RapidOCR）
 
@@ -58,7 +58,7 @@ D:\Python\python.exe server.py
 21. 协作收件只走浏览器：粘贴 SD2/JSON 写入本机收件箱，不需要 8090 或云主机
 22. 同源输出订舱确认书（Booking Confirmation），与提单船司套版同一档案
 23. 柜号 ISO 6346 校验位与 HS 点分格式可一键采用建议修正
-24. Service Worker 缓存飞桨官方 PP-OCRv6 / ONNX WASM，第二次扫描不必再下约 30MB 模型
+24. Service Worker 缓存飞桨官方 PP-OCRv6_medium / ONNX WASM，第二次扫描不必再下约 140MB 模型
 25. A4 PDF / HTML 页脚盖只读短码，对方打开 `view.html` 粘贴（本机分享簿）
 26. 柜号前四位箱主码（COSU/MSCU/MAEU/MSKU/OOCU）建议提单/订舱套版，一键采用
 27. 只读页可下载「已核对 ACK」JSON，制单员拖进本机收件箱写入回执，不改档案
@@ -268,5 +268,6 @@ D:\Python\python.exe server.py
 231. 官方结果够用时不再做自写增强/二值化，避免伤模型输入
 232. 弱图懒加载飞桨官方 PP-OCRv6_medium（官方 tar，约 140MB，仅第一次）
 233. 扫描 PDF 页直接送 canvas 给官方引擎，长边约 2200px
+234. 浏览器默认官方 PP-OCRv6_medium；本机 bat RapidOCR 仍是 PP-OCRv3
 
 示例文件在 `samples/`。
