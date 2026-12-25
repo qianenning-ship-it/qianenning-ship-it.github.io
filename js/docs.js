@@ -137,12 +137,13 @@ table.cargo tfoot td{font-weight:700;background:#f8fafc}
 
   function moneyLabel(n, cur) {
     if (!n && n !== 0) return "";
-    const c = String(cur || "USD").trim() || "USD";
-    return c + " " + (Math.round(n * 100) / 100).toFixed(2);
+    const c = String(cur || "").trim();
+    const amt = (Math.round(n * 100) / 100).toFixed(2);
+    return c ? (c + " " + amt) : amt;
   }
 
   function lineAmount(l, s) {
-    const cur = (s && s.currency) || "USD";
+    const cur = String((s && s.currency) || "").trim();
     if (l && String(l.amount || "").trim()) return String(l.amount).trim();
     const qty = parseKg(l && l.packages);
     const price = parseMoney(l && l.unitPrice);
@@ -151,8 +152,8 @@ table.cargo tfoot td{font-weight:700;background:#f8fafc}
   }
 
   function invoiceOf(s) {
-    const currency = String((s && s.currency) || "USD").trim() || "USD";
-    const incoterms = String((s && s.incoterms) || "FOB").trim() || "FOB";
+    const currency = String((s && s.currency) || "").trim();
+    const incoterms = String((s && s.incoterms) || "").trim();
     const ls = cargoLines(s).map((l) => {
       const amount = lineAmount(l, s);
       return Object.assign({}, l, { unitPrice: l.unitPrice || "", amount: amount });
@@ -182,7 +183,7 @@ table.cargo tfoot td{font-weight:700;background:#f8fafc}
   }
 
   function insuranceOf(s) {
-    const cover = String((s && s.coverClause) || "").trim() || "ICC (A)";
+    const cover = String((s && s.coverClause) || "").trim();
     const insurer = String((s && s.insurer) || "").trim();
     const inv = invoiceOf(s);
     const written = String((s && s.insuredValue) || "").trim();
@@ -203,7 +204,7 @@ table.cargo tfoot td{font-weight:700;background:#f8fafc}
       insurer,
       amount,
       fromInvoice: !written && !!inv.totalLabel,
-      policyNo: "IP" + String((s && s.ticketNo) || "").replace(/^SH/, ""),
+      policyNo: String((s && s.ipPolicyNo) || "").trim(),
       currency: inv.currency,
       premiumRate: rateWritten,
       rateLabel,
@@ -215,7 +216,7 @@ table.cargo tfoot td{font-weight:700;background:#f8fafc}
   }
 
   function originCountryOf(s) {
-    return String((s && s.originCountry) || "").trim() || "CHINA";
+    return String((s && s.originCountry) || "").trim();
   }
 
   function originCriterionOf(s) {
@@ -223,9 +224,7 @@ table.cargo tfoot td{font-weight:700;background:#f8fafc}
   }
 
   function coCertOf(s) {
-    const v = String((s && s.coCertNo) || "").trim();
-    if (v) return v;
-    return "COO" + String((s && s.ticketNo) || "").replace(/^SH/, "");
+    return String((s && s.coCertNo) || "").trim();
   }
 
   function coIssuerOf(s) {
@@ -311,6 +310,7 @@ table.cargo tfoot td{font-weight:700;background:#f8fafc}
       fumigator: String((s && s.fumigator) || "").trim(),
       treatedAt: String((s && s.fumDate) || "").trim(),
       chemical: String((s && s.fumChemical) || "").trim(),
+      dosage: String((s && s.fumDosage) || "").trim(),
     };
   }
 
@@ -396,6 +396,7 @@ table.cargo tfoot td{font-weight:700;background:#f8fafc}
       place: String((s && s.trtPlace) || "").trim(),
       treatedAt: String((s && s.trtDate) || "").trim(),
       facility: String((s && s.trtFacility) || "").trim(),
+      duration: String((s && s.trtDuration) || "").trim(),
     };
   }
 
@@ -458,6 +459,7 @@ table.cargo tfoot td{font-weight:700;background:#f8fafc}
       regNo: String((s && s.iqpRegNo) || "").trim(),
       officer: String((s && s.iqpOfficer) || "").trim(),
       phone: String((s && s.iqpPhone) || "").trim(),
+      email: String((s && s.iqpEmail) || "").trim(),
     };
   }
 
@@ -526,6 +528,7 @@ table.cargo tfoot td{font-weight:700;background:#f8fafc}
       label: vgm.toFixed(0) + " KGS",
       tareLabel: tare.toFixed(0) + " KGS",
       cargoLabel: cargo ? cargo.toFixed(0) + " KGS" : (s.grossWeight || "—"),
+      method: String((s && s.vgmMethod) || "").trim(),
     };
   }
 
@@ -670,10 +673,10 @@ table.cargo tfoot td{font-weight:700;background:#f8fafc}
   const OWNER_CARRIER = {
     COSU: "cosco", CBHU: "cosco", CSNU: "cosco", CSLU: "cosco", CSGU: "cosco",
     MSCU: "msc", MEDU: "msc", MSDU: "msc", MSMU: "msc", MSNU: "msc", GTIU: "msc", MSBU: "msc", MSPU: "msc", MSYU: "msc", MSGU: "msc", MSVU: "msc", MADU: "msc", MSZU: "msc",
-    MAEU: "maersk", MSKU: "maersk", MRKU: "maersk", MWHU: "maersk", MSWU: "maersk", MRSU: "maersk", MSFU: "maersk", MSAU: "maersk", MNBU: "maersk", MCAU: "maersk", MIEU: "maersk", APMU: "maersk",
+    MAEU: "maersk", MSKU: "maersk", MRKU: "maersk", MWHU: "maersk", MSWU: "maersk", MRSU: "maersk", MSFU: "maersk", MSAU: "maersk", MNBU: "maersk", MCAU: "maersk", MIEU: "maersk", APMU: "maersk", MCRU: "maersk", MHHU: "maersk", MCHU: "maersk", MRFU: "maersk",
     OOCU: "oocl", OOLU: "oocl",
     CMAU: "cma", CGMU: "cma", ECMU: "cma", CXDU: "cma",
-    HLCU: "hapag", HLBU: "hapag", HLXU: "hapag", FANU: "hapag", HAMU: "hapag",
+    HLCU: "hapag", HLBU: "hapag", HLXU: "hapag", FANU: "hapag", HAMU: "hapag", MOMU: "hapag",
     ONEU: "one", ONEY: "one",
     EGLV: "evergreen", EMCU: "evergreen", EISU: "evergreen", EITU: "evergreen", EGSU: "evergreen", EGHU: "evergreen",
     WHLU: "wanhai", WHLC: "wanhai",
@@ -798,16 +801,16 @@ table.cargo tfoot td{font-weight:700;background:#f8fafc}
       }</tbody></table>`
       : cargoTableHtml(s, "ams");
     return `<div class="sheet">
-      ${head("VERIFIED GROSS MASS (VGM)", "SOLAS VI/2 · Method 2 货重 + 箱皮" + (v.list && v.list.length > 1 ? " · " + v.list.length + " 柜" : ""), s.ticketNo)}
+      ${head("VERIFIED GROSS MASS (VGM)", "SOLAS VI/2 · 货重 + 箱皮" + (v.list && v.list.length > 1 ? " · " + v.list.length + " 柜" : ""), s.ticketNo)}
       <div class="grid2">
         ${cell("Booking / B/L Ref.", s.ticketNo)}${cell("Shipper (responsible party)", s.shipper)}
         ${cell("Container / Seal", cnText(s))}${cell("Boxes", String((v.list && v.list.length) || 1))}
         ${cell("Vessel / Voyage", (s.vessel || "") + " / " + (s.voyage || ""))}${cell("POL", s.pol)}
         ${cell("Cargo Gross Weight", v.cargoLabel)}${cell("Container Tare", v.tareLabel)}
-        ${cell("Verified Gross Mass", v.label)}${cell("Weighing Method", "Method 2 — cargo + tare")}
+        ${cell("Verified Gross Mass", v.label)}${cell("Weighing Method", v.method || "—")}
       </div>
       ${extra}
-      <p class="clause">SOLAS 要求装船前申报 VGM。未填皮重时按默认 3800 KGS 估算；多柜时未填分柜货重则按总货重均分。出单前请按箱门铭牌核对。本单为作业草稿，不替代称重证明。</p>
+      <p class="clause">SOLAS 要求装船前申报 VGM。未填皮重时按默认 3800 KGS 估算；多柜时未填分柜货重则按总货重均分。称重方法未填不编造、不以 Method 2 充当（${v.method ? "方法已填" : "方法空白"}）。出单前请按箱门铭牌核对。本单为作业草稿，不替代称重证明。</p>
       <div class="sign"><div><div class="line">Authorized signatory</div></div><div><div class="line">Weighing location</div></div><div><div class="line">Date / Time</div></div></div>
     </div>`;
   }
@@ -822,12 +825,12 @@ table.cargo tfoot td{font-weight:700;background:#f8fafc}
         ${cell("Invoice No.", invNo || "—")}${cell("Date", invDate ? fmtWhen(invDate) : "—")}
         ${cell("Seller / Shipper", s.shipper)}${cell("Buyer / Consignee", s.consignee)}
         ${cell("POL → POD", (s.pol || "") + " → " + (s.pod || ""))}${cell("Container / Seal", cnText(s))}
-        ${cell("Incoterms", inv.incoterms)}${cell("Currency", inv.currency)}
+        ${cell("Incoterms", inv.incoterms || "—")}${cell("Currency", inv.currency || "—")}
         ${cell("Tax rate", inv.taxRate ? (inv.taxRate + "%") : "—")}${cell("Discount", inv.discountLabel || "—")}
         ${cell("Marks & Nos.", marksOf(s))}${cell("Invoice Total", inv.totalLabel || "—")}
       </div>
       ${cargoTableHtml(s, "ci")}
-      <p class="clause">本商业发票由智单通按货物档案同源生成。行金额 = 单价 × 件数；合计 = 小计 − 折扣 + 税率%。未填税率 / 折扣则不加。发票号与发票日期未填不编造、不以票号或当天日期充当。非正式税务发票，成交条款默认 ${e(inv.incoterms)} / ${e(inv.currency)}。</p>
+      <p class="clause">本商业发票由智单通按货物档案同源生成。行金额 = 单价 × 件数；合计 = 小计 − 折扣 + 税率%。未填税率 / 折扣则不加。发票号与发票日期未填不编造、不以票号或当天日期充当。成交条款与币种未填不编造、不默认 FOB 或 USD（${inv.incoterms ? "条款已填" : "条款空白"}；${inv.currency ? "币种已填" : "币种空白"}）。非正式税务发票。</p>
       <div class="sign"><div><div class="line">Seller</div></div><div><div class="line">Buyer</div></div><div><div class="line">Date</div></div></div>
     </div>`;
   }
@@ -917,16 +920,16 @@ table.cargo tfoot td{font-weight:700;background:#f8fafc}
     return `<div class="sheet">
       ${head("MARINE CARGO INSURANCE POLICY / 货物运输保险单", "Homologous I/P · 保额默认发票合计 · 险别默认可改", s.ticketNo)}
       <div class="grid2">
-        ${cell("Policy No.", ins.policyNo)}${cell("Ticket", s.ticketNo)}
+        ${cell("Policy No.", ins.policyNo || "—")}${cell("Ticket", s.ticketNo)}
         ${cell("Assured", ins.assured || "—")}${cell("Insurer", ins.insurer || "—")}
         ${cell("Vessel / Voyage", (s.vessel || "") + " / " + (s.voyage || ""))}${cell("Voyage", (s.pol || "") + " → " + (s.pod || ""))}
         ${cell("Amount insured", ins.amount || "—")}${cell("Premium / Rate", (ins.premium || "—") + " / " + (ins.rateLabel || "—"))}
         ${cell("Conditions / Cover", ins.cover)}${cell("Claims payable at", ins.claimPlace || "—")}
         ${cell("Marks & Nos.", marksOf(s))}${cell("Container / Seal", cnText(s))}
-        ${cell("Currency", ins.currency || "USD")}${cell("Invoice / B/L Ref.", ("INV" + String(s.ticketNo || "").replace(/^SH/, "")) + " / " + blNo)}
+        ${cell("Currency", ins.currency || "—")}${cell("Invoice / B/L Ref.", (String((s && s.invoiceNo) || "").trim() || "—") + " / " + blNo)}
       </div>
       ${cargoTableHtml(s, "bl")}
-      <p class="clause">This draft policy is generated from the SmartDoc cargo archive. Amount insured defaults to the commercial invoice total when blank (${ins.fromInvoice ? "using invoice total" : "as written"}). Cover defaults to ICC (A) if empty. Premium is computed from rate × insured amount only when both are filled (${ins.fromRate ? "from rate" : (ins.premium ? "as written" : "blank")}). Empty premium / rate / assured / claims payable at is not invented (${ins.assured ? "assured as written" : "assured blank"}; ${ins.claimPlace ? "claim place as written" : "claim place blank"}). Not a signed underwriting document. 本保险单草稿非正式保险公司签章件，保额未填则取发票合计，险别未填则 ICC (A)，保费、费率、被保险人与赔付地未填不编造。</p>
+      <p class="clause">This draft policy is generated from the SmartDoc cargo archive. Amount insured defaults to the commercial invoice total when blank (${ins.fromInvoice ? "using invoice total" : "as written"}). Cover is shown only when written (${ins.cover ? "cover as written" : "cover blank"}). Empty cover is not invented as ICC (A). Policy no. is shown only when written (${ins.policyNo ? "policy as written" : "policy blank"}). Empty policy no. is not invented from ticket. Premium is computed from rate × insured amount only when both are filled (${ins.fromRate ? "from rate" : (ins.premium ? "as written" : "blank")}). Empty premium / rate / assured / claims payable at is not invented (${ins.assured ? "assured as written" : "assured blank"}; ${ins.claimPlace ? "claim place as written" : "claim place blank"}). Not a signed underwriting document. 本保险单草稿非正式保险公司签章件，保额未填则取发票合计，险别、保单号、保费、费率、被保险人与赔付地未填不编造，不以 ICC (A) 或票号充当保单号。</p>
       <div class="sign"><div><div class="line">${e(ins.assured || "Assured")}</div></div><div><div class="line">${e(ins.insurer || "Insurer / Underwriter")}</div></div><div><div class="line">${e(ins.claimPlace || "Date / Place")}</div></div></div>
     </div>`;
   }
@@ -935,6 +938,7 @@ table.cargo tfoot td{font-weight:700;background:#f8fafc}
     return {
       validity: String((s && s.doValidThru) || "").trim(),
       terminal: String((s && s.doTerminal) || "").trim(),
+      pickupAt: String((s && s.doPickupAt) || "").trim(),
     };
   }
 
@@ -1032,9 +1036,10 @@ table.cargo tfoot td{font-weight:700;background:#f8fafc}
         ${cell("Vessel / Voyage", (s.vessel || "") + " / " + (s.voyage || ""))}${cell("ETA", etaOf(s))}
         ${cell("Marks & Nos.", marksOf(s))}${cell("Ticket / Booking", s.ticketNo)}
         ${cell("Valid through", d.validity || "—")}${cell("Terminal / CY", d.terminal || "—")}
+        ${cell("Pickup time", d.pickupAt || "—")}
       </div>
       ${cargoTableHtml(s, "bl")}
-      <p class="clause">Please deliver the above cargo to the named consignee at the place of delivery shown. This delivery order is a SmartDoc homologous draft generated from the cargo archive and is not a signed original. Present original B/L or telex release as required by the carrier. Place of delivery is the POD from the archive. Validity and terminal are shown only when written (${d.validity ? "validity as written" : "validity blank"}; ${d.terminal ? "terminal as written" : "terminal blank"}). 本提货单由智单通按货物档案同源生成，非正式签章件，提货地取档案目的港，有效期与码头未填不编造。</p>
+      <p class="clause">Please deliver the above cargo to the named consignee at the place of delivery shown. This delivery order is a SmartDoc homologous draft generated from the cargo archive and is not a signed original. Present original B/L or telex release as required by the carrier. Place of delivery is the POD from the archive. Validity, terminal and pickup time are shown only when written (${d.validity ? "validity as written" : "validity blank"}; ${d.terminal ? "terminal as written" : "terminal blank"}; ${d.pickupAt ? "pickup as written" : "pickup blank"}). Empty pickup time is not invented from ETA or ETD. 本提货单由智单通按货物档案同源生成，非正式签章件，提货地取档案目的港，有效期、码头与提货时间未填不编造，不以 ETA 或 ETD 充当提货时间。</p>
       ${dg.clause ? `<p class="clause" style="font-weight:700;color:#9a3412">${e(dg.clause)}</p>` : ""}
       <div class="sign"><div><div class="line">Consignee / Trucker</div></div><div><div class="line">${e(c.name)} / Agent</div></div><div><div class="line">${e(d.terminal || "Terminal / CY")}</div></div></div>
     </div>`;
@@ -1171,11 +1176,11 @@ table.cargo tfoot td{font-weight:700;background:#f8fafc}
         ${cell("Shipper / Exporter", s.shipper)}${cell("Consignee", s.consignee)}
         ${cell("POL → POD", (s.pol || "") + " → " + (s.pod || ""))}${cell("Container / Seal", cnText(s))}
         ${cell("Treatment method", d.method || "—")}${cell("Treatment date", d.treatedAt || "—")}
-        ${cell("Fumigator", d.fumigator || "—")}${cell("Fumigant / chemical", d.chemical || "—")}
-        ${cell("Ticket / Booking", s.ticketNo)}${cell("HS / Goods", (s.hsCode || "") + " / " + (s.description || ""))}
+        ${cell("Fumigant dosage", d.dosage || "—")}${cell("Fumigant / chemical", d.chemical || "—")}
+        ${cell("Fumigator", d.fumigator || "—")}${cell("HS / Goods", (s.hsCode || "") + " / " + (s.description || ""))}
       </div>
       ${cargoTableHtml(s, "export")}
-      <p class="clause">This fumigation certificate is a SmartDoc homologous draft. Certificate no., treatment method, fumigator, treatment date and fumigant are shown only when written (${d.certNo ? "cert as written" : "cert blank"}; ${d.method ? "method as written" : "method blank"}; ${d.fumigator ? "fumigator as written" : "fumigator blank"}; ${d.treatedAt ? "date as written" : "date blank"}; ${d.chemical ? "chemical as written" : "chemical blank"}). Empty certificate no. is not invented from COO no. Empty method is not invented as methyl bromide. Empty fumigant is not invented as methyl bromide. Empty fumigator is not invented from shipper. Empty date is not invented from ETD. Not a signed phytosanitary original. 本熏蒸证由智单通按货物档案同源生成，非正式签章件，证书号、熏蒸方法、熏蒸单位、日期与药剂未填不编造，不以产地证号、溴甲烷、发货人或 ETD 充当。</p>
+      <p class="clause">This fumigation certificate is a SmartDoc homologous draft. Certificate no., treatment method, fumigator, treatment date, fumigant and dosage are shown only when written (${d.certNo ? "cert as written" : "cert blank"}; ${d.method ? "method as written" : "method blank"}; ${d.fumigator ? "fumigator as written" : "fumigator blank"}; ${d.treatedAt ? "date as written" : "date blank"}; ${d.chemical ? "chemical as written" : "chemical blank"}; ${d.dosage ? "dosage as written" : "dosage blank"}). Empty certificate no. is not invented from COO no. Empty method is not invented as methyl bromide. Empty fumigant is not invented as methyl bromide. Empty dosage is not invented. Empty fumigator is not invented from shipper. Empty date is not invented from ETD. Not a signed phytosanitary original. 本熏蒸证由智单通按货物档案同源生成，非正式签章件，证书号、熏蒸方法、熏蒸单位、日期、药剂与用量未填不编造，不以产地证号、溴甲烷、发货人或 ETD 充当。</p>
       <div class="sign"><div><div class="line">Fumigator</div></div><div><div class="line">Shipper</div></div><div><div class="line">Date / Place</div></div></div>
     </div>`;
   }
@@ -1301,12 +1306,12 @@ table.cargo tfoot td{font-weight:700;background:#f8fafc}
         ${cell("Shipper / Exporter", s.shipper)}${cell("Consignee", s.consignee)}
         ${cell("POL → POD", (s.pol || "") + " → " + (s.pod || ""))}${cell("Container / Seal", cnText(s))}
         ${cell("Treatment chemical", d.chemical || "—")}${cell("Place of treatment", d.place || "—")}
-        ${cell("Treatment date", d.treatedAt || "—")}${cell("Treatment facility", d.facility || "—")}
-        ${cell("Ticket / Booking", s.ticketNo)}${cell("HS / Goods", (s.hsCode || "") + " / " + (s.description || ""))}
+        ${cell("Treatment duration", d.duration || "—")}${cell("Treatment date", d.treatedAt || "—")}
+        ${cell("Treatment facility", d.facility || "—")}${cell("HS / Goods", (s.hsCode || "") + " / " + (s.description || ""))}
         ${cell("Packages / Weight", (s.packages || "") + " / " + (s.grossWeight || ""))}${cell("Vessel / Voyage", ((s.vessel || "") + " / " + (s.voyage || "")).trim() || "—")}
       </div>
       ${cargoTableHtml(s, "export")}
-      <p class="clause">This quarantine treatment certificate is a SmartDoc homologous draft. It is distinct from the fumigation certificate. Treatment method, chemical, place, date and facility are shown only when written (${d.method ? "method as written" : "method blank"}; ${d.chemical ? "chemical as written" : "chemical blank"}; ${d.place ? "place as written" : "place blank"}; ${d.treatedAt ? "date as written" : "date blank"}; ${d.facility ? "facility as written" : "facility blank"}). Empty method is not invented from fumigation method. Empty chemical is not invented from fumigant. Empty place is not invented from phytosanitary place or POL. Empty date is not invented from fumigation date, phytosanitary date or ETD. Empty facility is not invented from fumigator. Not a signed treatment original. 本检疫处理单由智单通按货物档案同源生成，与熏蒸证分开，非正式签章件；处理方法、药剂、地点、日期与处理单位未填不编造，不以熏蒸方法、熏蒸药剂、植检地点、起运港、熏蒸日期、植检日期、ETD 或熏蒸单位充当。</p>
+      <p class="clause">This quarantine treatment certificate is a SmartDoc homologous draft. It is distinct from the fumigation certificate. Treatment method, chemical, place, date, facility and duration are shown only when written (${d.method ? "method as written" : "method blank"}; ${d.chemical ? "chemical as written" : "chemical blank"}; ${d.place ? "place as written" : "place blank"}; ${d.treatedAt ? "date as written" : "date blank"}; ${d.facility ? "facility as written" : "facility blank"}; ${d.duration ? "duration as written" : "duration blank"}). Empty method is not invented from fumigation method. Empty chemical is not invented from fumigant. Empty place is not invented from phytosanitary place or POL. Empty date is not invented from fumigation date, phytosanitary date or ETD. Empty facility is not invented from fumigator. Empty duration is not invented. Not a signed treatment original. 本检疫处理单由智单通按货物档案同源生成，与熏蒸证分开，非正式签章件；处理方法、药剂、地点、日期、处理单位与时长未填不编造，不以熏蒸方法、熏蒸药剂、植检地点、起运港、熏蒸日期、植检日期、ETD 或熏蒸单位充当。</p>
       <div class="sign"><div><div class="line">Treatment facility / 处理单位</div></div><div><div class="line">Inspector</div></div><div><div class="line">Date / Place</div></div></div>
     </div>`;
   }
@@ -1365,7 +1370,7 @@ table.cargo tfoot td{font-weight:700;background:#f8fafc}
       </div>
       ${cargoTableHtml(s, "co")}
       <p class="clause">This ASEAN Form E is a SmartDoc homologous draft. It is distinct from the general certificate of origin. Form E certificate no., issuing authority, origin criterion, importer and producer are shown only when written (${d.certNo ? "cert as written" : "cert blank"}; ${d.issuer ? "issuer as written" : "issuer blank"}; ${d.criterion ? "criterion as written" : "criterion blank"}; ${d.importer ? "importer as written" : "importer blank"}; ${d.producer ? "producer as written" : "producer blank"}). Empty Form E certificate no. is not invented from COO certificate no. or ticket. Empty issuing authority is not invented from COO issuer. Empty Form E origin criterion is not invented from COO origin criterion. Empty importer is not invented from consignee. Empty producer is not invented from shipper. Empty invoice no. / date are not invented from ticket or today. Not a signed Form E original. 本东盟产地证 Form E 由智单通按货物档案同源生成，与产地证分开，非正式签证件；Form E 证书号、签证机关、原产地标准、进口商与生产商未填不编造，不以产地证号、票号、产地证签证机关、产地证原产地标准、收货人或发货人充当。</p>
-      <div class="sign"><div><div class="line">Exporter</div></div><div><div class="line">${e(d.issuer || "Competent authority")}</div></div><div><div class="line">Date / Place</div></div></div>
+      <div class="sign"><div><div class="line">Exporter</div></div><div><div class="line">${e(d.issuer || "Issuing authority")}</div></div><div><div class="line">Date / Place</div></div></div>
     </div>`;
   }
 
@@ -1398,11 +1403,11 @@ table.cargo tfoot td{font-weight:700;background:#f8fafc}
         ${cell("Principal / 委托人", d.principal || "—")}${cell("IQ agent / 报检单位", d.broker || "—")}
         ${cell("Scope / 报检事项", d.scope || "—")}${cell("Valid thru", d.validThru || "—")}
         ${cell("IQ officer / 报检员", d.officer || "—")}${cell("IQ contact phone", d.phone || "—")}
-        ${cell("POL → POD", (s.pol || "") + " → " + (s.pod || ""))}${cell("Container / Seal", cnText(s))}
-        ${cell("Ticket / Booking", s.ticketNo)}${cell("HS / Goods", (s.hsCode || "") + " / " + (s.description || ""))}
+        ${cell("IQ email", d.email || "—")}${cell("POL → POD", (s.pol || "") + " → " + (s.pod || ""))}
+        ${cell("Container / Seal", cnText(s))}${cell("HS / Goods", (s.hsCode || "") + " / " + (s.description || ""))}
       </div>
       ${cargoTableHtml(s, "export")}
-      <p class="clause">This inspection and quarantine agency agreement is a SmartDoc homologous draft. It is distinct from the customs power of attorney. IQ agent, scope, validity, registration no., officer and contact phone are shown only when written (${d.broker ? "agent as written" : "agent blank"}; ${d.scope ? "scope as written" : "scope blank"}; ${d.validThru ? "valid as written" : "valid blank"}; ${d.regNo ? "reg as written" : "reg blank"}; ${d.officer ? "officer as written" : "officer blank"}; ${d.phone ? "phone as written" : "phone blank"}). Empty IQ agent is not invented from customs broker. Empty scope is not invented from POA scope. Empty validity is not invented from POA validity. Empty registration no. is not invented from customs registration no. Empty officer is not invented from dock clerk or customs broker name. Empty contact phone is not invented from packer phone or emergency contact. Not a signed CIQ agency original. 本委托报检协议由智单通按货物档案同源生成，与报关委托分开，非正式签章件；报检单位、报检事项、有效期、备案号、报检员与报检电话未填不编造，不以报关行、报关委托事项、报关委托有效期、海关注册编码、码头收货员、报关员、装箱人电话或应急电话充当。</p>
+      <p class="clause">This inspection and quarantine agency agreement is a SmartDoc homologous draft. It is distinct from the customs power of attorney. IQ agent, scope, validity, registration no., officer, contact phone and email are shown only when written (${d.broker ? "agent as written" : "agent blank"}; ${d.scope ? "scope as written" : "scope blank"}; ${d.validThru ? "valid as written" : "valid blank"}; ${d.regNo ? "reg as written" : "reg blank"}; ${d.officer ? "officer as written" : "officer blank"}; ${d.phone ? "phone as written" : "phone blank"}; ${d.email ? "email as written" : "email blank"}). Empty IQ agent is not invented from customs broker. Empty scope is not invented from POA scope. Empty validity is not invented from POA validity. Empty registration no. is not invented from customs registration no. Empty officer is not invented from dock clerk or customs broker name. Empty contact phone is not invented from packer phone or emergency contact. Empty email is not invented from shipper. Not a signed CIQ agency original. 本委托报检协议由智单通按货物档案同源生成，与报关委托分开，非正式签章件；报检单位、报检事项、有效期、备案号、报检员、报检电话与邮箱未填不编造，不以报关行、报关委托事项、报关委托有效期、海关注册编码、码头收货员、报关员、装箱人电话、应急电话或发货人充当。</p>
       <div class="sign"><div><div class="line">Principal / 委托人</div></div><div><div class="line">IQ agent / 报检单位</div></div><div><div class="line">Date / Place</div></div></div>
     </div>`;
   }
@@ -1435,7 +1440,7 @@ table.cargo tfoot td{font-weight:700;background:#f8fafc}
         ${cell("Debit Note No.", d.debitNo)}${cell("Invoice Ref.", d.invoiceRef || "—")}
         ${cell("Bill to / Shipper", s.shipper)}${cell("Consignee", s.consignee)}
         ${cell("Vessel / Voyage", (s.vessel || "") + " / " + (s.voyage || ""))}${cell("POL → POD", (s.pol || "") + " → " + (s.pod || ""))}
-        ${cell("Container / Seal", cnText(s))}${cell("Currency", d.currency || "USD")}
+        ${cell("Container / Seal", cnText(s))}${cell("Currency", d.currency || "—")}
         ${cell("Ocean freight", d.ocean || "—")}${cell("Local charges", d.local || "—")}
         ${cell("Demurrage", d.demurrage || "—")}${cell("Detention", d.detention || "—")}
         ${cell("Amount due", d.totalLabel || "—")}${cell("Ticket / Booking", s.ticketNo)}
@@ -1485,7 +1490,7 @@ table.cargo tfoot td{font-weight:700;background:#f8fafc}
       </div>
       ${cargoTableHtml(s, "co")}
       <p class="clause">The undersigned hereby declares that the above details and statements are correct; that all the goods were produced in ${e(origin)}. Origin criterion ${e(oc || "not specified")} (WO = wholly obtained, WP = sufficiently worked, PSR = product-specific rule). Certificate ${e(cert)}${issuer ? (" issued by " + e(issuer)) : ""}. Invoice no. and date are shown only when written (${invNo ? "invoice no. as written" : "invoice no. blank"}; ${invDate ? "invoice date as written" : "invoice date blank"}). Empty invoice no. is not invented from ticket. Empty invoice date is not invented as today. 本产地证由智单通按货物档案同源生成，非正式贸促会 / 海关签证件；签证机关、发票号与发票日期未填则留空，不以票号或当天日期充当。</p>
-      <div class="sign"><div><div class="line">Exporter</div></div><div><div class="line">${e(issuer || "Competent authority")}</div></div><div><div class="line">Date / Place</div></div></div>
+      <div class="sign"><div><div class="line">Exporter</div></div><div><div class="line">${e(issuer || "Issuing authority")}</div></div><div><div class="line">Date / Place</div></div></div>
     </div>`;
   }
 
@@ -1548,13 +1553,13 @@ table.cargo tfoot td{font-weight:700;background:#f8fafc}
       return `<div class="sheet">
         ${head("US CUSTOMS AMS MANIFEST", "Automated Manifest System · 24-Hour Rule", s.ticketNo)}
         <div class="grid2">
-          ${cell("AMS House Bill", "AMS" + String(s.ticketNo || "").slice(2))}${cell("Master B/L", blNo)}
+          ${cell("AMS House Bill", String(s.amsNo || "").trim() || "—")}${cell("Master B/L", blNo)}
           ${cell("Shipper", s.shipper)}${cell("Consignee", s.consignee)}
           ${cell("Notify Party (mandatory)", s.notifyParty)}${cell("Last Foreign Port / POL", s.pol)}
           ${cell("Port of Unlading / POD", s.pod)}${cell("Container / Seal", cnText(s))}
         </div>
         ${cargoTableHtml(s, "ams")}
-        <p class="clause">AMS must be filed at least 24 hours before cargo is laden aboard the vessel at the foreign port. Empty notify party may trigger a do-not-load (DNL) hold.</p>
+        <p class="clause">AMS must be filed at least 24 hours before cargo is laden aboard the vessel at the foreign port. Empty notify party may trigger a do-not-load (DNL) hold. Empty AMS house bill is not invented from ticket. AMS 舱单号未填不编造、不以票号充当。</p>
         ${dg.clause ? `<p class="clause" style="font-weight:700;color:#9a3412">${e(dg.clause)}</p>` : ""}
       </div>`;
     }
@@ -1562,7 +1567,7 @@ table.cargo tfoot td{font-weight:700;background:#f8fafc}
       return `<div class="sheet">
       ${head("IMPORTER SECURITY FILING (ISF 10+2)", "U.S. CBP · file 24 hours before loading", s.ticketNo)}
       <div class="grid2">
-        ${cell("ISF No.", "ISF" + String(s.ticketNo || "").slice(2))}${cell("B/L No.", blNo)}
+        ${cell("ISF No.", String(s.isfNo || "").trim() || "—")}${cell("B/L No.", blNo)}
         ${cell("1. Importer of Record", s.consignee)}${cell("2. Consignee", s.consignee)}
         ${cell("3. Seller / Owner", s.shipper)}${cell("4. Manufacturer / Supplier", s.shipper)}
         ${cell("5. Ship to Party", s.consignee)}${cell("6. Country of Origin", originCountryOf(s))}
@@ -1570,19 +1575,19 @@ table.cargo tfoot td{font-weight:700;background:#f8fafc}
         ${cell("9. Consolidator", s.shipper)}${cell("10. Container No.", cnText(s))}
       </div>
       ${cargoTableHtml(s, "ams")}
-      <p class="clause">+2 data elements (stow plan / container status) are filed by the carrier. Commodity: ${e(s.description)}. Packages: ${e(s.packages)}.</p>
+      <p class="clause">+2 data elements (stow plan / container status) are filed by the carrier. Commodity: ${e(s.description)}. Packages: ${e(s.packages)}. Empty ISF no. is not invented from ticket. ISF 编号未填不编造、不以票号充当。Empty country of origin is not invented as CHINA.</p>
     </div>`;
     }
     if (type === "export") {
       return `<div class="sheet">
         ${head("中华人民共和国海关出口货物报关单", "Export Customs Declaration · 预录入草稿", s.ticketNo)}
         <div class="grid2">
-          ${cell("预录入编号", "3102" + String(s.ticketNo || "").slice(2))}${cell("境内发货人", s.shipper)}
+          ${cell("预录入编号", String(s.exportPreNo || "").trim() || "—")}${cell("境内发货人", s.shipper)}
           ${cell("境外收货人", s.consignee)}${cell("提运单号", blNo)}
           ${cell("集装箱号 / 封号", cnText(s))}${cell("运输路线", (s.pol || "") + " → " + (s.pod || ""))}
         </div>
         ${cargoTableHtml(s, "export")}
-        <p class="clause">本单为智单通按货物档案同源生成的报关草稿，申报前须由报关员核对品名、税号与成交数量。</p>
+        <p class="clause">本单为智单通按货物档案同源生成的报关草稿，申报前须由报关员核对品名、税号与成交数量。预录入编号未填不编造、不以 3102 或票号充当（${String(s.exportPreNo || "").trim() ? "预录入已填" : "预录入空白"}）。</p>
         <div class="sign"><div><div class="line">申报单位</div></div><div><div class="line">报关员</div></div><div><div class="line">申报日期</div></div></div>
       </div>`;
     }

@@ -224,9 +224,10 @@
     return true;
   }
 
-  function exportBook() {
+  function exportBook(opts) {
+    opts = opts || {};
     const book = readBook();
-    const entries = Object.keys(book).map((code) => {
+    let entries = Object.keys(book).map((code) => {
       const e = bookEntry(book[code]);
       return {
         code,
@@ -235,6 +236,8 @@
         damaged: tokenDamaged(e.token),
       };
     });
+    if (opts.omitDamaged) entries = entries.filter((e) => !e.damaged);
+    else if (opts.damagedOnly) entries = entries.filter((e) => e.damaged);
     const countDamaged = entries.filter((e) => e.damaged).length;
     return {
       kind: "smartdoc-sharebook",
@@ -242,6 +245,8 @@
       at: new Date().toISOString(),
       count: entries.length,
       countDamaged,
+      omitDamaged: !!opts.omitDamaged,
+      damagedOnly: !!opts.damagedOnly,
       entries,
     };
   }

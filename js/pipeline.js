@@ -146,6 +146,15 @@
     { key: "wpmQty", label: "木质包装件数 / Wood Packaging Qty", required: false },
     { key: "nclContract", label: "核注合同号 / NCL Contract No.", required: false },
     { key: "relChannel", label: "放行通道 / Release Channel", required: false },
+    { key: "vgmMethod", label: "VGM 称重方法 / Weighing Method", required: false },
+    { key: "ipPolicyNo", label: "保险单号 / Policy No.", required: false },
+    { key: "exportPreNo", label: "出口预录入编号 / Export Pre-entry No.", required: false },
+    { key: "amsNo", label: "AMS 舱单号 / AMS House Bill", required: false },
+    { key: "isfNo", label: "ISF 编号 / ISF No.", required: false },
+    { key: "fumDosage", label: "熏蒸药剂用量 / Fumigant Dosage", required: false },
+    { key: "trtDuration", label: "检疫处理时长 / Treatment Duration", required: false },
+    { key: "iqpEmail", label: "报检邮箱 / IQ Email", required: false },
+    { key: "doPickupAt", label: "提货时间 / Pickup Time", required: false },
   ];
 
   const ALIASES = {
@@ -296,6 +305,15 @@
     wpmQty: ["wood packaging qty", "wood packaging quantity", "wpm packages", "木质包装件数", "木质包装数量"],
     nclContract: ["ncl contract", "ncl contract no", "bonded contract", "核注合同号", "加工合同号"],
     relChannel: ["release channel", "customs channel", "放行通道", "通关通道"],
+    vgmMethod: ["weighing method", "vgm method", "称重方法", "VGM 方法"],
+    ipPolicyNo: ["policy no", "policy number", "insurance policy no", "marine policy no", "保单号", "保险单号"],
+    exportPreNo: ["export pre-entry no", "export preentry", "出口预录入编号", "出口预录入号"],
+    amsNo: ["ams house bill", "ams no", "ams number", "ams ref", "AMS 舱单号", "AMS编号"],
+    isfNo: ["isf no", "isf number", "isf ref", "ISF 编号", "ISF号"],
+    fumDosage: ["fumigant dosage", "fumigation dosage", "药剂用量", "熏蒸剂量", "熏蒸用量"],
+    trtDuration: ["treatment duration", "quarantine duration", "处理时长", "检疫处理时长"],
+    iqpEmail: ["iq email", "iq contact email", "报检邮箱", "报检电子邮箱"],
+    doPickupAt: ["pickup time", "pickup at", "delivery pickup", "提货时间", "提货时刻"],
     unitPrice: ["unit price", "unitprice", "price", "单价", "unprice"],
     amount: ["amount", "amt", "value", "total amount", "金额", "总价", "货值"],
   };
@@ -1147,7 +1165,7 @@
       if (m) fields.feProducer = m[1].trim();
     }
     if (!fields.impPreNo) {
-      const m = t.match(/(?:pre-?entry\s*(?:no|number)|customs\s*pre-?entry|预录入编号|预录入号)\s*[:：]\s*([^\n]{2,40})/i);
+      const m = t.match(/(?:import\s*pre-?entry(?:\s*(?:no|number))?|customs\s*pre-?entry|(?<!出口)预录入编号|(?<!出口)预录入号)\s*[:：]\s*([^\n]{2,40})/i);
       if (m) fields.impPreNo = m[1].trim();
     }
     if (!fields.impDate) {
@@ -1177,6 +1195,42 @@
     if (!fields.relChannel) {
       const m = t.match(/(?:release\s*channel|customs\s*channel|放行通道|通关通道)\s*[:：]\s*([^\n]{2,40})/i);
       if (m) fields.relChannel = m[1].trim();
+    }
+    if (!fields.vgmMethod) {
+      const m = t.match(/(?:weighing\s*method|vgm\s*method|称重方法|VGM 方法)\s*[:：]\s*([^\n]{2,40})/i);
+      if (m) fields.vgmMethod = m[1].trim();
+    }
+    if (!fields.ipPolicyNo) {
+      const m = t.match(/(?:(?:marine\s*)?(?:cargo\s*)?policy\s*(?:no|number)|insurance\s*policy\s*(?:no|number)|保单号|保险单号)\s*[:：]\s*([^\n]{2,40})/i);
+      if (m) fields.ipPolicyNo = m[1].trim();
+    }
+    if (!fields.exportPreNo) {
+      const m = t.match(/(?:export\s*pre-?entry(?:\s*(?:no|number))?|出口预录入编号|出口预录入号)\s*[:：]\s*([^\n]{2,40})/i);
+      if (m) fields.exportPreNo = m[1].trim();
+    }
+    if (!fields.amsNo) {
+      const m = t.match(/(?:ams\s*(?:house\s*)?(?:bill|no|number|ref)|AMS 舱单号|AMS编号)\s*[:：]\s*([^\n]{2,40})/i);
+      if (m) fields.amsNo = m[1].trim();
+    }
+    if (!fields.isfNo) {
+      const m = t.match(/(?:isf\s*(?:no|number|ref)|ISF 编号|ISF号)\s*[:：]\s*([^\n]{2,40})/i);
+      if (m) fields.isfNo = m[1].trim();
+    }
+    if (!fields.fumDosage) {
+      const m = t.match(/(?:fumigant\s*dosage|fumigation\s*dosage|药剂用量|熏蒸剂量|熏蒸用量)\s*[:：]\s*([^\n]{2,40})/i);
+      if (m) fields.fumDosage = m[1].trim();
+    }
+    if (!fields.trtDuration) {
+      const m = t.match(/(?:treatment\s*duration|quarantine\s*duration|处理时长|检疫处理时长)\s*[:：]\s*([^\n]{2,40})/i);
+      if (m) fields.trtDuration = m[1].trim();
+    }
+    if (!fields.iqpEmail) {
+      const m = t.match(/(?:iq\s*(?:contact\s*)?email|报检邮箱|报检电子邮箱)\s*[:：]\s*([^\n]{2,80})/i);
+      if (m) fields.iqpEmail = m[1].trim();
+    }
+    if (!fields.doPickupAt) {
+      const m = t.match(/(?:pickup\s*(?:time|at)|delivery\s*pickup|提货时间|提货时刻)\s*[:：]\s*([^\n]{2,40})/i);
+      if (m) fields.doPickupAt = m[1].trim();
     }
     harvestAllContainers(t, fields);
   }
@@ -1369,7 +1423,7 @@
       .filter(Boolean);
     const out = [];
     const seen = {};
-    const headerish = /^(no\.?|marks|#|item|description|goods|hs|hts|qty|pkgs|packages|gw|weight|cbm|volume|品名|税号|件数|毛重|净重|体积|装箱单|packing|唛头|嘜头|单价|金额|currency|invoice|原产地|产地证|origin|imo|un no|packing group|危险品|包装等级|税率|折扣|证书号|签证机关|tax|vat|discount|保险|险别|保额|icc|insurer|保费|费率|premium|电放|正本|waybill|sea waybill|delivery order|提货单|被保险人|赔付地|assured|claims payable|debit|费用确认|海运费|杂费|有效期|码头|terminal|滞期|滞箱|demurrage|detention|进口报关|监管方式|贸易方式|设备交接|eir|车队|箱况|进场|出场|箱型|柜型|闪点|危险品申报|dgd|技术名称|装货单|shipping order|截关|补料|装货码头|shipping instruction|码头收据|dock receipt|vgm cutoff|收货员|车牌|报关委托|power of attorney|委托事项|报关行|海关编号|熏蒸|fumigation|处理方式|植物检疫|phytosanitary|植检|药剂|附加声明|电放申请|telex application|舱单预配|cargo manifest|申请人电话|manifest place|卫生证|health certificate|sanitary certificate|放行单|customs release|关区|申报人代码|实验室编号|核注清单|bonded inventory|账册号|核销编号|检疫处理|quarantine treatment|舱单申报人|木质包装|ispm-15|ippc mark|检疫处理单位|转关|关封|transit declaration|指运地|进境地海关|转关运输工具|form e|东盟产地证|入境货物检验检疫|入境检验检疫|entry inspection|委托报检|报检委托|报检备案|报检员|危险品装箱|container packing certificate|装箱人电话|货物用途|报检电话|报检联系电话|转关承运人|Form E 原产地标准|东盟产地证标准|卫生证用途|发票号|发票日期|Form E 进口商|Form E 生产商|预录入编号|进口申报日期|植检到货国|检验检疫结论|报关委托电话|木质包装件数|核注合同号|放行通道)/i;
+    const headerish = /^(no\.?|marks|#|item|description|goods|hs|hts|qty|pkgs|packages|gw|weight|cbm|volume|品名|税号|件数|毛重|净重|体积|装箱单|packing|唛头|嘜头|单价|金额|currency|invoice|原产地|产地证|origin|imo|un no|packing group|危险品|包装等级|税率|折扣|证书号|签证机关|tax|vat|discount|保险|险别|保额|icc|insurer|保费|费率|premium|电放|正本|waybill|sea waybill|delivery order|提货单|被保险人|赔付地|assured|claims payable|debit|费用确认|海运费|杂费|有效期|码头|terminal|滞期|滞箱|demurrage|detention|进口报关|监管方式|贸易方式|设备交接|eir|车队|箱况|进场|出场|箱型|柜型|闪点|危险品申报|dgd|技术名称|装货单|shipping order|截关|补料|装货码头|shipping instruction|码头收据|dock receipt|vgm cutoff|收货员|车牌|报关委托|power of attorney|委托事项|报关行|海关编号|熏蒸|fumigation|处理方式|植物检疫|phytosanitary|植检|药剂|附加声明|电放申请|telex application|舱单预配|cargo manifest|申请人电话|manifest place|卫生证|health certificate|sanitary certificate|放行单|customs release|关区|申报人代码|实验室编号|核注清单|bonded inventory|账册号|核销编号|检疫处理|quarantine treatment|舱单申报人|木质包装|ispm-15|ippc mark|检疫处理单位|转关|关封|transit declaration|指运地|进境地海关|转关运输工具|form e|东盟产地证|入境货物检验检疫|入境检验检疫|entry inspection|委托报检|报检委托|报检备案|报检员|危险品装箱|container packing certificate|装箱人电话|货物用途|报检电话|报检联系电话|转关承运人|Form E 原产地标准|东盟产地证标准|卫生证用途|发票号|发票日期|Form E 进口商|Form E 生产商|预录入编号|进口申报日期|植检到货国|检验检疫结论|报关委托电话|木质包装件数|核注合同号|放行通道|称重方法|保单号|出口预录入|AMS 舱单号|ISF 编号|药剂用量|处理时长|报检邮箱|提货时间)/i;
     rows.forEach((line) => {
       const colon = line.split(/[:：]/);
       if (colon.length >= 2) {
