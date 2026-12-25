@@ -108,6 +108,14 @@ table.cargo tfoot td{font-weight:700;background:#f8fafc}
     return `<div class="cell"><div class="lbl">${label}</div><div class="val">${e(value) || "—"}</div></div>`;
   }
 
+  function written(s, key) {
+    return String((s && s[key]) || "").trim();
+  }
+
+  function blNoOf(s) {
+    return written(s, "blNo");
+  }
+
   function marksOf(s) {
     return String((s && s.marks) || "").trim();
   }
@@ -281,7 +289,7 @@ table.cargo tfoot td{font-weight:700;background:#f8fafc}
 
   function drOf(s) {
     return {
-      drNo: "DR" + String((s && s.ticketNo) || "").replace(/^SH/, ""),
+      drNo: written(s, "drNo"),
       receivedAt: String((s && s.drReceivedAt) || "").trim(),
       clerk: String((s && s.drClerk) || "").trim(),
       pier: String((s && s.soPier) || "").trim(),
@@ -303,7 +311,7 @@ table.cargo tfoot td{font-weight:700;background:#f8fafc}
 
   function fumOf(s) {
     return {
-      fumNo: "FUM" + String((s && s.ticketNo) || "").replace(/^SH/, ""),
+      fumNo: written(s, "fumNo"),
       certNo: String((s && s.fumCertNo) || "").trim(),
       method: String((s && s.fumMethod) || "").trim(),
       fumigator: String((s && s.fumigator) || "").trim(),
@@ -315,7 +323,7 @@ table.cargo tfoot td{font-weight:700;background:#f8fafc}
 
   function phyOf(s) {
     return {
-      phyNo: "PHY" + String((s && s.ticketNo) || "").replace(/^SH/, ""),
+      phyNo: written(s, "phyNo"),
       certNo: String((s && s.phyCertNo) || "").trim(),
       issuer: String((s && s.phyIssuer) || "").trim(),
       place: String((s && s.phyPlace) || "").trim(),
@@ -329,10 +337,9 @@ table.cargo tfoot td{font-weight:700;background:#f8fafc}
   function traOf(s, opts) {
     const carrierId = (opts && opts.carrier) || (s && s.blCarrier) || "generic";
     const c = CARRIERS[carrierId] || CARRIERS.generic;
-    const blNo = (c.scac || "SHSE") + String((s && s.ticketNo) || "").replace(/^SH/, "");
     return {
-      traNo: "TRA" + String((s && s.ticketNo) || "").replace(/^SH/, ""),
-      blNo,
+      traNo: written(s, "traNo"),
+      blNo: blNoOf(s),
       carrierName: c.name,
       applicant: String((s && s.shipper) || "").trim(),
       office: String((s && s.traOffice) || "").trim(),
@@ -345,7 +352,7 @@ table.cargo tfoot td{font-weight:700;background:#f8fafc}
     const carrierId = (opts && opts.carrier) || (s && s.blCarrier) || "generic";
     const c = CARRIERS[carrierId] || CARRIERS.generic;
     return {
-      mfNo: "MF" + String((s && s.ticketNo) || "").replace(/^SH/, ""),
+      mfNo: written(s, "mfNo"),
       carrierName: c.name,
       place: String((s && s.mfPlace) || "").trim(),
       remarks: String((s && s.mfRemarks) || "").trim(),
@@ -355,7 +362,7 @@ table.cargo tfoot td{font-weight:700;background:#f8fafc}
 
   function hcOf(s) {
     return {
-      hcNo: "HC" + String((s && s.ticketNo) || "").replace(/^SH/, ""),
+      hcNo: written(s, "hcNo"),
       certNo: String((s && s.hcCertNo) || "").trim(),
       issuer: String((s && s.hcIssuer) || "").trim(),
       place: String((s && s.hcPlace) || "").trim(),
@@ -368,7 +375,7 @@ table.cargo tfoot td{font-weight:700;background:#f8fafc}
 
   function relOf(s) {
     return {
-      relNo: "REL" + String((s && s.ticketNo) || "").replace(/^SH/, ""),
+      relNo: written(s, "relNo"),
       customs: String((s && s.relCustoms) || "").trim(),
       declarant: String((s && s.relDeclarant) || "").trim(),
       releasedAt: String((s && s.relDate) || "").trim(),
@@ -380,7 +387,7 @@ table.cargo tfoot td{font-weight:700;background:#f8fafc}
 
   function nclOf(s) {
     return {
-      nclNo: "NCL" + String((s && s.ticketNo) || "").replace(/^SH/, ""),
+      nclNo: written(s, "nclNo"),
       bookNo: String((s && s.nclBookNo) || "").trim(),
       site: String((s && s.nclSite) || "").trim(),
       flag: String((s && s.nclFlag) || "").trim(),
@@ -391,7 +398,7 @@ table.cargo tfoot td{font-weight:700;background:#f8fafc}
 
   function trtOf(s) {
     return {
-      trtNo: "TRT" + String((s && s.ticketNo) || "").replace(/^SH/, ""),
+      trtNo: written(s, "trtNo"),
       method: String((s && s.trtMethod) || "").trim(),
       chemical: String((s && s.trtChemical) || "").trim(),
       place: String((s && s.trtPlace) || "").trim(),
@@ -403,7 +410,7 @@ table.cargo tfoot td{font-weight:700;background:#f8fafc}
 
   function wpmOf(s) {
     return {
-      wpmNo: "WPM" + String((s && s.ticketNo) || "").replace(/^SH/, ""),
+      wpmNo: written(s, "wpmNo"),
       statement: String((s && s.wpmDecl) || "").trim(),
       mark: String((s && s.wpmMark) || "").trim(),
       issuer: String((s && s.wpmIssuer) || "").trim(),
@@ -415,7 +422,7 @@ table.cargo tfoot td{font-weight:700;background:#f8fafc}
 
   function trnOf(s) {
     return {
-      trnNo: "TRN" + String((s && s.ticketNo) || "").replace(/^SH/, ""),
+      trnNo: written(s, "trnNo"),
       sealNo: String((s && s.trnSealNo) || "").trim(),
       port: String((s && s.trnPort) || "").trim(),
       entry: String((s && s.trnEntry) || "").trim(),
@@ -428,7 +435,7 @@ table.cargo tfoot td{font-weight:700;background:#f8fafc}
 
   function feOf(s) {
     return {
-      feNo: "FE" + String((s && s.ticketNo) || "").replace(/^SH/, ""),
+      feNo: written(s, "feNo"),
       certNo: String((s && s.feCertNo) || "").trim(),
       issuer: String((s && s.feIssuer) || "").trim(),
       criterion: String((s && s.feCriterion) || "").trim(),
@@ -439,7 +446,7 @@ table.cargo tfoot td{font-weight:700;background:#f8fafc}
 
   function iqcOf(s) {
     return {
-      iqcNo: "IQC" + String((s && s.ticketNo) || "").replace(/^SH/, ""),
+      iqcNo: written(s, "iqcNo"),
       certNo: String((s && s.iqcCertNo) || "").trim(),
       issuer: String((s && s.iqcIssuer) || "").trim(),
       place: String((s && s.iqcPlace) || "").trim(),
@@ -466,7 +473,7 @@ table.cargo tfoot td{font-weight:700;background:#f8fafc}
 
   function cpcOf(s) {
     return {
-      cpcNo: "CPC" + String((s && s.ticketNo) || "").replace(/^SH/, ""),
+      cpcNo: written(s, "cpcNo"),
       packer: String((s && s.cpcPacker) || "").trim(),
       packedAt: String((s && s.cpcPackedAt) || "").trim(),
       place: String((s && s.cpcPlace) || "").trim(),
@@ -498,7 +505,7 @@ table.cargo tfoot td{font-weight:700;background:#f8fafc}
     const headerCargo = parseKg(s.grossWeight);
     const n = list.length || 1;
     const rows = (list.length ? list : [{ containerNo: s.containerNo, sealNo: s.sealNo, tareWeight: s.tareWeight }]).map((c) => {
-      const cargo = parseKg(c.grossWeight) || (headerCargo / n);
+      const cargo = parseKg(c.grossWeight) || (n === 1 ? headerCargo : 0);
       const tareWritten = parseKg(c.tareWeight) || parseKg(s.tareWeight);
       const tare = tareWritten || 0;
       const vgm = tareWritten ? Math.round((cargo + tare) * 100) / 100 : 0;
@@ -673,7 +680,7 @@ table.cargo tfoot td{font-weight:700;background:#f8fafc}
     MAEU: "maersk", MSKU: "maersk", MRKU: "maersk", MWHU: "maersk", MSWU: "maersk", MRSU: "maersk", MSFU: "maersk", MSAU: "maersk", MNBU: "maersk", MCAU: "maersk", MIEU: "maersk", APMU: "maersk", MCRU: "maersk", MHHU: "maersk", MCHU: "maersk", MRFU: "maersk", MMAU: "maersk", MALU: "maersk", LOTU: "maersk", CADU: "maersk", COZU: "maersk", MVIU: "maersk", MWCU: "maersk", MWMU: "maersk", TORU: "maersk", OCLU: "maersk", POCU: "maersk", FAAU: "maersk", FRLU: "maersk", KNLU: "maersk", SCMU: "maersk", KHJU: "maersk", KHLU: "maersk", ENAU: "maersk", MCIU: "maersk",
     OOCU: "oocl", OOLU: "oocl",
     CMAU: "cma", CGMU: "cma", ECMU: "cma", CXDU: "cma", MMCU: "cma",
-    HLCU: "hapag", HLBU: "hapag", HLXU: "hapag", FANU: "hapag", HAMU: "hapag", MOMU: "hapag", CASU: "hapag", CMUU: "hapag", CPSU: "hapag",
+    HLCU: "hapag", HLBU: "hapag", HLXU: "hapag", FANU: "hapag", HAMU: "hapag", MOMU: "hapag", CASU: "hapag", CMUU: "hapag", CPSU: "hapag", DAYU: "hapag", ITAU: "hapag", IVLU: "hapag", NDSU: "hapag",
     ONEU: "one", ONEY: "one",
     EGLV: "evergreen", EMCU: "evergreen", EISU: "evergreen", EITU: "evergreen", EGSU: "evergreen", EGHU: "evergreen",
     WHLU: "wanhai", WHLC: "wanhai",
@@ -756,7 +763,7 @@ table.cargo tfoot td{font-weight:700;background:#f8fafc}
 
   function buildBl(s, carrierId) {
     const c = CARRIERS[carrierId] || CARRIERS.generic;
-    const blNo = (c.scac || "SHSE") + String(s.ticketNo || "").replace(/^SH/, "");
+    const blNo = blNoOf(s);
     const dg = dgOf(s);
     return `<div class="sheet" style="border-color:${c.color}">
       ${head(c.title, "非可转让草稿 · " + c.name + " 套版 · A4 " + (PRINT_PAGE[c.id] || PRINT_PAGE.generic).margin, s.ticketNo, c.id)}
@@ -854,7 +861,7 @@ table.cargo tfoot td{font-weight:700;background:#f8fafc}
 
   function buildAn(s) {
     const eta = etaOf(s);
-    const blNo = String(s.ticketNo || "").replace("SH", "SHSE");
+    const blNo = blNoOf(s);
     return `<div class="sheet">
       ${head("ARRIVAL NOTICE / 到货通知", "Pre-alert · ETA = ETD + 14d unless specified", s.ticketNo)}
       <div class="grid2">
@@ -877,7 +884,7 @@ table.cargo tfoot td{font-weight:700;background:#f8fafc}
   function anEml(s) {
     s = s || {};
     const eta = etaOf(s);
-    const blNo = String(s.ticketNo || "").replace("SH", "SHSE");
+    const blNo = blNoOf(s);
     const to = hdrSafe(s.notifyParty && s.notifyParty !== "SAME AS CONSIGNEE" ? s.notifyParty : (s.consignee || ""));
     const from = hdrSafe(s.shipper || "");
     const subject = "Arrival Notice " + (s.ticketNo || "") + " / " + blNo;
@@ -914,7 +921,7 @@ table.cargo tfoot td{font-weight:700;background:#f8fafc}
 
   function buildIp(s) {
     const ins = insuranceOf(s);
-    const blNo = String(s.ticketNo || "").replace("SH", "SHSE");
+    const blNo = blNoOf(s);
     return `<div class="sheet">
       ${head("MARINE CARGO INSURANCE POLICY / 货物运输保险单", "Homologous I/P · 保额默认发票合计 · 险别默认可改", s.ticketNo)}
       <div class="grid2">
@@ -989,7 +996,7 @@ table.cargo tfoot td{font-weight:700;background:#f8fafc}
   function tlxOf(s, opts) {
     const carrierId = (opts && opts.carrier) || (s && s.blCarrier) || "generic";
     const c = CARRIERS[carrierId] || CARRIERS.generic;
-    const blNo = (c.scac || "SHSE") + String((s && s.ticketNo) || "").replace(/^SH/, "");
+    const blNo = blNoOf(s);
     return {
       blNo,
       carrierName: c.name,
@@ -1021,7 +1028,7 @@ table.cargo tfoot td{font-weight:700;background:#f8fafc}
 
   function buildDo(s, carrierId) {
     const c = CARRIERS[carrierId] || CARRIERS.generic;
-    const no = (c.scac || "SHSE") + String(s.ticketNo || "").replace(/^SH/, "");
+    const no = blNoOf(s);
     const dg = dgOf(s);
     const d = doOf(s);
     return `<div class="sheet" style="border-color:${c.color}">
@@ -1086,7 +1093,7 @@ table.cargo tfoot td{font-weight:700;background:#f8fafc}
   function buildSo(s, carrierId) {
     const c = CARRIERS[carrierId] || CARRIERS.generic;
     const d = soOf(s);
-    const no = (c.scac || "SHSE") + String(s.ticketNo || "").replace(/^SH/, "");
+    const no = blNoOf(s);
     return `<div class="sheet" style="border-color:${c.color}">
       ${head(c.name + " SHIPPING ORDER / 装货单", "Homologous S/O · 码头装货草稿 · " + c.name + " 套版 · A4 " + (PRINT_PAGE[c.id] || PRINT_PAGE.generic).margin, s.ticketNo, c.id)}
       <div class="grid2">
@@ -1107,7 +1114,7 @@ table.cargo tfoot td{font-weight:700;background:#f8fafc}
   function buildSi(s, carrierId) {
     const c = CARRIERS[carrierId] || CARRIERS.generic;
     const d = siOf(s);
-    const no = (c.scac || "SHSE") + String(s.ticketNo || "").replace(/^SH/, "");
+    const no = blNoOf(s);
     return `<div class="sheet" style="border-color:${c.color}">
       ${head(c.name + " SHIPPING INSTRUCTION / 补料", "Homologous SI · 提单补料草稿 · " + c.name + " 套版 · A4 " + (PRINT_PAGE[c.id] || PRINT_PAGE.generic).margin, s.ticketNo, c.id)}
       <div class="grid2">
@@ -1451,7 +1458,7 @@ table.cargo tfoot td{font-weight:700;background:#f8fafc}
 
   function buildSwb(s, carrierId) {
     const c = CARRIERS[carrierId] || CARRIERS.generic;
-    const no = (c.scac || "SHSE") + String(s.ticketNo || "").replace(/^SH/, "");
+    const no = blNoOf(s);
     const dg = dgOf(s);
     return `<div class="sheet" style="border-color:${c.color}">
       ${head(c.name + " SEA WAYBILL / 海运单", "Non-negotiable · not a document of title · " + c.name + " 套版 · A4 " + (PRINT_PAGE[c.id] || PRINT_PAGE.generic).margin, s.ticketNo, c.id)}
@@ -1495,7 +1502,7 @@ table.cargo tfoot td{font-weight:700;background:#f8fafc}
   function build(type, s, opts) {
     s = s || {};
     const carrier = (opts && opts.carrier) || s.blCarrier || "generic";
-    const blNo = String(s.ticketNo || "").replace("SH", "SHSE");
+    const blNo = blNoOf(s);
     if (type === "bl") return buildBl(s, carrier);
     if (type === "pl") return buildPl(s);
     if (type === "vgm") return buildVgm(s);
@@ -1645,5 +1652,5 @@ table.cargo tfoot td{font-weight:700;background:#f8fafc}
       </div></body></html>`;
   }
 
-  w.SmartDocs = { build, wrap, print, checkReport, CSS, cssFor, CARRIERS, PRINT_PAGE, carrierName, vgmOf, vgmList, etaOf, TITLES, stampHtml, ownerCode, carrierFromOwner, OWNER_CARRIER, marksOf, containersOf, cnText, invoiceOf, originCountryOf, originCriterionOf, dgOf, anEml, coCertOf, coIssuerOf, insuranceOf, tlxOf, doOf, debitOf, eirOf, dgdOf, soOf, siOf, drOf, poaOf, fumOf, phyOf, traOf, mfOf, hcOf, relOf, nclOf, trtOf, wpmOf, trnOf, feOf, iqcOf, iqpOf, cpcOf };
+  w.SmartDocs = { build, wrap, print, checkReport, CSS, cssFor, CARRIERS, PRINT_PAGE, carrierName, vgmOf, vgmList, etaOf, TITLES, stampHtml, ownerCode, carrierFromOwner, OWNER_CARRIER, marksOf, containersOf, cnText, invoiceOf, originCountryOf, originCriterionOf, dgOf, anEml, coCertOf, coIssuerOf, insuranceOf, tlxOf, doOf, debitOf, eirOf, dgdOf, soOf, siOf, drOf, poaOf, fumOf, phyOf, traOf, mfOf, hcOf, relOf, nclOf, trtOf, wpmOf, trnOf, feOf, iqcOf, iqpOf, cpcOf, blNoOf };
 })(window);
