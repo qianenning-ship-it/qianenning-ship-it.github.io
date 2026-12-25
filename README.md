@@ -269,5 +269,7 @@ D:\Python\python.exe server.py
 232. 弱图懒加载飞桨官方 PP-OCRv6_medium（官方 tar，约 140MB，仅第一次）
 233. 扫描 PDF 页直接送 canvas 给官方引擎，长边约 2200px
 234. 浏览器默认官方 PP-OCRv6_medium；本机 bat RapidOCR 仍是 PP-OCRv3
+235. 官方检测框按行抽货描（HS/件数/毛重/体积），分数写入货描置信度
+236. PP-OCRv6_medium 命中后不再做自写增强/二值化
 
 示例文件在 `samples/`。
