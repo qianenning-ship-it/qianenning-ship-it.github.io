@@ -14,7 +14,8 @@ const PHASE = {
 
 const ORT_WASM = "https://cdn.jsdelivr.net/npm/onnxruntime-web@1.21.0/dist/";
 const MODEL_GH = "https://cdn.jsdelivr.net/gh/bent2685/ocr-web@v0.1.1/models";
-const MAX_SIDE = 1440;
+const MAX_SIDE_GPU = 1920;
+const MAX_SIDE_WASM = 1600;
 
 function emit(message, extra) {
   extra = extra || {};
@@ -71,9 +72,13 @@ async function createFfocr(pref) {
     kind: "ffocr",
     provider: pref || "wasm",
     async recognize(blob) {
+      const side = pref === "webgpu" ? MAX_SIDE_GPU : MAX_SIDE_WASM;
       const result = await ocr.ocr(blob, {
-        maxSideLen: MAX_SIDE,
-        limitSideLen: MAX_SIDE,
+        maxSideLen: side,
+        limitSideLen: side,
+        detDbThresh: 0.25,
+        detDbBoxThresh: 0.45,
+        unclipRatio: 1.8,
         onProgress(p) {
           const base = PHASE[p.phase] || p.phase || "识别中";
           let extra = "";
@@ -123,7 +128,8 @@ async function createOcrWeb(runtime) {
     provider: runtime || "wasm",
     async recognize(blob) {
       emit("正在用 PP-OCRv5 识别…");
-      const result = await engine.recognize(blob, { maxSideLen: MAX_SIDE, detThreshold: 0.25 });
+      const side = runtime === "webgpu" ? MAX_SIDE_GPU : MAX_SIDE_WASM;
+      const result = await engine.recognize(blob, { maxSideLen: side, detThreshold: 0.22 });
       return {
         text: (result && result.fullText) || ((result && result.lines) || []).map((l) => l.text).join("\n"),
         lines: (result && result.lines) || [],
@@ -190,6 +196,7 @@ function status() {
     kind: engineMeta.kind,
     provider: engineMeta.provider,
     webgpu: hasWebGpu(),
+    maxSide: engineMeta.provider === "webgpu" ? MAX_SIDE_GPU : MAX_SIDE_WASM,
   };
 }
 

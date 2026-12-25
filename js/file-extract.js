@@ -124,23 +124,25 @@
     let ocrText = text + "\n";
     let method = "PDF OCR（浏览器）";
     let engine = "browser-onnx";
-    const pageCap = Math.min(pdf.numPages, 8);
+    const pageCap = Math.min(pdf.numPages, 10);
     for (let i = 1; i <= pageCap; i++) {
+      emitOcr("正在识别扫描 PDF 第 " + i + "/" + pageCap + " 页…", { pct: Math.round((i - 1) / pageCap * 90) });
       const page = await pdf.getPage(i);
       const base = page.getViewport({ scale: 1 });
       const longSide = Math.max(base.width, base.height) || 1;
-      const scale = Math.min(2.4, Math.max(1.7, 1800 / longSide));
+      const scale = Math.min(2.6, Math.max(1.8, 2000 / longSide));
       const viewport = page.getViewport({ scale });
       const canvas = document.createElement("canvas");
       canvas.width = viewport.width;
       canvas.height = viewport.height;
       await page.render({ canvasContext: canvas.getContext("2d"), viewport }).promise;
+      if (canvasInkRatio(canvas) < 0.018) continue;
       const blob = await canvasToBlob(canvas);
       const got = await ocrBlob(blob);
       ocrText += (got.text || "") + "\n";
       if (got.method) method = got.method.replace("图片", "PDF");
       if (got.engine) engine = got.engine;
-      if (i >= 2 && scoreOcrText(ocrText) >= 220) break;
+      if (i >= 2 && scoreOcrText(ocrText) >= 260) break;
       await new Promise((r) => setTimeout(r, 0));
     }
     return finishParsed(ocrText, method, engine, file.name);
@@ -202,6 +204,15 @@
     return thr;
   }
 
+  function emitOcr(message, extra) {
+    extra = extra || {};
+    const panel = document.getElementById("ocrPanelText");
+    if (panel) panel.textContent = message;
+    const bar = document.getElementById("ocrBarFill");
+    if (bar && extra.pct != null) bar.style.width = Math.max(0, Math.min(100, extra.pct)) + "%";
+    window.dispatchEvent(new CustomEvent("smartdoc-ocr", { detail: { message, ...extra } }));
+  }
+
   function scoreOcrText(t) {
     const s = String(t || "");
     const compact = s.replace(/\s/g, "");
@@ -209,8 +220,49 @@
     let score = compact.length;
     score += (s.match(/[\u4e00-\u9fff]/g) || []).length * 2;
     score += (s.match(/\d/g) || []).length;
-    if (/柜号|集装箱|提单|发票|发货人|收货人|毛重|件数|箱单|HS|唛头|船名|航次/.test(s)) score += 90;
+    if (/柜号|集装箱|提单|发票|发货人|收货人|毛重|件数|箱单|HS|唛头|船名|航次|封号|箱型/.test(s)) score += 90;
+    const nospace = s.replace(/[\s-]/g, "").toUpperCase();
+    if (/[A-Z]{4}\d{7}/.test(nospace)) score += 70;
+    if (/\d{4}\.\d{2}/.test(s) || /\b\d{8,10}\b/.test(s)) score += 24;
     return score;
+  }
+
+  function mergeOcrTexts(parts) {
+    const out = [];
+    const seen = {};
+    (parts || []).forEach((t) => {
+      String(t || "").split(/\r?\n/).forEach((line) => {
+        const s = line.trim();
+        if (s.length < 2) return;
+        const k = s.replace(/\s+/g, "").toLowerCase();
+        if (seen[k]) return;
+        seen[k] = 1;
+        out.push(s);
+      });
+    });
+    return out.join("\n");
+  }
+
+  function canvasInkRatio(canvas) {
+    try {
+      const ctx = canvas.getContext("2d");
+      const w = canvas.width;
+      const h = canvas.height;
+      const step = Math.max(1, Math.floor(Math.min(w, h) / 140));
+      const d = ctx.getImageData(0, 0, w, h).data;
+      let ink = 0;
+      let n = 0;
+      for (let y = 0; y < h; y += step) {
+        for (let x = 0; x < w; x += step) {
+          const i = (y * w + x) * 4;
+          n += 1;
+          if (0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2] < 245) ink += 1;
+        }
+      }
+      return n ? ink / n : 0;
+    } catch (e) {
+      return 1;
+    }
   }
 
   function openOcrCache() {
@@ -225,39 +277,170 @@
     });
   }
 
-  async function fingerprintBlob(blob) {
-    const slice = blob.slice(0, 65536);
-    const buf = await slice.arrayBuffer();
-    const view = new Uint8Array(buf);
-    let h = blob.size >>> 0;
-    for (let i = 0; i < view.length; i += 11) h = Math.imul(h ^ view[i], 16777619) >>> 0;
-    return "v2:" + blob.size + ":" + h.toString(16);
-  }
-
-  async function cacheGet(key) {
+  function cropCanvasToInk(canvas, ctx) {
     try {
-      const db = await openOcrCache();
-      return await new Promise((resolve, reject) => {
-        const tx = db.transaction("texts", "readonly");
-        const req = tx.objectStore("texts").get(key);
-        req.onsuccess = () => resolve(req.result || null);
-        req.onerror = () => reject(req.error);
-      });
+      const w = canvas.width;
+      const h = canvas.height;
+      const d = ctx.getImageData(0, 0, w, h).data;
+      let minX = w;
+      let minY = h;
+      let maxX = 0;
+      let maxY = 0;
+      const step = Math.max(1, Math.floor(Math.min(w, h) / 360));
+      for (let y = 0; y < h; y += step) {
+        for (let x = 0; x < w; x += step) {
+          const i = (y * w + x) * 4;
+          if (0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2] < 242) {
+            if (x < minX) minX = x;
+            if (y < minY) minY = y;
+            if (x > maxX) maxX = x;
+            if (y > maxY) maxY = y;
+          }
+        }
+      }
+      if (maxX <= minX || maxY <= minY) return null;
+      const pad = 16;
+      minX = Math.max(0, minX - pad);
+      minY = Math.max(0, minY - pad);
+      maxX = Math.min(w, maxX + pad);
+      maxY = Math.min(h, maxY + pad);
+      const nw = maxX - minX;
+      const nh = maxY - minY;
+      if (nw * nh > 0.92 * w * h) return null;
+      if (nw * nh < 0.08 * w * h) return null;
+      const out = document.createElement("canvas");
+      out.width = nw;
+      out.height = nh;
+      const octx = out.getContext("2d", { willReadFrequently: true });
+      octx.drawImage(canvas, minX, minY, nw, nh, 0, 0, nw, nh);
+      return { canvas: out, ctx: octx };
     } catch (e) {
       return null;
     }
   }
 
-  async function cachePut(key, value) {
+  function unsharpGray(gray, w, h, amount) {
+    const out = new Uint8Array(gray.length);
+    const amt = amount == null ? 0.72 : amount;
+    for (let y = 0; y < h; y++) {
+      for (let x = 0; x < w; x++) {
+        const i = y * w + x;
+        if (x === 0 || y === 0 || x === w - 1 || y === h - 1) {
+          out[i] = gray[i];
+          continue;
+        }
+        let s = 0;
+        for (let dy = -1; dy <= 1; dy++) {
+          for (let dx = -1; dx <= 1; dx++) s += gray[(y + dy) * w + (x + dx)];
+        }
+        const blur = s / 9;
+        let v = gray[i] + amt * (gray[i] - blur);
+        out[i] = v < 0 ? 0 : v > 255 ? 255 : v;
+      }
+    }
+    return out;
+  }
+
+  function hasIsoContainer(t) {
+    return /[A-Z]{4}\d{7}/.test(String(t || "").replace(/[\s-]/g, "").toUpperCase());
+  }
+
+  async function rotateBlob(blob, deg) {
+    const img = await blobToImage(blob);
+    const srcW = img.naturalWidth || 1;
+    const srcH = img.naturalHeight || 1;
+    const rad = (Number(deg) * Math.PI) / 180;
+    const canvas = document.createElement("canvas");
+    const abs = ((Math.abs(Number(deg)) % 360) + 360) % 360;
+    if (abs === 90 || abs === 270) {
+      canvas.width = srcH;
+      canvas.height = srcW;
+    } else if (abs === 180 || abs === 0) {
+      canvas.width = srcW;
+      canvas.height = srcH;
+    } else {
+      const cos = Math.abs(Math.cos(rad));
+      const sin = Math.abs(Math.sin(rad));
+      canvas.width = Math.max(1, Math.ceil(srcW * cos + srcH * sin));
+      canvas.height = Math.max(1, Math.ceil(srcW * sin + srcH * cos));
+    }
+    const ctx = canvas.getContext("2d");
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.translate(canvas.width / 2, canvas.height / 2);
+    ctx.rotate(rad);
+    ctx.drawImage(img, -srcW / 2, -srcH / 2);
+    return canvasToBlob(canvas);
+  }
+
+  async function estimateDeskew(blob) {
+    const img = await blobToImage(blob);
+    const max = 420;
+    const scale = Math.min(1, max / Math.max(img.naturalWidth || 1, img.naturalHeight || 1));
+    const w = Math.max(1, Math.round((img.naturalWidth || 1) * scale));
+    const h = Math.max(1, Math.round((img.naturalHeight || 1) * scale));
+    const canvas = document.createElement("canvas");
+    canvas.width = w;
+    canvas.height = h;
+    const ctx = canvas.getContext("2d", { willReadFrequently: true });
+    ctx.drawImage(img, 0, 0, w, h);
+    const data = ctx.getImageData(0, 0, w, h).data;
+    let bestDeg = 0;
+    let bestVar = -1;
+    const cx = w / 2;
+    const cy = h / 2;
+    const step = 2;
+    for (let deg = -4; deg <= 4; deg += 1) {
+      const rad = (deg * Math.PI) / 180;
+      const cos = Math.cos(rad);
+      const sin = Math.sin(rad);
+      const proj = new Float64Array(h);
+      let count = 0;
+      for (let y = 0; y < h; y += step) {
+        for (let x = 0; x < w; x += step) {
+          const i = (y * w + x) * 4;
+          if (0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2] > 242) continue;
+          const ry = Math.round((x - cx) * sin + (y - cy) * cos + cy);
+          if (ry >= 0 && ry < h) {
+            proj[ry] += 1;
+            count += 1;
+          }
+        }
+      }
+      if (!count) continue;
+      let mean = 0;
+      for (let i = 0; i < h; i++) mean += proj[i];
+      mean /= h;
+      let v = 0;
+      for (let i = 0; i < h; i++) {
+        const dlt = proj[i] - mean;
+        v += dlt * dlt;
+      }
+      if (v > bestVar) {
+        bestVar = v;
+        bestDeg = deg;
+      }
+    }
+    return bestDeg;
+  }
+
+  async function fingerprintBlob(blob) {
     try {
-      const db = await openOcrCache();
-      await new Promise((resolve, reject) => {
-        const tx = db.transaction("texts", "readwrite");
-        tx.oncomplete = () => resolve();
-        tx.onerror = () => reject(tx.error);
-        tx.objectStore("texts").put(Object.assign({ at: Date.now() }, value), key);
-      });
-    } catch (e) { /* quota */ }
+      if (w.crypto && w.crypto.subtle && typeof w.crypto.subtle.digest === "function") {
+        const buf = await blob.arrayBuffer();
+        const digest = await w.crypto.subtle.digest("SHA-256", buf);
+        const bytes = new Uint8Array(digest);
+        let hex = "";
+        for (let i = 0; i < bytes.length; i++) hex += bytes[i].toString(16).padStart(2, "0");
+        return "v3:" + blob.size + ":" + hex;
+      }
+    } catch (e) { /* fall through */ }
+    const slice = blob.slice(0, 131072);
+    const buf = await slice.arrayBuffer();
+    const view = new Uint8Array(buf);
+    let h = blob.size >>> 0;
+    for (let i = 0; i < view.length; i += 7) h = Math.imul(h ^ view[i], 16777619) >>> 0;
+    return "v3:" + blob.size + ":" + h.toString(16);
   }
 
   async function preprocessImageBlob(blob, mode) {
@@ -268,28 +451,42 @@
       const maxSide = Math.max(srcW, srcH);
       const minSide = Math.min(srcW, srcH);
       let scale = 1;
-      if (minSide < 720) scale = Math.min(2.3, 1100 / minSide);
-      else if (maxSide > 2000) scale = 1920 / maxSide;
-      const w = Math.max(1, Math.round(srcW * scale));
-      const h = Math.max(1, Math.round(srcH * scale));
-      const canvas = document.createElement("canvas");
+      if (minSide < 720) scale = Math.min(2.4, 1280 / minSide);
+      else if (maxSide > 2200) scale = 1920 / maxSide;
+      let w = Math.max(1, Math.round(srcW * scale));
+      let h = Math.max(1, Math.round(srcH * scale));
+      let canvas = document.createElement("canvas");
       canvas.width = w;
       canvas.height = h;
-      const ctx = canvas.getContext("2d", { willReadFrequently: true });
+      let ctx = canvas.getContext("2d", { willReadFrequently: true });
       ctx.imageSmoothingEnabled = true;
       ctx.imageSmoothingQuality = "high";
       ctx.drawImage(img, 0, 0, w, h);
+      const cropped = cropCanvasToInk(canvas, ctx);
+      if (cropped) {
+        canvas = cropped.canvas;
+        ctx = cropped.ctx;
+        w = canvas.width;
+        h = canvas.height;
+      }
       if (mode === "color") return await canvasToBlob(canvas);
       const imageData = ctx.getImageData(0, 0, w, h);
       const d = imageData.data;
-      const gray = new Uint8Array(w * h);
-      const contrast = 1.38;
+      let gray = new Uint8Array(w * h);
+      const contrast = 1.42;
       const intercept = 128 * (1 - contrast);
+      let sum = 0;
       for (let i = 0, p = 0; i < d.length; i += 4, p++) {
         let g = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
         g = contrast * g + intercept;
         gray[p] = g < 0 ? 0 : g > 255 ? 255 : g;
+        sum += gray[p];
       }
+      const mean = sum / (gray.length || 1);
+      if (mean < 78) {
+        for (let p = 0; p < gray.length; p++) gray[p] = 255 - gray[p];
+      }
+      if (mode !== "binary") gray = unsharpGray(gray, w, h, 0.72);
       if (mode === "binary") {
         const thr = otsuThreshold(gray);
         for (let p = 0, i = 0; p < gray.length; p++, i += 4) {
@@ -327,41 +524,110 @@
     if (hit && hit.text && String(hit.text).replace(/\s/g, "").length >= 4) {
       return { text: hit.text, method: hit.method || "图片 OCR（缓存）", engine: hit.engine || "cache" };
     }
-    let best = { text: "", method: "", engine: "onnx", score: -1 };
+    emitOcr("正在预处理扫描件…", { pct: 8 });
     const enhance = await preprocessImageBlob(blob, "enhance");
+    const collected = [];
+    let best = { text: "", method: "", engine: "onnx", score: -1, lines: [] };
+
+    function adopt(got, doCollect) {
+      if (!got) return;
+      if (doCollect && got.text) collected.push(got.text);
+      if ((got.score || 0) > best.score) best = got;
+    }
+
+    function maybeMerge() {
+      const merged = mergeOcrTexts(collected.concat([best.text]));
+      const sc = scoreOcrText(merged);
+      if (sc > best.score) {
+        best = {
+          text: merged,
+          method: best.method || "图片 OCR（浏览器 PP-OCRv5 / ONNX）",
+          engine: best.engine || "onnx",
+          score: sc,
+          lines: best.lines || [],
+        };
+      }
+    }
+
     try {
+      emitOcr("正在识别（增强图）…", { pct: 18 });
       const first = await recognizeOnnx(enhance);
-      best = first;
-      if (first.score < 55) {
+      adopt(first, true);
+      if (first.score >= 100) {
+        await cachePut(key, { text: first.text, method: first.method, engine: first.engine });
+        return first;
+      }
+      if (first.score < 100) {
+        emitOcr("字偏少，二值化后再识别并合行…", { pct: 36 });
         const bin = await preprocessImageBlob(blob, "binary");
         const second = await recognizeOnnx(bin);
-        if (second.score > best.score) best = second;
+        adopt(second, true);
+        maybeMerge();
+      }
+      if (best.score < 40) {
+        emitOcr("尝试横竖旋转…", { pct: 48 });
+        for (const deg of [90, 270, 180]) {
+          try {
+            const rot = await rotateBlob(enhance, deg);
+            const got = await recognizeOnnx(rot);
+            adopt(got, true);
+          } catch (e) { /* skip */ }
+        }
+        maybeMerge();
+      }
+      if (best.score >= 20 && best.score < 70) {
+        emitOcr("正在小角度纠偏…", { pct: 62 });
+        try {
+          const skew = await estimateDeskew(enhance);
+          if (Math.abs(skew) >= 2) {
+            const desk = await rotateBlob(enhance, skew);
+            const got = await recognizeOnnx(desk);
+            adopt(got, true);
+            maybeMerge();
+          }
+        } catch (e) { /* skip */ }
       }
       if (best.score < 35) {
-        const color = await preprocessImageBlob(blob, "color");
-        const third = await recognizeOnnx(color);
-        if (third.score > best.score) best = third;
+        emitOcr("再试原色彩…", { pct: 72 });
+        try {
+          const color = await preprocessImageBlob(blob, "color");
+          const third = await recognizeOnnx(color);
+          adopt(third, true);
+          maybeMerge();
+        } catch (e) { /* skip */ }
       }
     } catch (e) {
       console.warn("[SmartExtract] ONNX OCR 失败，改用 Tesseract", e);
     }
-    if (best.score >= 8 && String(best.text).replace(/\s/g, "").length >= 4) {
+
+    const weak = best.score < 8 || (!hasIsoContainer(best.text) && best.score < 120);
+    if (weak) {
+      try {
+        emitOcr("补充 Tesseract 合行…", { pct: 82 });
+        await ensureTesseract();
+        const { data } = await w.Tesseract.recognize(enhance, "chi_sim+eng", { logger: () => {} });
+        const tessText = (data && data.text) || "";
+        collected.push(tessText);
+        const tess = {
+          text: tessText,
+          method: "图片 OCR（浏览器 Tesseract 中英）",
+          engine: "tesseract",
+          score: scoreOcrText(tessText),
+        };
+        adopt(tess, false);
+        maybeMerge();
+        if (best.engine && best.engine !== "tesseract" && String(best.engine).indexOf("tesseract") < 0) {
+          best.engine = best.engine + "+tesseract";
+        }
+      } catch (e) {
+        console.warn("[SmartExtract] Tesseract 合行失败", e);
+      }
+    }
+
+    if (String(best.text || "").replace(/\s/g, "").length >= 4) {
       await cachePut(key, { text: best.text, method: best.method, engine: best.engine });
-      return best;
     }
-    await ensureTesseract();
-    const { data } = await w.Tesseract.recognize(enhance, "chi_sim+eng", { logger: () => {} });
-    const tess = {
-      text: (data && data.text) || "",
-      method: "图片 OCR（浏览器 Tesseract 中英）",
-      engine: "tesseract",
-      score: scoreOcrText((data && data.text) || ""),
-    };
-    const win = tess.score > best.score ? tess : best;
-    if (String(win.text || "").replace(/\s/g, "").length >= 4) {
-      await cachePut(key, { text: win.text, method: win.method, engine: win.engine });
-    }
-    return win;
+    return best;
   }
 
   async function ensureTesseract() {
